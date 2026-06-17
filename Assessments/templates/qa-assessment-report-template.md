@@ -1,6 +1,7 @@
-# QA Assessment Report: <Feature Name>
+# Assessment Report: <Feature Name>
 
 > **Assessment Type:** Type 1 — Feature Development Analysis / Type 2 — Bug Fix Analysis / Type 3 — Interconnection Analysis
+> **Owner:** Analyst
 > **Source PRD / Source Input:** `<path-to-prd-or-bug-report>`
 > **Assessment Artifact Path:** `Assessments/<domain>/<feature-slug>/<feature-slug***REDACTED***qa-assessment.md`
 > **Version:** `v1.0`
@@ -190,7 +191,7 @@
 | Item | Value |
 |------|-------|
 | Final Decision Enum | `PROCEED / PROCEED_WITH_CAUTION / REVISE_PRD / SPLIT_FEATURE / HOLD_FEATURE` |
-| Owner for Follow-up | PM / QA / FE / BE / Cross-team |
+| Owner for Follow-up | PM / Analyst / QA / FE / BE / Cross-team |
 | Required Revisions |  |
 | Suggested Delivery Strategy | Full scope / Phase split / Pilot / Hold |
 | Earliest Safe Next Step | Design review / PRD revision / Dev ready / Additional discovery |
