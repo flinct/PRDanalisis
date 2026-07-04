@@ -1,0 +1,15 @@
+users:
+  - username: admin
+    password: ***REDACTED***
+    role: admin
+    name: Admin
+
+  - username: dany
+    password: ***REDACTED***
+    role: admin
+    name: Dany Christian
+
+  - username: viewer
+    password: ***REDACTED***
+    role: viewer
+    name: Viewer
