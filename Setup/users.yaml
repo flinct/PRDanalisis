@@ -13,3 +13,8 @@ users:
     password: ***REDACTED***
     role: viewer
     name: Viewer
+
+  - username: aprizal
+    password: ***REDACTED***
+    role: viewer
+    name: Aprizal Sanjaya
