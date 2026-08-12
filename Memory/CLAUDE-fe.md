@@ -1,53 +1,66 @@
-# SatuInbox v2 Frontend — Technical Reference (CLAUDE.md)
+# SatuInbox — Frontend Technical Reference (for Product Lead)
 
-> **Repo path:** `C:\Users\MyBook SAGA 12\Desktop\FE satuinbox\omnichannel-satuinbox-fe`
-> **Product:** Omnichannel CRM — agent dashboard + embeddable live-chat widget.
-> **Backend:** NestJS microservices via API Gateway at port `3000`.
-> **Source-of-truth release:** **v2.7.0** (branch `v2.7.0`; working tree `main` ≈ prod-2.6.0 + heic/offline-report/leads fixes). Verified against repo working tree on **2026-06-12**. See §16 for the v2.7.0 changelog.
+> **Purpose:** a self-contained picture of the frontend for someone who does **not** have repo access.
+> **Repo:** `gitlab.com:lolipad.id/omnichannel-satuinbox-fe` · workspace `with-tailwind`
+> **Product:** Omnichannel CRM — the agent dashboard plus an embeddable live-chat widget.
+> **Backend:** NestJS microservices behind the API Gateway on port `3000` (WebSocket `3002`).
+>
+> **State captured:** working branch **`v2.8.0`** (unreleased). Latest **production tag is `prod-2.7.0.3`**.
+> Verified directly against the working tree on **2026-08-11**.
+>
+> ⚠️ **Read this first:** `v2.8.0` is *in development*. Features in §15 exist in code but are **not yet in production**. Production today = `prod-2.7.0.3`.
 
 ---
 
 ## 1. Applications
 
 | App | Port | Purpose |
-|---|---|---|
-| `apps/omnichannel` | `3002` | Main agent dashboard — conversation, ticketing, analytics, settings |
+| --- | --- | --- |
+| `apps/omnichannel` | `3002` | Main agent dashboard — conversations, ticketing, broadcast, leads, contacts, analytics, settings |
 | `apps/widget` | `3001` | Embeddable live-chat widget for customer websites |
+
+The widget compiles its embed loader into a standalone IIFE bundle (`window.SatuinboxWidget`) with esbuild + terser **before** Next.js builds. That is why the widget build is a two-step process.
+
+> **Note on `apps/system`:** a `system` folder exists on disk but contains only stale local build artifacts (`.next`, `.turbo`, `node_modules`) — there is **no tracked application** there on `v2.8.0`. Any "SuperAdmin console" work is not part of this codebase state.
 
 ---
 
 ## 2. Tech Stack
 
 | Concern | Technology | Version |
-|---|---|---|
-| Framework | Next.js | `^16.0.10` (App Router, RSC-first) |
+| --- | --- | --- |
+| Framework | Next.js (App Router, RSC-first) | `^16.0.10` |
 | React | React | `^19.2.3` |
-| Language | TypeScript | `5.9.2` strict |
-| Styling | Tailwind CSS | `^4.1.5` |
-| UI components | `@satuinbox/ui` (Shadcn-based) | workspace package |
+| Language | TypeScript (strict) | `5.9.2` |
+| Monorepo | Turborepo | `^2.5.6` |
+| Package manager | npm | `11.5.1`, Node `>=18` |
+| Styling | Tailwind CSS v4 (oklch design tokens) | `^4.1.5` |
+| UI components | `@satuinbox/ui` (shadcn/Radix-based) | workspace package |
 | Client state | Zustand | `^5.0.8` |
 | Server state | TanStack React Query | `^5.89.0` |
+| Tables | TanStack Table + React Virtual | `^8.21.3` / `^3.13.12` |
 | Forms | React Hook Form + Zod | `^7.63.0` + `^4.1.11` |
-| HTTP | Axios | `^1.12.2` (custom interceptors) |
+| HTTP | Axios (custom interceptors) | `^1.12.2` |
 | Realtime | Socket.IO client | `^4.8.1` |
-| Auth | NextAuth | `^4.24.11` (CredentialsProvider + JWT) |
+| Auth | NextAuth (Credentials + JWT) | `^4.24.11` |
 | i18n | next-intl | `^4.3.9` |
-| Tables | TanStack Table | `^8.21.3` + React Virtual |
 | Animation | Motion | `^12.23.24` |
-| Build | Turbo | `^2.5.6` |
-| Lint / format | ESLint 9 (`^9.33.0`), Prettier 3 (`^3.6.0`) | |
-| Drag & drop | `@dnd-kit/core` `^6.3.1` + `@dnd-kit/sortable` `^10.0.0` | omnichannel app |
-| Audio | `wavesurfer.js` `^7.12.6` + `@wavesurfer/react` | voice note playback |
-| Testing | _None configured_ — no `vitest`/`jest` dep or config; quality gate is `lint` + `check-types` + `prettier` only (per root `package.json` scripts) | as of v2.7.0 |
+| Media | `react-player`, `media-chrome`, `wavesurfer.js` | voice notes + media playback |
+| Drag & drop | `@dnd-kit/core` + `@dnd-kit/sortable` | omnichannel only |
+| Charts | ApexCharts (via `@satuinbox/ui`) | analytics |
+| Lint / format | ESLint 9, Prettier 3 | `--max-warnings 0` |
+| **Testing** | **None configured** — no Vitest/Jest dependency or config anywhere in the workspace | ⚠️ |
+
+> ⚠️ **Quality-gate reality:** the frontend has **no automated tests**. The entire gate is `lint` + `check-types` (`tsc --noEmit`) + Prettier, enforced through Husky/lint-staged and GitLab CI. All functional verification is manual or via backend tests. This is the single largest quality risk on the frontend and should factor into release planning.
 
 ---
 
 ## 3. Monorepo Structure
 
 ```
-satuinbox-v2-fe-review/
+omnichannel-satuinbox-fe/
 ├── apps/
-│   ├── omnichannel/          # Main Next.js 16 app (App Router)
+│   ├── omnichannel/          # Main dashboard (Next.js 16)
 │   └── widget/               # Embeddable chat widget (Next.js 16)
 ├── packages/
 │   ├── configs/
@@ -67,158 +80,137 @@ satuinbox-v2-fe-review/
 ### Shared Packages
 
 | Package | Purpose |
-|---|---|
-| `@satuinbox/types` | User, company, conversation, ticket, message, channel types/enums |
-| `@satuinbox/constants` | Error codes, enums, i18n namespace keys, query stale times |
-| `@satuinbox/helpers` | Date, file, encryption, socket, axios helpers |
-| `@satuinbox/i18n` | next-intl setup and locale detection |
-| `@satuinbox/ui` | Shadcn-based UI component library |
-| `@satuinbox/react-query` | QueryClient + session-aware hooks |
+| --- | --- |
+| `@satuinbox/types` | Shared domain types — user, company, conversation, ticket, message, channel |
+| `@satuinbox/constants` | Error codes, enums, query-key namespaces, storage keys, validation limits |
+| `@satuinbox/helpers` | Axios setup, socket helpers, date/phone/format/encryption/S3/media helpers, `cn()` |
+| `@satuinbox/i18n` | next-intl setup, routing, locale detection |
+| `@satuinbox/ui` | Component library — **30 atoms**, **31 molecules**, a CSAT component set, and a toast provider |
+| `@satuinbox/react-query` | QueryClient, `useQueryWithSession`, `useInfiniteQueryWithSession`, cache + error helpers |
 
 ---
 
 ## 4. Frontend Rules
 
-- **Default to Server Components.** Add `"use client"` only for hooks, browser APIs, event listeners, Zustand, React Query, or interactive state.
-- **React Query owns server/remote state.** Use service hooks for API data, pagination, mutations, cache invalidation.
-- **Zustand owns persistent client/UI state.** Filters, selections, input drafts, socket buffers, feature UI state.
-- **URL params own shareable state.** Filters, pagination, sort, tabs, search go in URL query params.
-- **All API calls go through the Axios/session flow.** Do not bypass token injection, refresh, or forced logout.
-- **All user-visible text must use `next-intl`.** Never hardcode display strings.
-- **Respect backend response envelope.** Map `success`, `data`, `error`, `meta` consistently.
-- **Socket.IO for realtime only.** Isolate event handling in providers/hooks; update React Query / Zustand carefully.
-- **Feature-based co-location.** Components, hooks, services, stores, types, validations, mappers stay close to their domain.
-- **Monorepo boundaries.** Apps in `apps/`; shared code in `packages/`.
+- **Default to Server Components.** `"use client"` only for hooks, browser APIs, event handlers, Zustand, React Query, or interactive state.
+- **React Query owns server state.** No raw `useEffect` data fetching.
+- **Zustand owns client/UI state** — filters, selections, drafts, socket buffers.
+- **URL params own shareable state** — filters, pagination, sort, tabs, search.
+- **All API calls go through the Axios/session flow.** Never bypass token injection, refresh, or forced logout.
+- **All user-visible text goes through next-intl.** The shared ESLint config **fails the build** on hardcoded user-facing strings — this is enforced, not advisory.
+- **Feature co-location.** Components, hooks, services, stores, types, validations, and mappers stay near their domain.
 
 ---
 
-## 5. Omnichannel App Structure
+## 5. Omnichannel App — Route Map
 
-```
-apps/omnichannel/
-├── app/[locale]/
-│   ├── (auth)/                 # login, register, onboarding, reset-password,
-│   │                           # set-new-password, verification, verification-member
-│   ├── (main)/                 # Authenticated dashboard
-│   │   ├── layout.tsx
-│   │   ├── broadcast/          # messages, draft, templates
-│   │   ├── contact/            # single contact
-│   │   ├── contacts/           # contact list
-│   │   ├── conversation/[convoSection]/
-│   │   ├── forbidden/
-│   │   ├── leads/
-│   │   ├── notification/
-│   │   ├── settings/
-│   │   │   ├── channels/       # addon, whatsapp-api, whatsapp-web, widget
-│   │   │   ├── developer/
-│   │   │   ├── inbox/
-│   │   │   ├── organization/
-│   │   │   └── subscriptions/
-│   │   ├── statistic/
-│   │   └── ticketing/
-│   ├── csat/
-│   ├── t/                      # translation test route
-│   ├── layout.tsx
-│   └── globals.css
-├── components/
-│   ├── atoms/
-│   ├── molecules/
-│   ├── pages/
-│   └── providers/
-├── constants/
-├── hooks/
-├── services/
-├── stores/
-├── types/
-├── helpers/
-├── schemas/
-├── validations/
-├── i18n/
-├── mappers/
-├── utils/
-└── proxy.ts                    # Permission middleware
-```
+All routes live under `app/[locale]/`. Locales are **`en` and `id`**, default **`id`**.
 
-### Main Modules
+### `(auth)` — unauthenticated
+`login` · `register` (+ `verify-email`) · `onboarding` · `reset-password` (+ `verify-email`) · `set-new-password` · `verification` · `verification-member`
+
+### `(main)` — authenticated dashboard
 
 | Module | Route | Description |
-|---|---|---|
-| Auth | `(auth)/` | Login, register, onboarding, password reset, verification |
-| Conversations | `(main)/conversation/[convoSection]` | Multi-channel inbox, realtime messaging, bulk actions |
-| Ticketing | `(main)/ticketing/` | Tickets, SLA, stages, assignments, reminders |
-| Broadcast | `(main)/broadcast/{messages,draft,templates}` | Bulk campaigns, templates, scheduling |
-| Leads | `(main)/leads/` | Sales pipeline |
-| Contacts | `(main)/contacts/` | Customer contact database |
-| Statistics | `(main)/statistic/` | Ticket/response analytics |
-| Notifications | `(main)/notification/` | In-app notification center |
-| Settings | `(main)/settings/` | Channels, billing, macros, tags, SLA, org config, widget |
-| CSAT | `[locale]/csat/` | Customer satisfaction surveys |
+| --- | --- | --- |
+| Conversations | `conversation/[convoSection]` | Multi-channel inbox, realtime messaging, bulk actions |
+| Ticketing | `ticketing` | Ticket list, SLA, stages, assignment, bulk reply |
+| Broadcast | `broadcast/messages` (+ `create`), `broadcast/draft/[id]/edit`, `broadcast/templates` (+ `create`, `[id]/edit`) | Campaigns, drafts, WhatsApp templates |
+| Leads | `leads`, `leads/[id]` | Sales pipeline |
+| Contacts | `contacts`, `contact` | Customer contact database |
+| Statistics | `statistic` | Analytics dashboards |
+| Notifications | `notification` | In-app notification centre |
+| Forbidden | `forbidden` | Permission-denied landing |
 
-`[convoSection]` maps to: `your-inbox`, `unassigned`, `all`, `starred`, `spam`, `junk`, `channel`, `team`, `group-chat`
+**`[convoSection]`** resolves to: `your-inbox`, `unassigned`, `all`, `starred`, `spam`, `junk`, `channel`, `team`, `group-chat`.
 
-### Internal API routes
+### `(main)/settings`
+
+| Group | Pages |
+| --- | --- |
+| **Channels** | `whatsapp-web`, `whatsapp-api`, `widget` (+ `widget/topic`), `addon` |
+| **Inbox** | `assignments`, `sla`, `macros`, `csat`, `tickets` (+ `create`), `team-inbox` (+ `create`, `[id]`) |
+| **Organization** | `general`, `members`, `roles` (+ `privacy-settings`), `shift-hours` (+ `create`, `[id]`), `tags`, `change-password` |
+| **Developer** | `webhook`, `shipping-credentials`, **`sync-contact`** *(new in v2.8.0)* |
+| **Subscriptions** | `billing`, `manage-package`, `payment-details` |
+
+### Other route groups
 
 | Route | Purpose |
-|---|---|
+| --- | --- |
+| `(sync)/sync` | **Full-screen workspace sync screen** — shown while third-party contact sync runs (new in v2.8.0) |
+| `csat/[token]` | Public CSAT survey (no login) |
+| `t/[token]` | Public transcript view |
+
+### Internal API routes (Next.js server-side)
+
+| Route | Purpose |
+| --- | --- |
 | `/api/auth/[...nextauth]` | NextAuth handler |
 | `/api/media/[token]` | S3 media proxy |
-| `/api/transcript/[token]` | Conversation transcripts |
-| `/api/csat/*` | CSAT endpoints |
+| `/api/transcript/[token]` | Conversation transcript proxy |
+| `/api/csat/settings`, `/api/csat/submit` | CSAT survey endpoints |
 
 ---
 
-## 6. Widget App
+## 6. Widget App — Route Map
 
-- Routes: `[locale]/livechat/` (home, conversation, form, messages)
-- Customer-facing; embedded via `<script>` tag
-- Exposes `window.SatuinboxWidget`
+| Route | Purpose |
+| --- | --- |
+| `[locale]/livechat/home` | Widget landing |
+| `[locale]/livechat/conversation` · `conversation-form` | Start / continue a chat |
+| `[locale]/livechat/message/[conversationId]` | Message thread |
+| `[locale]/livechat/ticket` | Ticket view inside the widget |
+| `[locale]/no-access` | Blocked / unauthorised state |
+| `/api/widget/[...path]`, `/api/csat/*` | Server-side proxies |
+
+Customer-facing, embedded via a `<script>` tag, exposes `window.SatuinboxWidget`.
 
 ---
 
 ## 7. State Management
 
-### Zustand Stores (`stores/`)
+### Zustand stores (`apps/omnichannel/stores/`)
 
-| Store / folder | Key state |
-|---|---|
-| `conversation/` | Filters (persisted), layout, input drafts, selected messages, bulk selection, nav (active section, channel, team) |
-| `ticket/` | Selection, filters, search, view, modals, message drafts, bulk reply (persisted) |
-| `broadcast/` | Draft messages, selected templates |
-| `notification/` | Unread badge counts, incoming message queue |
-| `setting/` | Macros, tags, widget config, SLA settings |
-| `people/` | People/member state |
-| `sales/` | Sales state |
-| `statistic/` | Analytics filter state |
-| `team-inbox/` | Team inbox state |
-| `audio-playback.store.ts` | Audio playback state |
-| `pending-socket-queue.store.ts` | Offline message buffer — replayed on reconnect |
-| `conversation-create-ticket.store.ts` | Create-ticket from conversation state |
+| Store group | Key state |
+| --- | --- |
+| `conversation/` | Filters (persisted), advanced filters, bulk actions, layout, nav, input drafts, message store, refresh notifications |
+| `ticket/` | Ticket list, filters, chat input, message drafts, bulk reply (persisted), add/remove tag, resolve |
+| `broadcast/` | Draft, message, and template state |
+| `search/` | Global search state + selection state *(new in v2.8.0)* |
+| `notification/` | Unread counts, incoming-message queue |
+| `setting/` | Macros, tags, organization, shift hours, SLA, ticket types, widget, addons |
+| `people/` | Contacts, add-contact modal |
+| `sales/` | Leads |
+| `statistic/` | Analytics filters |
+| `team-inbox/` | Team inbox filters |
+| `pending-socket-queue.store.ts` | **Offline message buffer** — replayed on reconnect |
+| `audio-playback.store.ts` | Voice-note playback |
+| `conversation-create-ticket.store.ts` | Create-ticket-from-conversation flow |
 | `whatsappWeb.store.ts` | WA account selection, QR modal, filters |
-| `table-store.ts` | Generic table state |
+| `table-store.ts`, `store-reset.ts` | Generic table state; global reset on logout |
 
-### React Query (`@satuinbox/react-query`)
+### React Query
 
-- `useQueryWithSession` — standard query, only runs with active session
-- `useInfiniteQueryWithSession` — infinite scroll, `getNextPageParam`
-- Naming: `use<Action><Resource>.service.ts` (e.g. `useGetTickets.service.ts`, `useUpdateTicket.service.ts`)
-
-### URL State
-
-Filters, pagination, sort, active tabs, search → URL query params for deep-linkable views.
+- `useQueryWithSession` — standard query, only fires with an active session
+- `useInfiniteQueryWithSession` — infinite scroll with `getNextPageParam`
+- Naming: `use<Action><Resource>.service.ts` (e.g. `useGetTickets.service.ts`)
+- Query keys always come from `*_QUERY_KEY` constants; mutations invalidate affected keys and toast on both success and error
 
 ---
 
 ## 8. API Integration
 
-### Axios / Session Flow
+### Axios / session flow
 
-- `useAxiosPrivateApi` configures the Axios instance.
-- **Request interceptor:** injects `Authorization: Bearer {accessToken}` from NextAuth session.
+- `useAxiosPrivateApi()` builds the authenticated instance (60s timeout).
+- **Request interceptor** injects `Authorization: Bearer <accessToken>` from the NextAuth session.
 - **Response interceptor:**
-  - `401` → calls `/auth/refresh-token` → `NextAuth update()` → retry original request
-  - `SESSION_INVALIDATED` → force logout, redirect to `/login`
+  - `401` → call `/auth/refresh-token` → NextAuth `update()` → retry the original request
+  - `SESSION_INVALIDATED` → force sign-out and redirect to `/login`
+- Public/partner calls use `axiosPublicAPI` with the `x-signature-key` header.
 
-### Response Envelope
+### Response envelope
 
 ```ts
 type ApiResponse<T> = {
@@ -232,237 +224,215 @@ type ApiResponse<T> = {
 };
 ```
 
-### Service Hook Flow
-
-```
-Component → useService() hook → useQueryWithSession() → Axios (with auth)
-  → interceptors (refresh / logout) → error → ServiceError / toast
-```
-
-### Environment Variables
+### Environment variables
 
 | Variable | Purpose |
-|---|---|
-| `NEXT_PUBLIC_BASE_URL` | Backend API base URL |
-| `API_URL` | Server-side API URL |
-| `NEXTAUTH_SECRET` | NextAuth JWT secret |
-| `NEXTAUTH_URL` | NextAuth base URL |
+| --- | --- |
+| `NEXT_PUBLIC_BASE_URL` | Backend API base URL (used by NextAuth login) |
+| `API_URL` | Server-side API base URL |
+| `NEXT_PUBLIC_OPEN_API_BASE_URL` | Partner/public API base (widget) |
+| `NEXT_PUBLIC_SOCKET_URL` | WebSocket endpoint |
+| `NEXT_PUBLIC_FE_BASE_URL`, `NEXT_PUBLIC_FE_WIDGET_BASE_URL`, `NEXT_PUBLIC_SITE_ENV` | Environment wiring |
+| `NEXT_PUBLIC_SECRET`, `SECRET`, `NEXT_PUBLIC_CRYPTOJS_KEY` | NextAuth + client-side encryption |
+| `NEXT_PUBLIC_ICONIFY_API`, `NEXT_PUBLIC_SUPERADMIN_WIDGET_KEY`, `NEXT_PUBLIC_API_BAYAR_WIDGET_JS`, `NEXT_PUBLIC_API_BAYAR_STAGE` | Third-party integrations |
+
+There is a **single root `.env`** — no per-app env files.
 
 ---
 
 ## 9. Authentication & RBAC
 
-1. Credentials → `POST /api/auth/login` → `{ accessToken, refreshToken, user }`
-2. NextAuth CredentialsProvider stores tokens in encrypted JWT session cookie
-3. Session exposes: `accessToken`, `refreshToken`, `id`, `email`, `fullName`, `role`, `organization`, `onboardingStatus`
-4. `useSession()` gates all data fetching
-5. Access tokens: `15m`; refresh tokens: `24h`; silent refresh via Axios interceptor
+1. Credentials → `POST {NEXT_PUBLIC_BASE_URL}/auth/login` → `{ accessToken, refreshToken, user }`
+2. NextAuth CredentialsProvider stores tokens in an encrypted JWT session cookie
+3. Session exposes: `accessToken`, `refreshToken`, user identity, `role`, `permissions`, `contactScope`, `company`, `organization`, `teams`, `onboardingStatus`
+4. `useSession()` gates all data fetching; server components use `getServerSession`
+5. Access tokens live `15m`, refresh tokens `24h`; silent refresh happens in the Axios interceptor
 
-RBAC: use `role.permissions` to conditionally render UI and guard routes.
+**RBAC in the UI:** `useRolePermission` + a `RolesGuard` component conditionally render and guard routes from `role.permissions`. There is also a `usePrivacyMasking` hook and a privacy-settings surface for masking contact data by role.
+
+**Post-login routing:** login → onboarding (if incomplete) → workspace sync screen (if a contact sync is pending) → dashboard, gated by a `WorkspaceSyncGuard`.
 
 ---
 
 ## 10. Realtime (Socket.IO)
 
-Backend WS on port `3002`:
+Backend WebSocket on port `3002`.
 
 | Namespace | Events |
-|---|---|
+| --- | --- |
 | `/conversations` | message, send-message, typing, read, delivered, conversation-updated |
-| `/tickets` | ticket-updated, stage/assignment changes |
+| `/tickets` | ticket-updated, stage and assignment changes |
 | `/notifications` | user notifications, mentions, system alerts |
+| channel events | account connection status (WhatsApp Web pairing) |
 
-Auth: bearer token or API key in socket handshake.
+Auth is a bearer token in the socket handshake; the client is a singleton with `autoConnect: false`, websocket-only transport, and 5 reconnect attempts.
 
-### Providers & Hooks
+| Provider / hook | Purpose |
+| --- | --- |
+| `SocketProvider` (conversation layout) | Conversation socket events |
+| `SocketProvider` (`subPath="ticket"`) | Ticket socket events |
+| `ChannelSocketProvider` | WA Web account connection status |
+| `IncomingMessageNotificationProvider` | Inbound message notification + sound |
+| `hooks/socket/*`, `hooks/conversation/socket/*` | Inbound/outbound/status/typing handling |
+| `hooks/ticket/socket/*` | Ticket events + bulk-reply job progress |
 
-| Provider / hook | Location | Purpose |
-|---|---|---|
-| `SocketProvider` | Conversation layout | Conversation socket events |
-| `SocketProvider` (subPath="ticket") | Ticketing layout | Ticket socket events |
-| `ChannelSocketProvider` | Settings WA Web | Account connection status |
-| `IncomingMessageNotificationProvider` | Main layout | Inbound notification |
-| `hooks/conversation/socket/` | | Conversation inbound/outbound/status/typing |
-| `hooks/ticket/socket/use-ticket-socket-event.ts` | | Ticket inbound/status/notification |
-| `hooks/ticket/socket/use-bulk-reply-socket-event.ts` | | Bulk reply job progress |
+**Offline resilience:** `pending-socket-queue.store.ts` buffers outbound messages while disconnected and replays them on reconnect.
 
 ---
 
-## 11. Service Layer (`services/`)
+## 11. Service Layer (`apps/omnichannel/services/`)
 
-Known service areas:
+41 service areas, mirroring the backend domains:
 
-| Area | Notes |
-|---|---|
-| `conversation/` | CRUD, bulk, notes, screenshots, messages, infinite list |
-| `conversation-sla-metrics/` | SLA metrics query |
-| `sla-setting/` | SLA settings queries/mutations |
-| `ticket/` | List, KPI, messages, create/update, status, stage, assign, snooze, tag, detail, views, types, export |
-| `account-group/` | Group CRUD, move, set main |
-| `accountChannel.service.ts` | Account CRUD, QR, instance lifecycle |
-| `channel/` | Channel queries |
-| `broadcast/` | Broadcast campaigns/templates |
-| `member/` | Member queries |
-| `notification/` | Notification queries |
-| `organization/` | Org settings |
-| `statistic/` | Analytics/reporting queries |
-| `billing/`, `wallet/`, `payment/` | Billing, wallet, payment |
-| `email/`, `instagram/`, `messenger/`, `whatsapp-api/` | Channel-specific services |
-| `macros/`, `tag/`, `shift-hours/`, `shipping/` | Settings-related services |
-| `transcript/`, `webhook/`, `widget/` | Other services |
+`accountChannel` · `account-group` · `auth` · `away-reasons` · `billing` · `broadcast` · `channel` · `conversation` · `conversation-sla-metrics` · `csat` · `email` · `instagram` · `macros` · `media` · `member` · `messenger` · `notification` · `organization` · `payment` · `people` · `privacy` · **`relation-label`** · `role` · `sales` · `settings` · `shift-hours` · `shipping` · `sla-setting` · `statistic` · `tag` · `team` · `ticket` · `ticket-type` · `transcript` · `wallet` · `webhook` · `whatsapp-api` · `widget`
 
-### Backend API Paths (via API Gateway `:3000`)
-
-| Resource | Base path |
-|---|---|
-| Auth | `/api/auth/` |
-| Conversations | `/api/conversations/` |
-| Messages | `/api/messages/` |
-| Tickets | `/api/tickets/` |
-| Contacts | `/api/contacts/` |
-| Members | `/api/members/` |
-| Teams | `/api/teams/` |
-| Channels | `/api/channels/` |
-| Broadcasts | `/api/broadcasts/` |
-| Templates | `/api/templates/` |
-| Media | `/api/media/` |
-| Widgets | `/api/widgets/` |
-| Analytics | `/api/analytics/` |
-| SLA Settings | `/api/sla-settings/` |
-| Roles | `/api/roles/` |
-| Payments | `/api/payments/` |
-| Organizations | `/api/organizations/` |
-
-Swagger at `http://localhost:3000/docs`
+Matching hook folders exist per domain, plus cross-cutting hooks: `search/` (global search + relation labels), **`sync/`** (workspace contact sync), `socket/`, `general/`, and standalone utilities (`useAxiosPrivateApi`, `useRolePermission`, `usePrivacyMasking`, `useFileUpload`, `useHeicFetchFn`, `use-screenshot-message`, `useAnalyticsAccessMode`, …).
 
 ---
 
 ## 12. Component Architecture
 
-### Conversation (3-column layout)
+Layering: `atoms/` → `molecules/` → `pages/` (each page is a `Manage<Feature>Page.tsx` wrapper). Shared primitives live in `@satuinbox/ui`, never re-installed per app.
+
+### Conversation — 3-column layout
 ```
 ManageConversationPage
 ├── ConversationChatLists        # left, virtualized list
-├── ConversationChatRoom         # center, messages + input
-└── ConversationChatDetails      # right, sidebar info
+├── ConversationChatRoom         # centre, messages + composer
+└── ConversationChatDetails      # right, contact/context sidebar
 ```
 
-### Ticketing (drawer layout)
+### Ticketing — drawer layout
 ```
 ManageTicketingPage
 ├── TicketFilter + TicketTypeTabs
-├── TicketTable                  # paginated + virtual
+├── TicketTable                  # paginated + virtualized
 ├── TicketDetailsDrawer
 │   ├── TicketHeader + TicketChatRoom
-│   └── TicketSLASection + Assignee + Attributes + Linked
-└── TicketSelectionActionBar     # floating bottom bar
+│   └── TicketSLASection + Assignee + Attributes + Linked items
+└── TicketSelectionActionBar     # floating bulk-action bar
 ```
 
-### WhatsApp Web Settings
+### WhatsApp Web settings
 ```
 ManageWhatsappWebSettingPage
-├── Header
-├── StatisticGrid (4 cards)
-├── TabAccountGroup (accordion)
-│   └── Account table per group
+├── Header + StatisticGrid (4 cards)
+├── TabAccountGroup (accordion → account table per group)
 └── TabReservedAccount
 ```
 
+### Notable page components
+`ManageConversationPage` · `ManageStatisticPage` · `ManageOnboardingPage` · **`ManageSyncPage`** · **`ManageSyncContactPage`** · `ManageWhatsappWebSettingPage` · `ManageWhatsappApiSettingPage` · `ManageBroadcastTemplatePage` / `CreateBroadcastTemplatePage` / `EditBroadcastTemplatePage` · `ManageWebhookPage` · `ManageShippingCredentialPage` · `ManageBillingPage` · `ManagePackagePage`
+
+Shared cross-cutting molecules include `global-search/`, `main-side-nav/`, `WorkspaceSyncGuard`, `RolesGuard`, `RouteProgress`, `SnippingOverlay` (screenshot capture), `message-renderer/`, and `bulk-reply/`.
+
 ---
 
-## 13. Naming Conventions
+## 13. Internationalisation
+
+- Locales: **`en`** and **`id`**, default `id`.
+- **36 translation namespaces**: `billing`, `broadcast`, `contact`, `conversation`, `credentials`, `date`, `days`, `dropdown-item`, `file`, `general`, `home`, `input`, `login`, `media`, `members`, `message`, `metadata`, `notification`, `onboarding`, `register`, `reset-password`, `search`, `set-new-password`, `settings`, `statistic`, **`sync`**, `team`, `ticket`, `ticket-type`, `times`, `transcript`, `typing-indicator`, `verify-email`, `widget`, `widget-settings`, `widget-topics`.
+- Every new user-facing string must land in **both** `en.json` and `id.json` — the lint rule blocks hardcoded copy.
+
+---
+
+## 14. Naming Conventions
 
 | Entity | Convention | Example |
-|---|---|---|
+| --- | --- | --- |
 | Components | PascalCase | `ConversationList.tsx` |
 | Service hooks | `use<Action><Resource>.service.ts` | `useGetTickets.service.ts` |
-| Zustand stores | `<feature>.store.ts` | `conversation-input.ts` |
-| Custom hooks | `use<Feature>` | `useConversationFilter` |
-| Constants | `UPPER_SNAKE_CASE` | `QUERY_STALE_TIME` |
-| Types / interfaces | PascalCase | `ConversationMessage` |
+| Newer hooks | kebab-case | `use-global-search.ts` |
+| Zustand stores | `<feature>.store.ts` | `conversationFilter.store.ts` |
+| Constants | `UPPER_SNAKE_CASE` | `AWAY_REASONS_QUERY_KEY.FETCH_LIST` |
+| Types / interfaces | PascalCase | `ConversationMessage`, `PriorityBadgeProps` |
+| i18n namespaces | dot-separated lowercase | `'broadcast.createBroadcast.toast'` |
 
-### Feature Folder Convention
-```
-feature/
-├── components/
-├── hooks/
-├── services/
-├── stores/
-├── types/
-├── validations/
-└── mappers/
-```
-
-### Data Fetching Preference
-1. Server Components with `fetch()` for static/initial data
-2. React Query for dynamic data, pagination, mutations
-3. Socket.IO for realtime streaming updates
+**Data-fetching preference:** Server Components for static/initial data → React Query for dynamic data, pagination, mutations → Socket.IO for realtime streaming.
 
 ---
 
-## 14. Build & Dev
+## 15. v2.8.0 — What's New (branch `v2.8.0`, not yet in production)
+
+Delta over the `prod-2.7.0.3` production tag. 13 commits.
+
+| Area | Change | Ref |
+| --- | --- | --- |
+| **Relation labels** | New cross-object labelling feature — filter by label, apply from global search, surface in the conversation section | base |
+| **Relation labels** | **Unlink** a relation label, single-item and bulk | #2836 |
+| **Relation labels** | Long label names no longer overflow in unlink modals and chips | #2981 |
+| **Relation labels / search** | Rendering, cache-invalidation, and global-search sync bugs fixed | #2905 #2906 #2915 |
+| **Global search** | Search domains fetched **independently** so one slow domain no longer blocks the rest | #2410 |
+| **Global search** | Cursor behaviour fixed; duplicate relation-label toast removed | #2665 |
+| **Global search** | Selection, relation-label, and dropdown bugs fixed | #2622 #2607 #2660 #2665 |
+| **Contacts** | **Third-party contact sync** — new `Settings → Developer → Sync Contact` configuration page, a full-screen `/sync` workspace sync screen, and a `WorkspaceSyncGuard` that gates the dashboard while a sync runs | #2739 |
+| **Broadcast** | **WhatsApp template builder** — header / footer / buttons composition with live preview and pricing display | — |
+| **Instagram** | Reconnect button wired up for disconnected Instagram channels | #2360 |
+| **Messaging reliability** | Pending messages reconciled by `tempMessageId` instead of `id` — fixes duplicate bubbles | #2455 |
+| **Conversation** | Room paste handler no longer swallows paste in modal input fields | #2916 |
+| **QA** | `data-cy` test selectors rebased onto `v2.8.0` | — |
+
+### Already in production (from the `2.7.x` line)
+
+Conversation RLT + wait time in queue metrics · inbound notification sound · assignment source surfaced (manual / self-pull / system / bulk) · linked-ticket bubble sync · channel name on the ticket table · broadcast offline report fix · member active/inactive handling · HEIC/HEIF upload · analytics filter by logged-in user and role · minimalist workspace UI (#2469) · reduced first-login load (#2611) · email subject truncation with tooltip (#2719) · ticket-vs-conversation dropdown (#2718) · channel/team query-param preservation (#2717)
+
+---
+
+## 16. Implementation Status by Module
+
+### Conversation
+**Built:** chat list (open/closed), inbox/channel/team navigation, room CRUD, detail panel, SLA metrics (FRT/TTC/RLT/wait time), multiple tickets from a message bubble, team member presence, reassign account channel, inbound notification sound, assignment source display, advanced filters, bulk actions, offline message buffer, screenshot capture, voice-note playback, **relation labels**, **global search**.
+
+**Not built:** collaborator role UI · snooze conversation · related conversations · WhatsApp group mention picker · auto-reply templates · room reminder · hold/resume · extended custom attributes.
+
+### Ticket
+**Built:** ticket list (tabs, columns, KPI, channel name), detail drawer with SLA, chat room + mentions, linked-ticket bubble sync, bulk reply (XLSX + async with live progress), XLSX export, snooze (single + bulk), ticket type settings with custom fields, RBAC view scopes, search relevance with out-of-filter guidance, dynamic create-ticket form.
+
+**Not built:** related tickets + merge UI.
+
+### WhatsApp Web
+**Built:** add account, account groups, reserved pool, rename/edit, QR connect, statistic cards.
+**Partial:** bulk scan popup — single QR only, no bulk queue.
+**Not built:** pairing code · public link sharing · account name dropdown · import modes · broadcast humanization · warming system · account pool rotation.
+
+### Broadcast
+**Built:** campaigns, drafts, template list/create/edit, **WhatsApp template builder with header/footer/buttons, preview, and pricing**, offline report.
+
+### Frontend ↔ Backend alignment
+
+| Aspect | Status |
+| --- | --- |
+| Conversation SLA (FRT / TTC / RLT / wait time) | ✅ Aligned both sides |
+| Ticket per-stage SLA (state machine, cycleId, pause on waiting customer) | ✅ Aligned both sides |
+| Relation labels | ✅ Aligned both sides (v2.8.0) |
+| Third-party contact sync | ✅ Aligned both sides (v2.8.0) |
+| Global search | ⚠️ FE ships the per-domain UI; the **backend Atlas Search path is behind an env flag that defaults to OFF** — the fast search is dark until ops enables it per environment |
+| Undeveloped feature set | Same list on both sides — no FE/BE asymmetry |
+
+---
+
+## 17. Build, Dev & CI
 
 ```bash
 npm install
-npm run dev                                    # all apps via Turborepo
-npx turbo run dev --filter=omnichannel
-npx turbo run dev --filter=widget
-npm run build                                  # production build
+
+npm run dev            # turbo run dev — omnichannel:3002, widget:3001
+npm run build          # turbo run build
+npm run lint           # eslint --max-warnings 0
+npm run check-types    # tsc --noEmit   (NOTE: the task is check-types, NOT type-check)
+npm run format         # prettier
+
+# single app
+cd apps/omnichannel && npm run dev
+cd apps/widget && npm run dev    # rebuilds the IIFE embed bundle first
 ```
 
-CI/CD: GitLab CI (`.gitlab-ci.yml`), SonarQube, Husky, commitlint, lint-staged.
+- **No `test` script exists** — see the warning in §2.
+- CI/CD: GitLab CI (`.gitlab-ci.yml`), SonarQube, Husky + commitlint + lint-staged.
+- Both Next.js apps use `output: 'standalone'`, the next-intl plugin, and load the root `.env` via dotenv. `typescript.ignoreBuildErrors` is `false` — type errors block the build.
 
 ---
 
-## 15. V2 Implementation Status
+## 18. Release History (tags)
 
-### Conversation
-
-**Implemented:** chat list (open/closed), nav (inbox/channel/team), room CRUD, detail panel, SLA metrics (FRT/TTC/RLT/wait time), **RLT + wait time in queue metrics (v2.7.0, #1755)**, multiple ticket from bubble, team member presence, reassign account channel, **inbound notification sound (v2.7.0)**, **assignment-source surfaced from BE (manual / self-pull / system / bulk)**.
-
-**Not implemented:** collaborator role UI, snooze conversation, related conversations, WA group mention picker, auto-reply templates, room reminder, hold/resume, collections (custom attributes beyond current single).
-
-> **WA group mention:** an active branch `feat/266-group-mention-v2.7.0` exists but is **not merged** into `v2.7.0` — so the group mention picker stays out of the shipped release for now.
-
-### Ticket
-
-**Implemented:** ticket list (tabs/columns/KPI), **channel name column on ticket list table (v2.7.0)**, detail drawer + SLA, room/chat/mention, **linked ticket bubble interactions improved + sync & add ticket message (v2.7.0, #1613)**, bulk reply (XLSX + async), export XLSX, snooze (single + bulk), ticket type settings + custom fields, RBAC view scope (8 views), search relevance + out-of-filter guidance, create ticket dynamic form.
-
-**Not implemented:** related tickets + merge UI.
-
-### WhatsApp Web
-
-**Implemented:** add account, account groups, reserved pool, rename/edit, QR connect, statistic cards.
-
-**Partial:** bulk scan popup (single QR only, no bulk queue).
-
-**Not implemented:** pairing code, public link sharing, account name dropdown, import modes, broadcast humanization, warming system, account pools rotation.
-
-### FE + BE Alignment
-
-| Aspect | Status |
-|---|---|
-| Conversation SLA | ✅ FRT/TTC/RLT/wait time aligned |
-| Ticket SLA per-stage | ✅ State machine, cycleId, pause on waiting customer |
-| Basic conversation + ticket features | ✅ Both sides |
-| V2 undeveloped features | Same set on both sides — no asymmetry |
-
----
-
-## 16. v2.7.0 Changelog (FE — branch `v2.7.0`, verified 2026-06-12)
-
-New since v2.5.0/v2.6.0 baseline. Confirmed against repo working tree.
-
-| Area | Change | Ref |
-| ---- | ------ | --- |
-| Conversation | RLT + wait time added to queue metrics | #1755 |
-| Conversation | Inbound notification sound (`IncomingMessageNotificationProvider` + conversation socket event) | — |
-| Conversation | Assignment source surfaced from BE (manual / self-pull / system / bulk) | (BE #2112) |
-| Ticketing | Linked ticket bubble interactions improved + sync & add ticket message | #1613 |
-| Ticketing | Channel name displayed on channel column of ticket list table | — |
-| Broadcast | Offline report (status no longer stale on navigation/pagination) | #557 / #1708 |
-| Settings → Member | Member table UI adjustments + active/inactive member handling | #1934 |
-| Media | HEIC/HEIF upload support | #1959 |
-| Analytics | Filter by logged-in user and role | #1886 |
-
-> **Tech stack note:** FE dependency versions are unchanged from the prior baseline (Next.js `^16.0.10`, React `^19.2.3`, Zustand `^5.0.8`, TanStack Query `^5.89.0`, Tailwind `^4.1.5`, Socket.IO client `^4.8.1`, TypeScript `5.9.2`). The only correction is the Testing row — no test runner is configured (see §2).
+`prod-2.4.3.2` → `prod-2.5.0` → `prod-2.6.0` → `prod-2.6.1` → `prod-2.7.0` → `prod-2.7.0.1` → `prod-2.7.0.2` → **`prod-2.7.0.3` (current production)** → `v2.8.0` (in development)

@@ -1,54 +1,60 @@
-# SatuInbox v2 — Backend Technical Reference (CLAUDE.md)
+# SatuInbox — Backend Technical Reference (for Product Lead)
 
-> **Repo path:** `C:\Users\MyBook SAGA 12\Desktop\BE satuinbox\omnichannel-satuinbox-be`
-> **Package name:** `@omnichannel-satuinbox-be/source`
-> **Product:** Omnichannel CRM — unified inbox for WhatsApp, Instagram, Messenger, Email, Live Chat.
-> **Architecture:** NestJS microservices (Nx monorepo). Each service owns its own MongoDB database. Services communicate via **gRPC** (sync) and **RabbitMQ** (async).
-> **Source-of-truth release:** **v2.7.0** (branch `v2.7.0`). Verified against repo working tree on **2026-06-12**. See §14 for the v2.7.0 changelog.
+> **Purpose:** a self-contained picture of the backend for someone who does **not** have repo access.
+> **Repo:** `gitlab.com:lolipad.id/omnichannel-satuinbox-be` · package `@omnichannel-satuinbox-be/source`
+> **Product:** Omnichannel CRM — one unified inbox across WhatsApp Web, WhatsApp Business API, Instagram DM, Facebook Messenger, Email, and an embeddable Live Chat widget.
+> **Architecture:** NestJS microservices in an Nx monorepo. Every service owns its own MongoDB database. Services talk over **gRPC** (synchronous) and **RabbitMQ** (asynchronous).
+>
+> **State captured:** working branch **`v2.8.0`** (unreleased). Latest **production tag is `prod-2.7.0.3`**.
+> Verified directly against the working tree on **2026-08-11**. Everything below is read from source — not from READMEs.
+>
+> ⚠️ **Read this first:** `v2.8.0` is *in development*. The features in §14 exist in code but are **not yet in production**. Production today = `prod-2.7.0.3`.
 
 ---
 
 ## 1. Tech Stack
 
-| Layer           | Technology                                                 | Version                                              |
-| --------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
-| Language        | TypeScript                                                 | `~5.9.2`                                             |
-| Runtime         | Node.js                                                    | 22+                                                  |
-| Framework       | NestJS                                                     | `^11.0.0`                                            |
-| Monorepo        | Nx                                                         | `21.5.2`                                             |
-| Sync transport  | gRPC                                                       | `@grpc/grpc-js ^1.13.4`, `@grpc/proto-loader`        |
-| Async transport | RabbitMQ                                                   | `amqplib ^0.10.9`, `amqp-connection-manager ^4.1.14` |
-| Proto codegen   | ts-proto                                                   | `^2.7.7` (`nestJs=true`)                             |
-| Database        | MongoDB via Mongoose                                       | `^8.18.1` — one DB per service                       |
-| Cache / session | Redis                                                      | `ioredis ^5.7.0`                                     |
-| Realtime        | Socket.IO                                                  | `^4.8.1`                                             |
-| Auth            | JWT + API keys                                             | `@nestjs/jwt ^11.0.0`, `passport-jwt ^4.0.1`         |
-| RBAC            | CASL                                                       | `@casl/ability ^6.7.3`                               |
-| Hashing         | argon2 / bcrypt                                            | `^0.44.0` / `^6.0.0`                                 |
-| Validation      | class-validator, Joi                                       | `^0.14.2`                                            |
-| Object storage  | AWS S3 + CloudFront                                        | `@aws-sdk/client-s3 ^3.913.0`                        |
-| Channel SDKs    | Baileys (WA), Meta Graph (IG/Messenger), IMAP/SMTP (Email) | Baileys `7.0.0-rc13` (pinned, updated in v2.7.0)     |
-| Security        | mTLS, mongoose-encryption, crypto                          | `libs/security`                                      |
-| API docs        | Swagger                                                    | `@nestjs/swagger ^11.2.0` at `/docs`                 |
-| Scheduling      | `@nestjs/schedule ^6.0.1` + RabbitMQ delayed queues        |                                                      |
-| gRPC errors     | nestjs-grpc-exceptions                                     | `^0.2.2`                                             |
-| Testing         | Jest                                                       | `^30.0.2` + `mongodb-memory-server`                  |
-| CI/CD           | GitLab CI, Docker, Kubernetes                              | `devops/`                                            |
+| Layer | Technology | Version |
+| --- | --- | --- |
+| Language | TypeScript | `~5.9.2` |
+| Runtime | Node.js | 22+ |
+| Framework | NestJS | `^11.0.0` |
+| Monorepo | Nx | `21.5.2` |
+| Sync transport | gRPC | `@grpc/grpc-js ^1.13.4`, `@grpc/proto-loader ^0.8.0` |
+| Async transport | RabbitMQ | `amqplib ^0.10.9`, `amqp-connection-manager ^4.1.14` |
+| Proto codegen | ts-proto (`nestJs=true`) | generated into `libs/proto-types` |
+| Database | MongoDB via Mongoose | `^8.x` — **one database per service** |
+| Search | MongoDB **Atlas Search** (feature-flagged) | used by global search |
+| Cache / sessions | Redis | `ioredis ^5.7.0`, `cache-manager ^7.2.0` |
+| Realtime | Socket.IO | `^4.8.1` (gateway only) |
+| Auth | JWT + API keys | `@nestjs/jwt ^11.0.0`, Passport |
+| RBAC | CASL | `@casl/ability ^6.7.3`, `@casl/mongoose ^8.0.3` |
+| Hashing | argon2 / bcrypt | `^0.44.0` / `^6.0.0` |
+| Validation | class-validator, Joi | `^0.14.2` |
+| Object storage | AWS S3 + CloudFront signed URLs | `@aws-sdk/client-s3 ^3.913.0` |
+| Email delivery | AWS SES v2 | `@aws-sdk/client-sesv2 ^3.911.0` |
+| Channel SDKs | Baileys (WA Web), Meta Graph (IG / Messenger), IMAP+SMTP (Email) | Baileys pinned `7.0.0-rc13` |
+| Security | mTLS, field encryption, crypto services | `libs/security` |
+| API docs | Swagger | `@nestjs/swagger ^11.2.0` — `/docs` (internal) + `/open-api/docs` (partner) |
+| Scheduling | `@nestjs/schedule ^6.0.1` + RabbitMQ delayed queues | |
+| Rate limiting | `@nestjs/throttler ^6.4.0` | |
+| Testing | Jest | co-located `*.spec.ts` |
+| CI/CD | GitLab CI (`.gitlab-ci.yml`), Docker, Kubernetes (`devops/k8s`) | |
 
 ---
 
-## 2. Architecture Rules
+## 2. Architecture Rules (non-negotiable)
 
-- **API Gateway is the only public surface.** HTTP/REST + Swagger at port `3000`, WebSocket at port `3002`. Backend services do NOT expose HTTP.
-- **Database-per-service.** No service reads another service's MongoDB. Cross-service data is fetched via gRPC or carried as denormalized snapshots via events.
-- **gRPC for sync.** Use when caller needs an immediate response (reads, validations, command results).
-- **RabbitMQ for async.** Use for fire-and-forget, fan-out, retryable, delayed, or bulk work.
-- **mTLS required** for all inter-service transport (gRPC and RabbitMQ). Use helpers from `libs/common`.
-- **Shared code in `libs/`.** Never duplicate across services.
-- **Proto-first contracts.** Define in `proto/*.proto`, regenerate `libs/proto-types`, register in `PROTO` + `GRPC_ENV` constants.
-- **Centralized event strings.** Use `EventTypeEnum` / `MessageQueuePatterns` from `libs/common`. Never hardcode.
-- **Tenant scope mandatory.** Propagate `companyId` + `organizationId` from auth into every gRPC payload and document query.
-- **Denormalized snapshots on hot paths.** Embed read-optimized snapshot with `lastSyncedAt`, refresh via events.
+- **API Gateway is the only public surface.** HTTP/REST + Swagger on port `3000`, WebSocket on port `3002`. No other service exposes HTTP.
+- **Database-per-service.** No service reads another service's MongoDB. Cross-service data comes over gRPC, or is carried as a denormalized snapshot via events.
+- **gRPC for synchronous work** — when the caller needs an immediate answer (reads, validations, command results).
+- **RabbitMQ for asynchronous work** — fire-and-forget, fan-out, retryable, delayed, or bulk jobs.
+- **mTLS is mandatory** for all inter-service transport (both gRPC and RabbitMQ). Services will not start without certificates.
+- **Proto-first contracts.** A cross-service change starts in `proto/*.proto`, then regenerates typed clients. A stale proto breaks the build.
+- **Tenant scoping is mandatory.** Every query carries `companyId` (+ `organizationId` where applicable). This is the multi-tenancy guarantee.
+- **Shared code lives in `libs/`** — never duplicated per service.
+
+**What this means commercially:** each channel and each domain can be scaled, deployed, and failed independently. The trade-off is that any feature crossing two domains (e.g. "show ticket data inside a conversation") requires a contract change on both sides, which is why cross-domain features cost more than they look.
 
 ---
 
@@ -57,311 +63,253 @@
 ```
                          ┌─────────────────────────────┐
    FE / Partners ───────▶│        API Gateway          │  HTTP/REST + Swagger + WebSocket
-   (JWT / x-api-key)     │  (apps/api-gateway, :3000)  │  Validation, AuthN/AuthZ, routing
+   (JWT / x-signature-key)│  (apps/api-gateway, :3000) │  Validation, AuthN/AuthZ, routing
                          └──────────────┬──────────────┘
                                         │
                  ┌──────────────────────┼───────────────────────┐
-                 │ gRPC (sync, mTLS)     │  RabbitMQ (async events)│
-                 ▼                       ▼                         ▼
-        ┌────────────────┐      ┌────────────────┐       ┌────────────────┐
-        │  auth-service  │      │ ticket-service │  ...  │ analytics-svc  │
-        │   (own DB)     │      │   (own DB)     │       │   (own DB)     │
-        └────────────────┘      └────────────────┘       └────────────────┘
-                 │   ▲                  │  ▲                       ▲
-                 └───┴──────────────────┴──┴───────────────────────┘
-            gRPC for sync reads/writes   ·   RabbitMQ exchange `satuinbox-exchange`
-                                              for domain events & jobs
+                 │ gRPC (sync, mTLS)    │  RabbitMQ (async events)
+                 ▼                      ▼                       ▼
+        ┌────────────────┐     ┌────────────────┐      ┌────────────────┐
+        │  auth-service  │     │ ticket-service │ ...  │ analytics-svc  │
+        │   (own DB)     │     │   (own DB)     │      │   (own DB)     │
+        └────────────────┘     └────────────────┘      └────────────────┘
 
    Infra:  MongoDB (DB per service)  ·  Redis (cache/sessions)  ·  AWS S3 (media)
+           RabbitMQ exchange `satuinbox-exchange`, queue prefix `satuinbox`
 ```
 
-### Service Map
+### Service Map — 20 services
 
-| Service (app)          | GRPC_ENV key   | gRPC port (dev)     | MongoDB DB               | Notes                                                  |
-| ---------------------- | -------------- | ------------------- | ------------------------ | ------------------------------------------------------ |
-| `api-gateway`          | —              | `:3000` HTTP        | —                        | REST + Swagger + WebSocket                             |
-| `auth-service`         | `AUTH`         | `:50051`            | `satuinbox_auth`         | Login, JWT, API keys, sessions                         |
-| `company-service`      | `COMPANY`      | `:50052`            | `satuinbox_company`      | Companies, orgs, teams, shifts, tags, subscriptions    |
-| `analytics-service`    | `ANALYTICS`    | `:50053` / `:50069` | `satuinbox_analytics`    | Metrics, pre-aggregation, reports, exports             |
-| `people-service`       | `PEOPLE`       | `:50054`            | `satuinbox_people`       | Users, members, roles/RBAC, profiles                   |
-| `conversation-service` | `CONVERSATION` | `:50055`            | `satuinbox_conversation` | Conversations, messages, notes, templates, SLA/FRT/TTC |
-| `payment-service`      | `PAYMENT`      | `:50057`            | `satuinbox_payment`      | Payments, wallets, billing, webhooks                   |
-| `channel-service`      | `CHANNEL`      | `:50058`            | `satuinbox_channel`      | Channel/account-channel integrations, client contacts  |
-| `whatsapp`             | _(direct env)_ | `:50059`            | `satuinbox_whatsapp`     | WhatsApp Web / Baileys sessions                        |
-| `notification-service` | `NOTIFICATION` | `:50060`            | `satuinbox_notification` | In-app + push notification fan-out                     |
-| `media-service`        | `MEDIA`        | `:50062`            | `satuinbox_media` + S3   | Upload/download, presigned URLs, sharp processing      |
-| `widget`               | `WIDGET`       | `:50063`            | `satuinbox_widget`       | Live chat widget WebSocket sessions                    |
-| `ticket-service`       | `TICKET`       | `:50064`            | `satuinbox_ticket`       | Tickets, types, stages, SLA, CSAT, bulk reply, exports |
-| `broadcast-service`    | `BROADCAST`    | `:50065`            | `satuinbox_broadcast`    | Broadcast campaigns, drafts, templates                 |
-| `email`                | `EMAIL`        | `:50066`            | `satuinbox_email`        | IMAP/SMTP, transcript emails                           |
-| `instagram`            | `INSTAGRAM`    | `:50067`            | `satuinbox_instagram`    | Instagram DM + Meta Graph webhooks                     |
-| `whatsapp-api`         | `WHATSAPP_API` | `:50068`            | `satuinbox_whatsapp_api` | Official WhatsApp Business Cloud API + webhooks        |
-| `messenger`            | `MESSENGER`    | `:50070`            | `satuinbox_messenger`    | Facebook Messenger + Meta Graph webhooks               |
-| `sales-service`        | `SALES`        | `:50071`            | `satuinbox_sales`        | Leads, visits, comments, sales pipeline                |
-| `audit-service`        | —              | env-defined         | `satuinbox_audit`        | Audit logging / compliance trail                       |
+| Service (app) | gRPC port (dev) | MongoDB database | What it owns |
+| --- | --- | --- | --- |
+| `api-gateway` | — (HTTP `:3000`, WS `:3002`) | — | REST + Swagger + WebSocket; the only public door |
+| `auth-service` | `:50051` | `satuinbox_auth` | Login, JWT, refresh tokens, API keys, sessions |
+| `company-service` | `:50052` | `satuinbox_company` | Companies, organizations, teams, shifts/office hours, tags, **relation labels**, **contact-sync settings**, subscriptions |
+| `analytics-service` | `:50069` *(see note)* | `satuinbox_analytics` | Metrics, pre-aggregation, reports, exports |
+| `people-service` | `:50054` | `satuinbox_people` + `satuinbox_rbac` | Users, members, roles/RBAC, profiles, **third-party contact sync worker** |
+| `conversation-service` | `:50055` | `satuinbox_conversation` | Conversations, messages, notes, templates, SLA/FRT/TTC, CSAT, transcripts, screenshots, auto-pull |
+| `payment-service` | `:50057` | `satuinbox_payment` | Payments, wallets, billing, gateway webhooks |
+| `channel-service` | `:50058` | `satuinbox_channel` | Channel + account-channel integrations, client contacts |
+| `whatsapp` (WA Web) | `:50059` | `satuinbox_whatsapp` | Baileys sessions, QR pairing, connection lifecycle, history sync |
+| `notification-service` | `:50060` | `satuinbox_notification` | In-app + push notification fan-out |
+| `media-service` | `:50062` | `satuinbox_media` + S3 | Upload/download, presigned URLs, image processing |
+| `widget` | `:50063` | `satuinbox_widget` | Live-chat widget sessions |
+| `ticket-service` | `:50064` | `satuinbox_ticket` | Tickets, types, stages, per-stage SLA, snooze, CSAT, bulk reply, exports |
+| `broadcast-service` | `:50065` | `satuinbox_broadcast` | Broadcast campaigns, drafts, **WhatsApp templates + Meta submission** |
+| `email` | `:50066` | `satuinbox_email` | IMAP/SMTP channel, transcript emails |
+| `instagram` | `:50067` | `satuinbox_instagram` | Instagram DM + Meta Graph webhooks |
+| `whatsapp-api` | `:50068` | `satuinbox_whatsapp_api` | Official WhatsApp Business Cloud API, template sync/pricing, webhooks |
+| `messenger` | `:50070` | `satuinbox_messenger` | Facebook Messenger + Meta Graph webhooks |
+| `sales-service` | `:50071` | `satuinbox_sales` | Leads, visits, comments, sales pipeline |
+| `audit-service` | **none** | `satuinbox_audit` | Audit / compliance trail — **RabbitMQ-only listener, no gRPC server** |
 
-> ⚠️ `whatsapp` service is NOT registered in the shared `PROTO` / `GRPC_ENV` constants; its URL is read via `GRPC_WHATSAPP_URL` directly.
-> ⚠️ `MONGODB_RBAC_URI` exists in env (`satuinbox_rbac`) but there is no standalone `rbac-service` app — RBAC is handled inside `people-service`.
+> **Notes worth knowing**
+> - `audit-service` is the one service with **no gRPC surface** — it only consumes events off RabbitMQ. Nothing can query it synchronously today.
+> - `.env.example` defines `GRPC_ANALYTICS_URL` twice (`:50053` and `:50069`). The effective runtime port is **`:50069`**. This is a latent config trap.
+> - `whatsapp` (WA Web) reads its URL from `GRPC_WHATSAPP_URL` directly rather than the shared registry.
+> - `MONGODB_RBAC_URI` (`satuinbox_rbac`) exists, but there is **no standalone RBAC service** — RBAC lives inside `people-service`.
+> - `email` and `sales-service` are the two services without a paired `*-e2e` project.
 
 ### Infrastructure Defaults
 
-| Infra          | Default                                                                                  |
-| -------------- | ---------------------------------------------------------------------------------------- |
-| MongoDB        | `localhost:27018` (auth source: admin)                                                   |
-| Redis          | `localhost:6379`, prefix `cache:`, code default TTL `7200s`, env `REDIS_TTL=3600`        |
-| RabbitMQ       | `localhost:5672`, exchange `satuinbox-exchange`, queue prefix `satuinbox`, prefetch `10` |
-| API Gateway    | port `3000`                                                                              |
-| WebSocket      | port `3002`                                                                              |
-| JWT access     | `15m`                                                                                    |
-| JWT refresh    | `24h`                                                                                    |
-| API key header | `x-signature-key`                                                                        |
+| Infra | Default |
+| --- | --- |
+| MongoDB | `localhost:27018` (auth source `admin`); per-service pool sizes, conversation gets the largest (max 20) |
+| Redis | `localhost:6379`, key prefix `cache:` |
+| RabbitMQ | `localhost:5672`, exchange `satuinbox-exchange`, queue prefix `satuinbox`, prefetch `10` |
+| API Gateway | `:3000` |
+| WebSocket | `:3002` |
+| JWT access token | `15m` |
+| JWT refresh token | `24h` |
+| API key header | `x-signature-key` |
 
 ---
 
-## 4. Directory Layout
+## 4. Public API Surface (what the gateway exposes)
+
+Everything the frontend and partners can call, grouped by route prefix:
+
+**Inbox & messaging** — `conversation`, `conversations`, `conversation-note`, `conversation-sla-metrics`, `sla-setting`, `csat`, `transcript`, `tracking`
+**Tickets** — `ticket`, `ticket-type`, `ticket/bulk-reply`, `stage`
+**Search** — `search` (global, `/conversations`, `/tickets`), `search/relation-labels` (list / apply / unlink)
+**Channels** — `channel`, `account-channel`, `account-group`, `account-channel/whatsapp-api`, `account-channel/whatsapp/history-sync`, `instagram`, `messenger`, `whatsapp`, `widget`
+**Contacts & people** — `client-contact` (incl. `sync`, `sync/status`), `member`, `team`, `role`, `privacy`
+**Company setup** — `company`, `organization`, `shifts`, `tag`, `away-reasons`, `macros`, `settings/sync-contact`, `shipping-credentials`, `shipping-vendors`
+**Broadcast** — `broadcast`, `broadcast/draft`, `broadcast/template`, `system/template-pricing`
+**Analytics** — `analytics` (+ `/conversation`, `/ticket`, `/member`, `/responsiveness`, `/broadcast`, `/backfill`, `/export-report`)
+**Commerce** — `payment`, `payment-webhook`, `wallet`
+**Platform** — `auth`, `notifications`, `media`, `platform`, `health`, `webhook/whatsapp-api`
+
+**Two documented API surfaces:**
+- `/docs` — internal Swagger, used by the SatuInbox frontend.
+- `/open-api/docs` — the **partner/public API**, authenticated with `x-signature-key`. Open endpoints exist for auth, conversations, tickets, broadcast, media, client contacts, teams, widget, bulk reply, ticket types, and (new in v2.8.0) a WhatsApp number-registration check.
+
+**Realtime:** four WebSocket emitters — conversation, ticket, channel, notification.
+
+---
+
+## 5. Directory Layout
 
 ```
 apps/
-  <service>/          # NestJS microservice (+ <service***REDACTED***e2e)
   api-gateway/        # Public HTTP + WS entry point
+  <service>/          # NestJS microservice (+ <service***REDACTED***e2e where present)
 libs/
   common/             # Config, constants, enums, DTOs, helpers, base repos, gRPC/RMQ bootstrap
-  proto-types/        # ts-proto generated types from proto/
+  proto-types/        # ts-proto generated types
   cache/              # Redis module, @GrpcCacheable decorator
-  security/           # Crypto, hashing, token services, encryption
-proto/                # *.proto source files (analytics, auth, broadcast, channel, company,
-                      #   conversation, email, instagram, media, messenger, notification,
-                      #   payment, people, sales, ticket, whatsapp-api, whatsapp, widget,
-                      #   common, html-input-type, money, audit)
+  security/           # Crypto, hashing, token services, field encryption
+proto/                # 23 contract files (see §6)
 docs/                 # Architecture and implementation guides
-devops/               # Kubernetes, Docker configs
+devops/               # Kubernetes, Docker, MongoDB migration scripts
 ```
 
-### Service Internal Layout (`apps/<service>/src/app/`)
+### Inside a service (`apps/<service>/src/app/`)
 
-| Folder                                           | Purpose                                                                         |
-| ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `controllers/`                                   | gRPC handlers (`@XServiceControllerMethods`) + RMQ handlers (`@MessagePattern`) |
-| `services/`                                      | Business logic                                                                  |
-| `repositories/`                                  | Mongoose data access (extend shared base repo from `libs/common`)               |
-| `schemas/`                                       | Mongoose schemas                                                                |
-| `providers/`                                     | Custom providers                                                                |
-| `processors/` / `workers/`                       | Async/CPU-heavy jobs, `worker_threads` exports                                  |
-| `adapters/` / `factories/`                       | External integrations                                                           |
-| `seeders/`, `constants/`, `interfaces/`, `libs/` | Supporting code                                                                 |
+`controllers/` (gRPC + RabbitMQ handlers) → `services/` (business logic) → `repositories/` (Mongoose access) → `schemas/` (models).
+Larger services add `processors/`, `workers/`, `adapters/`, `factories/`, `providers/`.
+**Rule:** business logic never touches Mongoose directly — always through a repository.
 
 ---
 
-## 5. Key Constants (from `libs/common`)
+## 6. Contract Files (`proto/` — 23)
 
-### `PROTO` (proto filenames)
+`analytics · audit · auth · broadcast · channel · common · company · conversation · email · html-input-type · instagram · media · messenger · money · notification · payment · people · relation-label · sales · ticket · whatsapp · whatsapp-api · widget`
 
-`ANALYTICS`, `AUTH`, `BROADCAST`, `CHANNEL`, `COMPANY`, `CONVERSATION`, `EMAIL`, `INSTAGRAM`, `MEDIA`, `MESSENGER`, `NOTIFICATION`, `PAYMENT`, `PEOPLE`, `SALES`, `TICKET`, `WHATSAPP_API`, `WIDGET`
-
-### `GRPC_ENV` (env var keys for gRPC URLs)
-
-Same keys as `PROTO` above.
-
-### `MONGODB_URI_KEY` (env var keys for MongoDB URIs)
-
-`ANALYTICS_SERVICE`, `AUDIT_SERVICE`, `AUTH_SERVICE`, `BROADCAST_SERVICE`, `CHANNEL_SERVICE`, `COMPANY_SERVICE`, `CONVERSATION_SERVICE`, `INSTAGRAM`, `MEDIA_SERVICE`, `MESSENGER`, `PAYMENT_SERVICE`, `PEOPLE_SERVICE`, `RBAC_SERVICE`, `SALES_SERVICE`, `TICKET_SERVICE`, `WHATSAPP_API`, `WHATSAPP_WEB`, `WIDGET`
-
-### Other constants
-
-- `DEFAULT_API_GATEWAY_PORT = 3000`
-- `DEFAULT_JWT_ACCESS_EXPIRATION = '15m'`
-- `DEFAULT_REDIS_TTL = 7200`
-- `MONGO_DESCENDING_VALUE = -1`, `MONGO_ASCENDING_VALUE = 1`
-- `TICKET_BULK_LIMIT = 100`
-- `MAX_FILE_SIZE_MB = 20`, `MAX_GRPC_MESSAGE_SIZE_MB = 30`
-- `ASYNC_SERVICE_PREFIX = 'async-service-'`
-- `DEFAULT_RMQ_HEARTBEAT = 120`, `DEFAULT_RMQ_RECONNECT_TIME = 10`
-- `DEFAULT_RATE_LIMIT_MAX = 100`, `DEFAULT_RATE_LIMIT_TTL = 60000`
+> `relation-label.proto` is **new in v2.8.0**.
 
 ---
 
-## 6. Service Bootstrap Pattern
+## 7. Domain Implementation Notes
 
-Canonical example: `apps/ticket-service/src/main.ts`
+### Conversation Service (the most complex service)
 
-```ts
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  const config = await getAppConfig(logger, app, GRPC_ENV.TICKET);
-  const certs = loadTLSCertificates(config.mTLSConfig);
-  const credentials = createGrpcCredentials(certs);
-
-  await Promise.all([
-    createGrpcMicroservice(config.grpcUrl, credentials, app, PACKAGE_NAME, protoPath, config.appConfig),
-    createRabbitMQMicroservice(config.rabbitMQConfig, certs, app, PACKAGE_NAME),
-    // additional queues (bulk reply, delayed DLX, export FIFO):
-    createRabbitMQMicroservice(config.rabbitMQConfig, certs, app, BULK_REPLY_QUEUE_CONFIG.EXCHANGE),
-    createRabbitMQDelayedQueueMicroservice(...),
-    // export job: noAck: false, prefetchCount: 1 for strict FIFO
-  ]);
-  await app.startAllMicroservices();
-  await app.init();
-}
-```
-
-When adding a new service: copy bootstrap, add `PROTO` + `GRPC_ENV` entry, add `MONGODB_<SERVICE>_URI` + `GRPC_<SERVICE>_URL` env vars.
-
----
-
-## 7. Schema & Data Modeling Rules
-
-- Use `@Schema`, `@Prop`, `SchemaFactory.createForClass` (Mongoose + NestJS decorators).
-- Extend `BaseAuditSchema` — adds `createdBy`, `updatedBy`, timestamps.
-- Tenant documents implement `IBaseDocument & ITenantEntity` — adds `companyId`, `organizationId`.
-- Top-level: `@Schema({ collection: 'tickets', timestamps: true })`.
-- Embedded sub-docs: `@Schema({ _id: false })`.
-- Use shared enums from `libs/common` (e.g. `TicketStatusEnum`, `SLAStateEnum`). Never inline string literals.
-- ObjectId refs: `SchemaTypes.ObjectId` / `Types.ObjectId`; use `ref` only within the same service DB.
-- Define explicit tenant-scoped compound indexes near schema:
-  ```ts
-  TicketSchema.index(
-    { companyId: 1, organizationId: 1, ticketNumber: 1 },
-    { unique: true },
-  );
-  ```
-- Denormalized snapshots: embed with `lastSyncedAt`, refresh via events (e.g. `channelInfo`, `participants`, `contactInfo`).
-- Sparse index for optional timer fields (e.g. `snooze.snoozedUntil`).
-
----
-
-## 8. gRPC Rules
-
-1. Define RPCs + messages in `proto/<service>.proto` (`syntax = "proto3"`, import from `common.proto`).
-2. Run `npm run generate-proto-types` → ts-proto emits typed clients + `@XServiceControllerMethods()` into `libs/proto-types`.
-3. Register proto filename in `PROTO` and URL env key in `GRPC_ENV`.
-4. Service-side: implement generated interface + decorate with `@XServiceControllerMethods()`. Apply `@UseFilters(new GrpcExceptionFilter())`.
-5. Client-side (Gateway/other service): inject via `ClientsModule.registerAsync`, resolve in `onModuleInit`, `firstValueFrom(observable)`.
-6. Cache idempotent reads with `@GrpcCacheable` (`libs/cache`).
-
-### Key proto services (actual)
-
-| Proto                | Services                                                                                                                                                                                            |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `conversation.proto` | `ConversationService`, `MessageService`, `MessageUtilityService`, `ScreenshotService`, `SLASettingService`, `ConversationSLAMetricsService`, `TemplateMessageService`, `NoteService`, `CsatService` |
-| `ticket.proto`       | `TicketService`, `TicketTypeService`, `MessageService`, `BulkReplyService`, `TrackingService`, `TicketViewSettingsService`, `CsatService`                                                           |
-| `whatsapp.proto`     | `Whatsapp` — `InitInstance`, `GetInstance`, `GetQRCode`, `StopInstance`, `LogoutInstance`                                                                                                           |
-
----
-
-## 9. RabbitMQ Rules
-
-- Producers: inject `ClientProxy`, call `.emit(pattern, payload)`.
-- Consumers: `@MessagePattern(...)` for req/reply, `@EventPattern(...)` for fan-out.
-- Manual ack: `noAck: false`, `prefetchCount: 1` for strict FIFO (e.g. export jobs).
-- Delayed work: `createRabbitMQDelayedQueueMicroservice` + `ExtendedClientRMQ.emitWithDelay(pattern, data, delayMs)`.
-
-### Known patterns / domains
-
-| Pattern                         | Purpose                         |
-| ------------------------------- | ------------------------------- |
-| `message.inbound.*`             | Inbound message processing      |
-| `message.outbound.*`            | Outbound message sending        |
-| `ticket.sla.breach.check`       | Delayed SLA breach check        |
-| `ticket.sla.reminder.check`     | Delayed SLA reminder check      |
-| `ticket.auto.unsnooze`          | Auto-unsnooze tickets           |
-| `bulk-reply.job.*`              | Bulk reply processing           |
-| `livechat.transcript.send`      | Transcript email sending        |
-| `analytics.aggregate.*`         | Analytics pre-aggregation       |
-| `analytics.get.*.sla.breakdown` | Real-time SLA breakdown queries |
-
----
-
-## 10. Security & Auth
-
-- Gateway auth: `Authorization: Bearer {token}` (JWT) or `x-signature-key` (API key).
-- Guards: `JwtAuthGuard` + `RolesGuard` (CASL `{ resource, action[] }` shape).
-- All queries must be tenant-scoped (`companyId` + `organizationId`).
-- Inter-service: mTLS with `rejectUnauthorized: true`.
-- Sensitive fields: `mongoose-encryption` / `libs/security` crypto services.
-
----
-
-## 11. New Work Checklist
-
-- [ ] New cross-service contract → edit `proto/`, regenerate types, register `PROTO` + `GRPC_ENV`
-- [ ] Immediate answer needed → **gRPC**; fire-and-forget / fan-out / delayed / bulk → **RabbitMQ**
-- [ ] New event or pattern → add to `EventTypeEnum` / `MessageQueuePatterns`; never hardcode string
-- [ ] Hot-path cross-service data → snapshot via events, not sync gRPC
-- [ ] New schema → extend `BaseAuditSchema`, tenant-scope, compound index, shared enums, `lastSyncedAt` on snapshots
-- [ ] Shared logic → `libs/`, not inside service
-- [ ] All inter-service transport → use mTLS helpers from `libs/common`
-
----
-
-## 12. Domain Implementation Notes
-
-### Conversation Service
-
-- **FRT:** `frtCountingStartAt → firstAgentReplyAt`
-- **TTC:** `firstCustomerMessageAt → conversationClosedAt`
-- **RLT:** `firstAgentAssignmentAt → firstAgentReplyAt`
-- **Wait time:** `firstCustomerMessageAt → firstAgentAssignmentAt`
-- Pause reasons: `agent_away`, `pending_customer_initiation`, `waiting_on_customer`
-- SLA states: `RUNNING`, `PAUSED`, `STOPPED`, `MISSED`
-- Settings: per-channel with tenant default fallback, office-hours support
-- **Assignment source tracking (v2.7.0, feat #2112):** conversation schema carries `assignSource?: AssignmentSourceEnum` — `manual` (supervisor/operator assigns via UI), `self_pull` (agent claims themselves), `system` (auto round-robin / auto-pull), `bulk` (bulk assignment op). Surfaced to FE and to in-app notifications.
+- **Response-time metrics:**
+  - FRT (first response time): `frtCountingStartAt → firstAgentReplyAt`
+  - TTC (time to close): `firstCustomerMessageAt → conversationClosedAt`
+  - RLT (reply lead time): `firstAgentAssignmentAt → firstAgentReplyAt`
+  - Wait time: `firstCustomerMessageAt → firstAgentAssignmentAt`
+- **SLA pause reasons:** `agent_away`, `pending_customer_initiation`, `waiting_on_customer`
+- **SLA states:** `RUNNING`, `PAUSED`, `STOPPED`, `MISSED`
+- **SLA settings** are per-channel with a tenant-level default fallback, and respect office hours.
+- **Assignment source tracking:** every assignment records how it happened — `manual`, `self_pull`, `system` (auto round-robin / auto-pull), or `bulk`. Surfaced to the UI and to notifications.
+- **Auto-pull** runs on a cron and now has a **rate cap** (see §14).
+- Also owns: notes, template messages, CSAT, live-chat transcript delivery, screenshots (with variables + settings), conversation export, and per-channel outbound queue routing.
 
 ### Ticket Service
 
-- Per-stage SLA state machine: each stage has `slaValue`, `slaUnit`, `pauseOnWaitingCustomer`, `reminderMs`
-- `cycleId` resets on reopen; pause intervals tracked in `StageSlaRuntime`
-- Stage SLA cumulative per stage, excluding paused intervals
-- Delayed breach/reminder via RabbitMQ delayed queues
+- **Per-stage SLA state machine.** Each stage carries `slaValue`, `slaUnit`, `pauseOnWaitingCustomer`, and a reminder interval.
+- `cycleId` resets when a ticket is reopened; paused intervals are tracked and excluded from elapsed SLA.
+- Breach and reminder checks fire through RabbitMQ **delayed** queues.
+- Snooze (single + bulk) is a **ticket-only** capability — it does not exist for conversations.
+- Bulk reply runs as an async job with strict FIFO ordering (`prefetch=1`, manual ack).
 
 ### WhatsApp Web Service
 
-- Baileys `7.0.0-rc13` (v2.7.0): QR login, encrypted credential persistence, auto-restore, human-like send (typing indicators, random delays)
-- Key files: `baileys.service.ts`, `baileys.factory.ts`, `session.service.ts`, `whatsapp-connection.service.ts`, `whatsapp-message.service.ts`
-- **Account Channel Event Log (v2.7.0, feat #2004):** immutable lifecycle event log for WA Web accounts → `AccountChannelEventLog` schema (`account-channel-event-log.schema.ts`). Fields: `accountChannelId`, `eventType` (enum), `idempotencyKey` (unique), `occurredAt`, `connectionSessionId`, `durationMs`, `phoneNumber`, `reason`, `actor`, `metadata`, `sourceService`. TTL retention (`ACCOUNT_CHANNEL_EVENT_LOG_RETENTION_SECONDS`); index `{accountChannelId:1, occurredAt:-1}`. Intended for Redash analytics on connect/disconnect/pairing lifecycle.
-- **Startup status reconcile (v2.7.0, fix #2052):** on service startup, reconciles stale WhatsApp Web account-channel status so DB no longer reports paired/connected accounts that are actually dead.
+- Baileys `7.0.0-rc13` (pinned): QR login, encrypted credential persistence, auto-restore on restart, human-like send behaviour (typing indicators, randomised delays).
+- **Account Channel Event Log** — an immutable lifecycle log (connect / disconnect / pairing) with idempotency keys and TTL retention, built for Redash analytics.
+- **Startup reconcile** — on boot the service corrects stale account-channel status so the database stops reporting dead accounts as connected.
+- **History sync drain** — a gateway-triggered job to pull historical WhatsApp messages into the inbox.
 
-### Features NOT implemented in BE
+### Message Lifecycle
 
-- Collaborator role (no `collaboratorIds` in schema)
-- Snooze Conversation (snooze exists on ticket only)
-- Related/Relational Conversations (`relatedConversationIds`)
-- Related Tickets & Merge (`relatedTicketIds`, merge logic)
-- WA Group Mention validation
-- Auto-reply engine / scheduler
-- Import Modes (WhatsApp service)
-- Anti-spam system (warming, humanization, rotation)
-- Room Reminder engine for conversations
-- Hold state in conversation
+Message statuses are: `pending → processing → sent → delivered → read`, plus `failed` and `retry`.
+Outbound messages carry a `tempMessageId` so the client-side optimistic bubble reconciles against the persisted message rather than duplicating it.
 
 ---
 
-## 13. Reference Docs (`docs/`)
+## 8. Security & Compliance
 
-- `GRPC_CACHING_GUIDE.md`
-- `EVENT_DRIVEN_COUNTER_GUIDE.md`
-- `CONVERSATION_SLA_FRT_TTC.md`
-- `PER_CHANNEL_SLA_IMPLEMENTATION_PLAN.md`
-- `ANALYTICS_PREAGGREGATION_IMPLEMENTATION_PLAN.md`
-- `contact-area-context-rbac-spec.md` / `contact-area-context-rbac-implementation-plan.md`
-- `development.md`, `deployment.md`
+- Gateway auth: `Authorization: Bearer <JWT>` for the app, `x-signature-key` for partner API keys.
+- Guards: `JwtAuthGuard` + `RolesGuard`, permissions expressed as CASL `{ resource, action[] }`.
+- **Every query is tenant-scoped** (`companyId` + `organizationId`).
+- Inter-service traffic is mTLS with `rejectUnauthorized: true`.
+- Sensitive values (third-party API tokens, credentials) are stored **encrypted at rest**; only a last-4 fragment is kept in plaintext so the UI can render a mask without decrypting.
+- Rate limiting via `@nestjs/throttler`.
+- `audit-service` records a compliance trail off the event bus.
 
 ---
 
-## 14. v2.7.0 Changelog (BE — branch `v2.7.0`, verified 2026-06-12)
+## 9. Feature Flags (env-controlled, all default OFF)
 
-New since v2.5.0/v2.6.0 baseline. All confirmed against repo working tree.
+| Flag | Default | Effect |
+| --- | --- | --- |
+| `GLOBAL_SEARCH_ATLAS_ENABLED` | `false` | Switches global search from the regex/substring path to MongoDB Atlas Search |
+| `GLOBAL_SEARCH_CANDIDATE_CACHE_ENABLED` | `false` | Caches search candidate id sets (TTL 600s) |
+| `GLOBAL_SEARCH_DEFAULT_WINDOW_MONTHS` | `3` | Default look-back window for global search |
+| `ATLAS_SEARCH_COUNT_META_ENABLED` | `false` | Enables Atlas total-count metadata (costs extra query time) |
+
+**Product implication:** the Atlas-powered global search shipped in code is **dark by default**. Turning it on is an ops decision per environment, and it requires Atlas Search indexes to exist. Treat "global search is fast now" as *not yet true in production* until the flag is flipped.
+
+---
+
+## 10. v2.8.0 — What's New (branch `v2.8.0`, not yet in production)
+
+Delta over the `prod-2.7.0.3` production tag. 15 substantive commits.
 
 | Area | Change | Ref |
-| ---- | ------ | --- |
-| conversation-service | **Assignment source** — `assignSource` field + `AssignmentSourceEnum` (`manual` / `self_pull` / `system` / `bulk`); propagated to in-app notifications | feat #2112 |
-| whatsapp (WA Web) | **Baileys → `7.0.0-rc13`** (pinned) | feat #1820 |
-| whatsapp (WA Web) | **Account Channel Event Log** — immutable lifecycle event log schema with idempotency + TTL retention, for Redash analytics | feat #2004 |
-| whatsapp (WA Web) | **Startup reconcile** of stale account-channel connection status | fix #2052 |
-| people-service | **Member active/deactivate** — `auths.isActive` toggle + `AuthActiveFilterEnum` (`ACTIVE` / `INACTIVE` / `ALL`) member-listing filter | feat #1934 |
-| ticket-service / conversation-service | **Sync & add ticket message** from conversation linked-chat bubble (linked bubble append/sync) | feat #1613 |
-| media-service / api-gateway | **HEIC/HEIF** file support | fix #1959 |
-| company-service | **Shift cache invalidation on update** — fixes stale office-hours after shift edit | fix #1975 |
+| --- | --- | --- |
+| **Contacts** | **Third-party contact sync** — per-organization configuration (API URI, auth-token header, encrypted token, page size, field mappings, connection test) stored on the organization; a paged sync worker in `people-service` with run tracking and cursor resume; gateway endpoints to trigger a sync and poll status | #2739 |
+| **Search** | **Global search migrated to Atlas Search**, split into per-domain endpoints (`/search/conversations`, `/search/tickets`) so each domain loads independently | #2410 |
+| **Search** | **Fuzzy matching + candidate caching** added to global search; Atlas result handling hardened | #2969 |
+| **Search** | Atlas search ids chunked to avoid a `maxClauseCount` overflow on large result sets | #2732 |
+| **Relation labels** | New cross-object labelling feature — schema and service in `company-service`, filtering across conversations and tickets, plus gateway routes to **apply** and **unlink** labels (single item and bulk) | #2836 + base |
+| **Relation labels** | Comma-separated relation-label filters normalized and forwarded correctly across gateway and services | #2228 |
+| **Broadcast / WA API** | **WhatsApp template builder** — full component model (header / body / footer / buttons) with structural validation, submission to Meta, template reconciliation, and a `system/template-pricing` admin surface | #2373 |
+| **Broadcast / WA API** | Meta-imported templates no longer rejected for missing an approval token | #2958 |
+| **Partner API** | New **open API endpoint to check whether a number is registered on WhatsApp** | #2953 |
+| **Inbox routing** | **Auto-assign unassigned conversations** when a channel is added to a team | #2903 |
+| **Inbox routing** | **Auto-pull is now rate-capped** so a single agent cannot drain the backlog — fairer distribution across agents | #2711 |
+| **Instagram / Messenger** | **Token-disconnect detection + channel reconnect** — the system now notices an expired Meta token and exposes a reconnect path instead of silently failing | #2360 |
+| **Messaging reliability** | `tempMessageId` persisted and outbound de-duplication hardened — fixes duplicate message bubbles | #2455 |
 
-### Still NOT implemented in shipped v2.7.0
+---
 
-The undeveloped-feature set from §12 is unchanged. Note: **WA Group Mention** has an active feature branch `feat/266-group-mention-v2.7.0` (present in both BE and FE remotes) but it is **not merged** into `v2.7.0` — so it remains out of the shipped release. Collaborator role, Snooze Conversation, Related/Relational Conversations, Related Tickets & Merge, Auto-reply, WA Import Modes, Anti-spam system, Room Reminder, and conversation Hold state all remain 0%.
+## 11. Explicitly NOT Built (verified absent from the codebase)
+
+These come up repeatedly in planning. As of `v2.8.0` there is **no code** for any of them — searched by field name and by feature keyword:
+
+| Feature | Status |
+| --- | --- |
+| Collaborator role on conversations (`collaboratorIds`) | Not present |
+| Snooze **conversation** (snooze exists for tickets only) | Not present |
+| Related / relational conversations (`relatedConversationIds`) | Not present |
+| Related tickets + merge (`relatedTicketIds`) | Not present |
+| WhatsApp **group mention** handling / validation | Not present |
+| Auto-reply engine or scheduler | Not present |
+| WhatsApp **import modes** | Not present |
+| **Anti-ban / anti-spam system** (warming, humanization beyond send delays, account rotation, held/blocked message states) | Not present — message status enum has no held/blocked state |
+| Room reminder engine for conversations | Not present |
+| Hold / resume state on conversations | Not present |
+| **SuperAdmin / cross-company system console** (beyond the single `system/template-pricing` route) | Not present on this branch |
+
+> The one exception worth naming: `system/template-pricing` is the *only* `/system` route that exists. It is an admin surface for WhatsApp template pricing, not a general super-admin console.
+
+---
+
+## 12. Working Practices (for planning conversations)
+
+- **New cross-service contract** → edit `proto/`, regenerate types, register the service. This is a build-breaking change if skipped, so contract changes are never "just frontend".
+- **Immediate answer needed** → gRPC. **Fire-and-forget / fan-out / delayed / bulk** → RabbitMQ.
+- **Hot-path cross-service data** → denormalized snapshot refreshed by events, not a synchronous call. This is why some fields lag briefly after an edit.
+- Local development requires mTLS certificates, MongoDB, Redis, and RabbitMQ running — spinning up the backend is not a one-command affair.
+- Backend install requires `--legacy-peer-deps`; there are no root `build`/`test`/`start` scripts — everything goes through Nx.
+
+---
+
+## 13. Reference Documents (in-repo, `docs/`)
+
+- `CONVERSATION_SLA_FRT_TTC.md` — the definitive SLA metric definitions
+- `PER_CHANNEL_SLA_IMPLEMENTATION_PLAN.md`
+- `ANALYTICS_PREAGGREGATION_IMPLEMENTATION_PLAN.md`
+- `GRPC_CACHING_GUIDE.md`, `EVENT_DRIVEN_COUNTER_GUIDE.md`
+- `contact-area-context-rbac-spec.md` + implementation plan + API contract diff
+- `livechat-transcript-email.md`, `whatsapp-recipient-not-available.md`
+- `development.md`, `deployment.md`, `docs/incidents/`
+- `devops/LAPORAN-MIGRASI-ATLAS-TO-SELFHOSTED-15-APRIL-2026.md` — MongoDB moved from Atlas to self-hosted; relevant context for why Atlas Search is flag-gated
+
+---
+
+## 14. Release History (tags)
+
+`prod-2.4.3.3` → `prod-2.5.0` → `prod-2.6.0` → `prod-2.6.1` → `prod-2.7.0` → `prod-2.7.0.1` → `prod-2.7.0.2` → **`prod-2.7.0.3` (current production)** → `v2.8.0` (in development)
