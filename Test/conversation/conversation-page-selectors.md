@@ -164,5 +164,28 @@ Section slugs: `assignee`, `attributes`, `custom-attributes`, `session`, `client
 - Room header **screenshot / create-ticket / toggle-detail** icon buttons.
 - **Macro autocomplete list** items, **reply preview**, **media preview** (shared UI components).
 - Detail **Team Inbox / Assignee rows** (only the SLA labels + section are tagged).
+- `Chat-Detail-*` panel hooks — not confirmed in the 2026-08-11 live pass (panel wasn't expanded); re-check before relying on them.
+- `chatRoom-reopenConversationButton` — not confirmed live (needs a closed conversation open to render); logic exists per `chatRoom-closeConversationButton` counterpart.
 
 These can be added next using the same convention.
+
+## 9. Chat Room (RE-VERIFIED LIVE 2026-08-11 — supersedes any prior "NO-SOURCE" claim)
+
+> Prior versions of this document / Coverage Map §1.5 marked these as NO-SOURCE based on a stale 2026-08-06 audit. Live DOM scrape on 2026-08-11 confirms all of the below are deployed on dev-v2.
+
+| Element | `data-cy` |
+|---|---|
+| Room header container | `Chat-Room-Header` |
+| Contact avatar | `Chat-Room-Header-Contact-Avatar` |
+| Contact name | `Chat-Room-Header-Contact-Name` |
+| Close conversation button | `chatRoom-closeConversationButton` |
+| Expired WhatsApp session banner | `Chat-Room-Expired-Whatsapp-Banner` |
+| Send template button (shown when session expired) | `Chat-Room-Send-Template-Button` |
+| Message bubble (per message, dynamic id) | `Message-Bubble-<messageId>` |
+| Day separator | `Day-Separator` |
+| Input area container | `Input-Area-Container` |
+| Message text input | `Message-Text-Input` (`<textarea>`) |
+| Macro button | `Macro-Button` |
+| Attach file button | `Attach-File-Button` |
+| Emoji button | `Emoji-Button` |
+| Send button | `Send-Button` |
