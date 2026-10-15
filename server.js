@@ -209,19 +209,55 @@ async function fetchOpenProjectCollection(apiPath, collectionKey) {
 async function fetchAllOpenProjectWorkPackages(filters, sort) {
   const pageSize = 200;
   // OP v3 API: `offset` is the 1-based PAGE NUMBER, not a row index. pageSize = rows/page.
-  let pageNum = 1;
-  let total = null;
-  const rows = [];
-  while (total == null || rows.length < total) {
-    const apiPath = `/api/v3/work_packages?offset=${pageNum}&pageSize=${pageSize}&filters=${encodeURIComponent(JSON.stringify(filters))}&sortBy=${encodeURIComponent(buildOpenProjectSort(sort))}`;
-    const data = await openProjectRequest(apiPath);
-    const batch = Array.isArray(data._embedded?.elements) ? data._embedded.elements : [];
-    rows.push(...batch.map(normalizeWorkPackage));
-    total = Number(data.total) || rows.length;
-    if (!batch.length) break;
-    pageNum += 1;
+  const mkPath = (pageNum) =>
+    `/api/v3/work_packages?offset=${pageNum}&pageSize=${pageSize}&filters=${encodeURIComponent(JSON.stringify(filters))}&sortBy=${encodeURIComponent(buildOpenProjectSort(sort))}`;
+  // Page 1 first (need `total`), then the remaining pages in bounded parallel batches —
+  // sequential paging of 1500+ WPs took ~13s (8 round-trips × ~1.5s OP latency).
+  const first = await openProjectRequest(mkPath(1));
+  const batch1 = Array.isArray(first._embedded?.elements) ? first._embedded.elements : [];
+  const total = Number(first.total) || batch1.length;
+  const rows = batch1.map(normalizeWorkPackage);
+  const pages = Math.ceil(total / pageSize);
+  const PARALLEL = 8;
+  for (let p = 2; p <= pages; p += PARALLEL) {
+    const chunk = [];
+    for (let q = p; q < Math.min(p + PARALLEL, pages + 1); q++) chunk.push(q);
+    const results = await Promise.all(chunk.map((q) => openProjectRequest(mkPath(q))));
+    for (const data of results) {
+      const batch = Array.isArray(data._embedded?.elements) ? data._embedded.elements : [];
+      rows.push(...batch.map(normalizeWorkPackage));
+    }
+    if (chunk.some((_, i) => !(Array.isArray(results[i]._embedded?.elements) && results[i]._embedded.elements.length))) break;
   }
+  if (rows.length > total) rows.length = total;
   return { total: total || rows.length, rows };
+}
+
+// ── TTL cache + in-flight dedupe for the full WP aggregate (fix B). ──
+// Every mount of Roadmap/Planner refetches ALL WPs; without this each visit costs
+// the full paginated OP crawl. Keyed by filters+sort (the only inputs that change the result).
+const OP_AGG_TTL_MS = Number(process.env.OP_AGG_TTL_MS) || 90000;
+const _opAggCache = new Map(); // key -> { ts, value }
+const _opAggInflight = new Map(); // key -> Promise
+function fetchAllOpenProjectWorkPackagesCached(filters, sort) {
+  const key = JSON.stringify(filters) + "|" + String(buildOpenProjectSort(sort));
+  const hit = _opAggCache.get(key);
+  if (hit && Date.now() - hit.ts < OP_AGG_TTL_MS) return Promise.resolve(hit.value);
+  const inflight = _opAggInflight.get(key);
+  if (inflight) return inflight;
+  const p = fetchAllOpenProjectWorkPackages(filters, sort).then(
+    (value) => {
+      _opAggCache.set(key, { ts: Date.now(), value });
+      _opAggInflight.delete(key);
+      return value;
+    },
+    (e) => {
+      _opAggInflight.delete(key);
+      throw e;
+    },
+  );
+  _opAggInflight.set(key, p);
+  return p;
 }
 
 function buildOpenProjectWpFilters(qs) {
@@ -893,14 +929,11 @@ app.get("/api/dashboard/openproject/work-packages", async (req, res) => {
     const page = Math.max(Number(req.query.page) || 1, 1);
     const offset = (page - 1) * pageSize;
     const filters = buildOpenProjectWpFilters(req.query);
-    const apiPath = `/api/v3/work_packages?offset=${offset}&pageSize=${pageSize}&filters=${encodeURIComponent(JSON.stringify(filters))}&sortBy=${encodeURIComponent(buildOpenProjectSort(req.query.sort))}`;
-    const [pageData, aggregate] = await Promise.all([
-      openProjectRequest(apiPath),
-      fetchAllOpenProjectWorkPackages(filters, req.query.sort),
-    ]);
-    const rows = Array.isArray(pageData._embedded?.elements)
-      ? pageData._embedded.elements.map(normalizeWorkPackage)
-      : [];
+    // One cached aggregate fetch serves BOTH the paged slice and the full list:
+    // the old code fetched page 1 separately with identical filters+sort (redundant
+    // round-trip), and the paged slice below is equivalent to that OP query.
+    const aggregate = await fetchAllOpenProjectWorkPackagesCached(filters, req.query.sort);
+    const rows = aggregate.rows.slice(offset, offset + pageSize);
     const summaryRows = aggregate.rows;
     const summary = {
       total: aggregate.total,
