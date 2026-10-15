@@ -3307,8 +3307,24 @@
         "slug": "ops",
         "name": "Ops, QA & BAU",
         "tier": "supporting"
+      },
+      {
+        "slug": "lincah-feature-ticket-request",
+        "name": "Lincah - Feature Ticket Request",
+        "tier": "primary"
+      },
+      {
+        "slug": "notification-2",
+        "name": "Notification",
+        "tier": "primary"
+      },
+      {
+        "slug": "mobile-app",
+        "name": "Mobile App",
+        "tier": "primary"
       }
-    ]
+    ],
+    "categoryVocabRemoved": []
   },
   "roadmap_op_edits_v1": {
     "56": {
@@ -4319,6 +4335,12 @@
       "startDate": "2031-03-12",
       "dueDate": "2031-04-23"
     },
+    "1836": {
+      "impact": "L",
+      "effort": "L",
+      "testing": "L",
+      "status": "backlog"
+    },
     "1866": {
       "startDate": "2061-06-22",
       "dueDate": "2061-08-03"
@@ -4387,6 +4409,11 @@
     "2124": {
       "startDate": "2063-02-07",
       "dueDate": "2063-03-21"
+    },
+    "2135": {
+      "prio": "P3",
+      "impact": "H",
+      "effort": "H"
     },
     "2159": {
       "startDate": "2046-11-28",
@@ -4579,7 +4606,9 @@
     "2965": {
       "impact": "H",
       "effort": "H",
-      "testing": "L"
+      "testing": "L",
+      "prio": "P3",
+      "status": "next"
     },
     "2970": {
       "impact": "H",
@@ -4594,6 +4623,9 @@
       "startDate": "2030-08-14",
       "dueDate": "2030-09-25"
     },
+    "3161": {
+      "status": "now"
+    },
     "3162": {
       "startDate": "2042-12-24",
       "dueDate": "2043-02-04"
@@ -4605,16 +4637,29 @@
       "prio": "P3",
       "status": "next"
     },
+    "3200": {
+      "status": "backlog"
+    },
+    "3201": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "M"
+    },
     "3252": {
       "startDate": "2030-03-27",
       "dueDate": "2030-05-08"
+    },
+    "3281": {
+      "prio": "P3"
     },
     "3305": {
       "impact": "H",
       "effort": "H",
       "testing": "H",
       "startDate": "2026-10-01",
-      "dueDate": "2026-10-31"
+      "dueDate": "2026-10-31",
+      "devEffortHours": 80,
+      "qaTestingHours": 40
     },
     "3412": {
       "startDate": "2037-10-21",
@@ -4623,6 +4668,12 @@
     "3501": {
       "startDate": "2044-04-27",
       "dueDate": "2044-06-08"
+    },
+    "3520": {
+      "prio": "P3",
+      "impact": "M",
+      "effort": "M",
+      "testing": "L"
     },
     "3523": {
       "startDate": "2044-03-23",
@@ -4641,6 +4692,17 @@
       "impact": "H",
       "effort": "M",
       "testing": "L"
+    },
+    "3733": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "H"
+    },
+    "3774": {
+      "prio": "P3",
+      "impact": "H",
+      "effort": "H",
+      "testing": "M"
     },
     "3830": {
       "impact": "H",
@@ -4800,6 +4862,23 @@
     },
     "4459": {
       "prio": "P1",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4517": {
+      "status": "now",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4528": {
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4529": {
+      "status": "now",
       "impact": "M",
       "effort": "M",
       "testing": "H"

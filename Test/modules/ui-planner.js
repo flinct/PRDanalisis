@@ -15,7 +15,14 @@
   const h = React.createElement;
 
   // ── constants ──────────────────────────────────────────────────────────
-  const CAL = { DEV_DAYS: { L: 10, M: 20, H: 40 }, QA_DAYS: { L: 5, M: 10, H: 15 }, DEFAULT_CAP: 0.8 };
+  // Hour model (unit internal = jam-orang, selaras OP estimatedTime). Hari = jam / workHoursPerDay.
+  // L/M/H sekarang hanya PRESET-saran jam yang bisa di-override, bukan durasi mati.
+  const WORK_HOURS_DEFAULT = 8; // jam kerja/hari standar (configurable di UI; OP workday = 8h)
+  const PRESET_DEV_H = { L: 16, M: 40, H: 80 }; // ≈ hari lama {L:2,M:5,H:10} × 8
+  const PRESET_QA_H = { L: 8, M: 24, H: 40 };    // QA dinilai independen dari dev
+  // DEV_DAYS/QA_DAYS dipertahankan untuk back-compat preset→hari (dipakai saat overlay masih pakai level lama).
+  const CAL = { DEV_DAYS: { L: 10, M: 20, H: 40 }, QA_DAYS: { L: 5, M: 10, H: 15 }, DEFAULT_CAP: 0.8,
+    WORK_HOURS_DEFAULT, PRESET_DEV_H, PRESET_QA_H };
   const DAY_MS = 86400000;
   const PRIO_COL = { P0: "#EF4444", P1: "#F59E0B", P2: "#A78BFA", P3: "#475569", Backlog: "#64748B" };
   const PRIO_TINT = { P0: "#3B1618", P1: "#3A2A10", P2: "#2C2246", P3: "#222B36", Backlog: "#1E293B" };
@@ -42,7 +49,7 @@
   function nthWorkdayFor(p, startISO, n) { let d = parseISO(startISO), c = 0; while (c < n) { const di = iso(d); if (isWorkday(d) && !isOff(p, di)) c++; if (c < n) d = addDays(d, 1); } return iso(d); }
   function nextWorkdayFor(p, dateISO) { let d = addDays(parseISO(dateISO), 1); while (!isWorkday(d) || isOff(p, iso(d))) d = addDays(d, 1); return iso(d); }
   function workdaysForPerson(p, fromISO, toISO) { const out = []; let d = parseISO(fromISO); const end = parseISO(toISO); while (d <= end) { const di = iso(d); if (isWorkday(d) && !isOff(p, di)) out.push(di); d = addDays(d, 1); } return out; }
-  // phaseDays: L/M/H level → working-days. Cap is applied ONCE in effectiveCapacity, NOT here.
+  // phaseDays: back-compat preset level → working-days (dipakai hanya untuk konversi level lama).
   // empty/invalid level → 0 (unestimated, not forced to a default).
   const phaseDays = (level, kind, risk) => {
     const map = kind === "dev" ? CAL.DEV_DAYS : CAL.QA_DAYS;
@@ -60,14 +67,45 @@
     const hours = w * 40 + d * 8 + h + mi / 60;
     return hours / 8; // working-days
   }
-
-  // Dev-days precedence (user decision 2026-10-14): OP estimatedTime → override effort L/M/H → unestimated(0).
-  function devDaysOf(t) {
-    if (t.opEstDays > 0) return Math.max(1, Math.round(t.opEstDays));
-    return phaseDays(t.effort, "dev", t.risk); // 0 if effort empty
+  // Parse OP duration → JAM (OP workday = 8h). Preferred over parseOpDuration for the hour model.
+  function parseOpHours(s) {
+    if (!s || typeof s !== "string") return 0;
+    const m = /^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(s.trim());
+    if (!m) return 0;
+    const w = +m[1] || 0, d = +m[2] || 0, h = +m[3] || 0, mi = +m[4] || 0;
+    return w * 40 + d * 8 + h + mi / 60; // jam (OP workday 8h, workweek 40h)
   }
-  // QA-days: from testing level only (override). No OP native field. 0 if testing empty.
-  function qaDaysOf(t) { return phaseDays(t.testing, "qa", 1); }
+
+  // ── Hour model (unit internal = jam-orang) ───────────────────────────────
+  // null = belum diestimasi (JANGAN default ke angka). 0 = eksplisit tak butuh waktu (QA boleh 0).
+  // Dev-hours precedence: overlay devEffortHours (manual, menang) → OP estimatedTime (jam)
+  //   → back-compat preset effort L/M/H → null (unestimated).
+  function devHoursOf(t) {
+    if (t.devEffortHours != null) return t.devEffortHours;        // manual eksplisit (termasuk 0)
+    if (t.opEstHours > 0) return t.opEstHours;                     // OP estimatedTime
+    if (t.effort && PRESET_DEV_H[t.effort]) return PRESET_DEV_H[t.effort]; // preset level lama
+    return null;                                                  // belum diestimasi
+  }
+  // QA-hours: overlay qaTestingHours only (OP tak punya field). Back-compat preset testing level.
+  function qaHoursOf(t) {
+    if (t.qaTestingHours != null) return t.qaTestingHours;        // manual eksplisit (termasuk 0)
+    if (t.testing && PRESET_QA_H[t.testing]) return PRESET_QA_H[t.testing];
+    return null;                                                  // belum diestimasi
+  }
+  function totalHoursOf(t) { const d = devHoursOf(t), q = qaHoursOf(t); if (d == null && q == null) return null; return (d || 0) + (q || 0); }
+  // estimate status: estimated (dev & qa keduanya terisi, 0 dihitung terisi) | partial | not_estimated.
+  function estimateStatus(t) {
+    const d = devHoursOf(t), q = qaHoursOf(t);
+    if (d != null && q != null) return "estimated";
+    if (d != null || q != null) return "partial";
+    return "not_estimated";
+  }
+  const hoursToDays = (hrs, wh) => Math.ceil((hrs || 0) / (wh > 0 ? wh : WORK_HOURS_DEFAULT));
+
+  // Day wrappers (dipakai scheduler & header lama). Hari = ceil(jam / workHoursPerDay).
+  // Dipanggil dengan wh opsional; default WORK_HOURS_DEFAULT agar back-compat caller lama tak pecah.
+  function devDaysOf(t, wh) { const hr = devHoursOf(t); return hr && hr > 0 ? hoursToDays(hr, wh) : 0; }
+  function qaDaysOf(t, wh) { const hr = qaHoursOf(t); return hr && hr > 0 ? hoursToDays(hr, wh) : 0; }
 
   // ordering score: status bucket > prio > metric (impact H / effort L / testing L first). Mirror ui-roadmap opSortRows.
   const ORD_STATUS = { now: 0, next: 1, backlog: 2, done: 3 };
@@ -100,15 +138,19 @@
     const prio = e.prio != null ? e.prio : opPrioToRm(wp.priorityName);
     const bucket = e.status != null ? e.status : opStatusBucket(wp.statusName);
     const opEstDays = parseOpDuration(wp.estimatedTime);
-    const effort = e.effort || "";   // empty = unestimated (NOT defaulted to M)
-    const testing = e.testing || ""; // empty = QA unestimated
+    const opEstHours = parseOpHours(wp.estimatedTime);
+    const effort = e.effort || "";   // back-compat preset level (dibaca hanya jika jam null)
+    const testing = e.testing || ""; // back-compat preset level
     const t = {
       id: "op-" + wp.id, opId: wp.id,
       title: wp.subject || wp.typeName || ("WP " + wp.id),
       fullTitle: wp.subject || wp.typeName || ("WP " + wp.id),
       typeName: wp.typeName || "",
       effort: effort, impact: e.impact || "", testing: testing,
-      opEstDays: opEstDays,
+      // hour model: null = belum diestimasi, 0 = eksplisit. OP tak punya field ini → overlay only.
+      devEffortHours: (e.devEffortHours === 0 || e.devEffortHours > 0) ? e.devEffortHours : null,
+      qaTestingHours: (e.qaTestingHours === 0 || e.qaTestingHours > 0) ? e.qaTestingHours : null,
+      opEstDays: opEstDays, opEstHours: opEstHours,
       priority: prio,
       current: bucket === "now",
       schedule: bucket === "next" ? { } : null,
@@ -121,20 +163,32 @@
     };
     t.devDays = devDaysOf(t);
     t.qaDays = qaDaysOf(t);
-    t.unestimated = t.devDays === 0; // no OP estimate and no manual effort
+    t.devHours = devHoursOf(t);
+    t.qaHours = qaHoursOf(t);
+    t.estStatus = estimateStatus(t);
+    t.unestimated = t.estStatus === "not_estimated"; // dev & qa dua-duanya belum diisi
     return t;
   }
 
   // ── greedy day scheduler, absen-aware, one lane per person ──────────────
-  function computeSchedule(tasks, people, cap, anchor) {
+  // workHoursPerDay: konversi jam→hari (default 8). Mengembalikan result + deferred + deferredReasons.
+  function computeSchedule(tasks, people, cap, anchor, workHoursPerDay) {
     cap = cap > 0 ? cap : CAL.DEFAULT_CAP;
+    const wh = workHoursPerDay > 0 ? workHoursPerDay : WORK_HOURS_DEFAULT;
     let devPeople = people.filter((p) => p.role === "dev");
     let qaPeople = people.filter((p) => p.role === "qa");
-    if (!devPeople.length) devPeople = [{ id: "dev-anon", name: "Dev", role: "dev", off: [] }];
-    if (!qaPeople.length) qaPeople = [{ id: "qa-anon", name: "QA", role: "qa", off: [] }];
+    const noDevPeople = !devPeople.length, noQaPeople = !qaPeople.length;
+    if (noDevPeople) devPeople = [{ id: "dev-anon", name: "Dev", role: "dev", off: [] }];
+    if (noQaPeople) qaPeople = [{ id: "qa-anon", name: "QA", role: "qa", off: [] }];
     const byId = {}; tasks.forEach((t) => { byId[t.id] = t; });
-    // schedule active non-done WITH an estimate; unestimated (0d) can't be placed on a date.
-    const active = tasks.filter((t) => t.status !== "done" && (devDaysOf(t) > 0 || qaDaysOf(t) > 0));
+    const nonDone = tasks.filter((t) => t.status !== "done");
+    const deferredReasons = {}; // id → "no_estimate" | "no_assignee" | "waiting_dependency"
+    // schedule active non-done WITH an estimate; unestimated can't be placed on a date.
+    const active = nonDone.filter((t) => {
+      const ok = devDaysOf(t, wh) > 0 || qaDaysOf(t, wh) > 0;
+      if (!ok) deferredReasons[t.id] = "no_estimate";
+      return ok;
+    });
     const depsOf = (t) => Array.isArray(t.dependency) ? t.dependency : t.dependency ? [t.dependency] : [];
     const remaining = new Set(active.map((t) => t.id));
     const done = {}, result = {};
@@ -150,23 +204,27 @@
       const t = ready[0];
       const depEnds = depsOf(t).map((d) => done[d] || anchor);
       const dl = earliest(devFree), devP = devPeople[dl];
-      const devN = devDaysOf(t);
+      const devN = devDaysOf(t, wh);
       let devStart = maxISO([devFree[dl]].concat(depEnds, [anchor]));
       while (!isWorkday(parseISO(devStart)) || isOff(devP, devStart)) devStart = nextWorkdayFor(devP, devStart);
       const devEnd = devN > 0 ? nthWorkdayFor(devP, devStart, devN) : devStart;
       devFree[dl] = nextWorkdayFor(devP, devEnd);
       const ql = earliest(qaFree), qaP = qaPeople[ql];
-      const qaN = qaDaysOf(t);
+      const qaN = qaDaysOf(t, wh);
       let qaStart = maxISO([qaFree[ql], nextWorkdayFor(qaP, devEnd)]);
       while (!isWorkday(parseISO(qaStart)) || isOff(qaP, qaStart)) qaStart = nextWorkdayFor(qaP, qaStart);
       const qaEnd = qaN > 0 ? nthWorkdayFor(qaP, qaStart, qaN) : qaStart;
       qaFree[ql] = nextWorkdayFor(qaP, qaEnd);
       done[t.id] = qaEnd;
       result[t.id] = { devStart, devEnd, qaStart, qaEnd, start: devStart, end: qaEnd,
+        devHours: t.devHours, qaHours: t.qaHours, devDays: devN, qaDays: qaN,
         devPersonId: devP.id, devPersonName: devP.name, qaPersonId: qaP.id, qaPersonName: qaP.name };
       remaining.delete(t.id);
     }
-    return { result, deferred: Array.from(remaining) };
+    // sisa remaining = dependency buntu/circular (sudah estimasi tapi dep tak pernah selesai).
+    remaining.forEach((id) => { if (!deferredReasons[id]) deferredReasons[id] = "waiting_dependency"; });
+    const deferred = Object.keys(deferredReasons);
+    return { result, deferred, deferredReasons, noDevPeople, noQaPeople };
   }
 
   // effective capacity (person-days after absen) over window × cap
@@ -174,6 +232,13 @@
     let total = 0;
     people.filter((p) => p.role === role).forEach((p) => { total += workdaysForPerson(p, fromISO, toISO).length; });
     return Math.round(total * (capMult || CAL.DEFAULT_CAP));
+  }
+  // effective capacity in JAM = hari-kerja efektif × workHoursPerDay × multiplier. 0 jika tak ada orang.
+  function effectiveCapacityHours(people, role, fromISO, toISO, capMult, workHoursPerDay) {
+    const wh = workHoursPerDay > 0 ? workHoursPerDay : WORK_HOURS_DEFAULT;
+    let days = 0;
+    people.filter((p) => p.role === role).forEach((p) => { days += workdaysForPerson(p, fromISO, toISO).length; });
+    return Math.round(days * wh * (capMult || CAL.DEFAULT_CAP));
   }
 
   // day map: date → [{task phase person ...}] (person-aware, skips assignee off-days)
@@ -191,8 +256,12 @@
   }
 
   // expose engine for the Roadmap header summary (shared, no duplication)
-  window.PlannerEngine = { CAL, computeAnchor, iso, parseISO, isWorkday, addDays, daysInMonth, startOfWeek,
-    workdaysBetween, workdaysForPerson, phaseDays, parseOpDuration, devDaysOf, qaDaysOf, orderCmp, metricScore, wpToTask, computeSchedule, effectiveCapacity, buildDayMap, MONTHS, PRIO_COL, PRIO_TINT };
+  window.PlannerEngine = { CAL, WORK_HOURS_DEFAULT, PRESET_DEV_H, PRESET_QA_H,
+    computeAnchor, iso, parseISO, isWorkday, addDays, daysInMonth, startOfWeek,
+    workdaysBetween, workdaysForPerson, phaseDays, parseOpDuration, parseOpHours,
+    devHoursOf, qaHoursOf, totalHoursOf, estimateStatus, hoursToDays,
+    devDaysOf, qaDaysOf, orderCmp, metricScore, wpToTask, computeSchedule,
+    effectiveCapacity, effectiveCapacityHours, buildDayMap, MONTHS, PRIO_COL, PRIO_TINT };
 
   // PlannerPage component is defined in the UI section appended below.
   window.PlannerModule = window.PlannerModule || {};
@@ -211,6 +280,7 @@
     const [opEdits, setOpEdits] = useState({});
     const [people, setPeople] = useState([]);
     const [cap, setCap] = useState(0.8);
+    const [workHoursPerDay, setWorkHoursPerDay] = useState(E.WORK_HOURS_DEFAULT); // jam kerja/hari (configurable)
     const [peopleLoaded, setPeopleLoaded] = useState(false);
     const [opUsers, setOpUsers] = useState([]);
     const [cursorDate, setCursorDate] = useState(() => E.parseISO(E.computeAnchor().slice(0, 8) + "01"));
@@ -261,6 +331,7 @@
           const pd = await pr.json();
           if (pd && pd.ok && Array.isArray(pd.people) && pd.people.length) {
             setPeople(pd.people); if (typeof pd.cap === "number") setCap(pd.cap);
+            if (typeof pd.workHoursPerDay === "number" && pd.workHoursPerDay > 0) setWorkHoursPerDay(pd.workHoursPerDay);
           } else {
             // server empty → migrate legacy IDB roster once, then push up
             const legacy = await window.loadRoadmapIDB("roadmap_people_v1");
@@ -287,15 +358,15 @@
     useEffect(() => {
       if (!peopleLoaded) return;
       if (!peopleSaveRef.current) { peopleSaveRef.current = true; return; }
-      const payload = JSON.stringify({ people, cap, updatedBy: "planner" });
+      const payload = JSON.stringify({ people, cap, workHoursPerDay, updatedBy: "planner" });
       const t = setTimeout(() => {
         fetch("/api/dashboard/planner-people", { method: "PUT", headers: { "Content-Type": "application/json" }, body: payload }).catch(() => {});
-        try { window.saveRoadmapIDB({ people, cap }, "roadmap_people_v1"); } catch (_) {} // local mirror (offline fallback)
+        try { window.saveRoadmapIDB({ people, cap, workHoursPerDay }, "roadmap_people_v1"); } catch (_) {} // local mirror (offline fallback)
       }, 600);
       return () => clearTimeout(t);
-    }, [people, cap, peopleLoaded]);
-    // mirror roster to window so the Roadmap header estimate summary can read it without coupling.
-    useEffect(() => { window._plannerPeople = people; }, [people]);
+    }, [people, cap, workHoursPerDay, peopleLoaded]);
+    // mirror roster+cfg to window so the Roadmap header estimate summary can read it without coupling.
+    useEffect(() => { window._plannerPeople = people; window._plannerCfg = { workHoursPerDay, cap }; }, [people, workHoursPerDay, cap]);
 
     const tasks = useMemo(() => (opRows || []).map((wp) => E.wpToTask(wp, opEdits[wp.id])), [opRows, opEdits]);
     const tasksById = useMemo(() => { const m = {}; tasks.forEach((t) => { m[t.id] = t; }); return m; }, [tasks]);
@@ -318,10 +389,18 @@
       return rows.slice().sort(E.orderCmp);
     }, [tasks, scope]);
 
-    const doCompute = useCallback(() => { setSched(E.computeSchedule(scopedTasks, people, cap, anchor)); setApplied(false); }, [scopedTasks, people, cap, anchor]);
+    const doCompute = useCallback(() => { setSched(E.computeSchedule(scopedTasks, people, cap, anchor, workHoursPerDay)); setApplied(false); }, [scopedTasks, people, cap, anchor, workHoursPerDay]);
     const doDiscard = () => { setSched(null); setApplied(false); };
+    // ganti workHoursPerDay membatalkan preview (stale guard) — jadwal lama tak lagi cocok dengan unit baru.
+    useEffect(() => { setSched(null); setApplied(false); }, [workHoursPerDay]);
     const doApply = () => {
       if (!sched) return;
+      // snapshot parameter yang dipakai (reproducible) — disimpan ke IDB bersama overlay.
+      const snapshot = { ts: Date.now(), cap, workHoursPerDay, anchor,
+        scopeLabel: scope.label, monthStart: scope.monthStart, monthEnd: scope.monthEnd,
+        people: people.map((p) => ({ id: p.id, name: p.name, role: p.role, off: p.off })),
+        count: Object.keys(sched.result).length };
+      try { window.saveRoadmapIDB(snapshot, "roadmap_plan_snapshot_v1"); } catch (_) {}
       setOpEdits((prev) => {
         const next = { ...prev };
         for (const id in sched.result) { const r = sched.result[id]; const wpId = id.replace(/^op-/, ""); next[wpId] = { ...(next[wpId] || {}), startDate: r.devStart, dueDate: r.qaEnd }; }
@@ -339,25 +418,45 @@
     const removeOff = (id, date) => { setPeople((p) => p.map((x) => x.id === id ? { ...x, off: x.off.filter((d) => d !== date) } : x)); setSched(null); };
 
     const capStats = useMemo(() => {
-      // scope dipakai bersama scheduler/Calendar/Apply (lihat `scope`/`scopedTasks` di atas) → angka konsisten.
+      // scope dipakai bersama scheduler/Calendar/Apply → angka konsisten. UNIT = JAM-ORANG.
+      const wh = workHoursPerDay > 0 ? workHoursPerDay : E.WORK_HOURS_DEFAULT;
       const rows = scopedTasks; // sudah version-filtered, non-done, sorted
-      const estRows = rows.filter((t) => E.devDaysOf(t) > 0 || E.qaDaysOf(t) > 0);
-      const unestimated = rows.length - estRows.length;
-      let dev = 0, qa = 0;
-      estRows.forEach((t) => { dev += E.devDaysOf(t); qa += E.qaDaysOf(t); });
-      // capacity window = workload window (bulan terpilih) → % apples-to-apples.
+      let estimated = 0, partial = 0, notEst = 0;
+      let dev = 0, qa = 0; // jam-orang
+      rows.forEach((t) => {
+        const st = t.estStatus;
+        if (st === "estimated") estimated++; else if (st === "partial") partial++; else notEst++;
+        const dh = E.devHoursOf(t), qh = E.qaHoursOf(t);
+        if (dh && dh > 0) dev += dh;
+        if (qh && qh > 0) qa += qh;
+      });
+      const unestimated = notEst; // belum diestimasi penuh (dev & qa dua-duanya kosong)
+      const estRows = rows.filter((t) => t.estStatus !== "not_estimated");
+      // capacity window = workload window (bulan terpilih) → % apples-to-apples. UNIT = JAM.
       const from = scope.monthStart, to = scope.monthEnd;
-      const devCap = Math.max(1, E.effectiveCapacity(people, "dev", from, to, cap));
-      const qaCap = Math.max(1, E.effectiveCapacity(people, "qa", from, to, cap));
+      const devCap = E.effectiveCapacityHours(people, "dev", from, to, cap, wh); // 0 jika tak ada dev
+      const qaCap = E.effectiveCapacityHours(people, "qa", from, to, cap, wh);
       const nDev = people.filter((p) => p.role === "dev").length, nQa = people.filter((p) => p.role === "qa").length;
       const offDays = people.reduce((a, p) => a + p.off.filter((d) => d >= from && d <= to).length, 0);
-      return { rows, estRows, unestimated, dev, qa, devCap, qaCap, pctD: Math.round(dev / devCap * 100), pctQ: Math.round(qa / qaCap * 100), nDev, nQa, offDays, from, to, scoped: scope.scoped, monthStart: scope.monthStart, monthEnd: scope.monthEnd };
-    }, [scopedTasks, scope, people, cap]);
+      // util state: "ok" | "na" (cap 0 & workload>0) | "none" (dua-duanya 0). HINDARI Infinity/NaN.
+      const utilOf = (load, capv) => {
+        if (capv <= 0) return { state: load > 0 ? "na" : "none", pct: 0, over: 0 };
+        const pct = Math.round(load / capv * 100);
+        return { state: "ok", pct, over: Math.max(0, load - capv) };
+      };
+      const uD = utilOf(dev, devCap), uQ = utilOf(qa, qaCap);
+      return { rows, estRows, estimated, partial, unestimated, dev, qa, devCap, qaCap,
+        uD, uQ, nDev, nQa, offDays, from, to, workHoursPerDay: wh,
+        scoped: scope.scoped, monthStart: scope.monthStart, monthEnd: scope.monthEnd };
+    }, [scopedTasks, scope, people, cap, workHoursPerDay]);
 
-    // B1: task yang tak kebagian jadwal — unestimated (0d) + deferred (dependency buntu).
+    // B1: task yang tak kebagian jadwal — breakdown alasan granular dari scheduler.
     const planGaps = useMemo(() => {
+      const reasons = (sched && sched.deferredReasons) || {};
+      let noEst = 0, waitDep = 0;
+      for (const id in reasons) { if (reasons[id] === "no_estimate") noEst++; else if (reasons[id] === "waiting_dependency") waitDep++; }
       const deferred = (sched && sched.deferred) ? sched.deferred.length : 0;
-      return { unestimated: capStats.unestimated, deferred };
+      return { unestimated: capStats.unestimated, deferred, noEst, waitDep };
     }, [capStats.unestimated, sched]);
 
     const monthTasksById = tasksById;
@@ -392,11 +491,13 @@
               title={scope.scoped ? "Scheduler & Apply dibatasi ke version aktif dari Roadmap Month View" : "Tak ada version dipilih di Roadmap — scope = bulan kalender. Apply hanya task bulan ini."}>
               {scope.scoped ? "🎯 " + (scope.label || "version aktif") : "🎯 bulan kalender"} · {scopedTasks.length} task
             </span>
-            {/* B1: task tak kebagian jadwal */}
-            {(planGaps.unestimated > 0 || planGaps.deferred > 0) && (
+            {/* B1: task tak kebagian jadwal — total = deferred (sudah termasuk no_estimate + waiting_dependency) */}
+            {(planGaps.deferred > 0 || (!sched && planGaps.unestimated > 0)) && (
               <span style={{ fontSize: 10, color: "#F59E0B", fontWeight: 700 }}
-                title={"Tak dijadwalkan: " + planGaps.unestimated + " tanpa estimasi (effort/testing kosong) · " + planGaps.deferred + " deferred (dependency buntu/circular)"}>
-                ⚠ {planGaps.unestimated + planGaps.deferred} tak terjadwal
+                title={sched
+                  ? "Tak terjadwal: " + planGaps.noEst + " tanpa estimasi (dev kosong) · " + planGaps.waitDep + " dependency buntu/circular"
+                  : planGaps.unestimated + " belum diestimasi — klik Compute untuk jadwalkan sisanya"}>
+                ⚠ {sched ? planGaps.deferred : planGaps.unestimated} tak terjadwal
               </span>
             )}
             {applied && <span style={{ fontSize: 10, color: "#22C55E", fontWeight: 700 }}>✓ applied ke roadmap</span>}
@@ -408,8 +509,8 @@
 
         {/* analysis row: People + Capacity (horizontal, 60vh) */}
         <div style={S.analysisRow}>
-          <PeoplePanel {...{ people, cap, setCap, opUsers, addPickerRole, setAddPickerRole, addPerson, removePerson, setRole, addOff, removeOff, anchor }} />
-          <CapacityPanel {...{ capStats, tasks, sched, cap }} />
+          <PeoplePanel {...{ people, cap, setCap, workHoursPerDay, setWorkHoursPerDay, opUsers, addPickerRole, setAddPickerRole, addPerson, removePerson, setRole, addOff, removeOff, anchor }} />
+          <CapacityPanel {...{ capStats, tasks, sched, cap, opEdits, setOpEdits, workHoursPerDay }} />
         </div>
 
         {/* calendar — wheel horizontal / shift+wheel geser bulan (view tetap 1 bulan) */}
@@ -420,7 +521,7 @@
               : <WeekGrid {...{ cursorDate, weekSpan, people, tasksById, result: sched.result, todayISO, onSel: setSelId }} />}
         </div>
 
-        {selTask && <DetailPanel {...{ task: selTask, sched: selSched, cap, onClose: () => setSelId(null) }} />}
+        {selTask && <DetailPanel {...{ task: selTask, sched: selSched, cap, workHoursPerDay, onClose: () => setSelId(null) }} />}
       </div>
     );
   }
@@ -447,7 +548,7 @@
   };
 
   // ── People & Absen panel ──
-  function PeoplePanel({ people, cap, setCap, opUsers, addPickerRole, setAddPickerRole, addPerson, removePerson, setRole, addOff, removeOff, anchor }) {
+  function PeoplePanel({ people, cap, setCap, workHoursPerDay, setWorkHoursPerDay, opUsers, addPickerRole, setAddPickerRole, addPerson, removePerson, setRole, addOff, removeOff, anchor }) {
     const a = E.parseISO(anchor); const y = a.getUTCFullYear(), m = a.getUTCMonth();
     const win = { from: E.iso(new Date(Date.UTC(y, m, 1))), to: E.iso(new Date(Date.UTC(y, m, E.daysInMonth(y, m)))) };
     const used = new Set(people.map((p) => p.opUserId).filter(Boolean));
@@ -456,7 +557,10 @@
         <div style={STYLES.phead}>
           <div style={STYLES.ptitle}><span style={{ color: "#8B5CF6" }}>👥</span> People &amp; Absen <span style={STYLES.sub}>tiap orang = 1 lane · absen kurangi kapasitas</span></div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
-            <label style={{ fontSize: 10, color: "#6B7280" }}>Cap
+            <label style={{ fontSize: 10, color: "#6B7280" }} title="Jam kerja per hari — dasar konversi jam↔hari & kapasitas. OP pakai 8h.">Jam/hari
+              <input type="number" min="1" max="24" step="0.5" value={workHoursPerDay} onChange={(e) => setWorkHoursPerDay(Math.max(1, Math.min(24, +e.target.value || E.WORK_HOURS_DEFAULT)))} style={{ width: 44, marginLeft: 4, background: "#0f172a", border: "1px solid #263244", borderRadius: 4, padding: "2px 4px", fontSize: 11, color: "#E6EAF1", textAlign: "center" }} />
+            </label>
+            <label style={{ fontSize: 10, color: "#6B7280" }} title="Capacity multiplier (0.1–1): diterapkan pada KAPASITAS efektif tim, BUKAN pada estimasi task. Mis. 0.8 = 80% waktu produktif.">Cap ×
               <input type="number" min="0.1" max="1" step="0.05" value={cap} onChange={(e) => setCap(Math.max(0.1, Math.min(1, +e.target.value || 0.8)))} style={{ width: 48, marginLeft: 4, background: "#0f172a", border: "1px solid #263244", borderRadius: 4, padding: "2px 4px", fontSize: 11, color: "#E6EAF1", textAlign: "center" }} />
             </label>
             <button style={{ ...STYLES.btn, background: "#121820", color: "#E6EAF1", border: "1px solid #263244" }} onClick={() => setAddPickerRole(addPickerRole === "dev" ? null : "dev")}>+ Dev</button>
@@ -509,62 +613,143 @@
     );
   }
 
-  // ── Capacity Analysis panel ──
-  function CapacityPanel({ capStats, tasks, sched, cap }) {
+  // ── Capacity Analysis panel (UNIT = JAM-ORANG) ──
+  function CapacityPanel({ capStats, tasks, sched, cap, opEdits, setOpEdits, workHoursPerDay }) {
     const cs = capStats;
-    const lev = (v) => v ? <span style={{ display: "inline-flex", justifyContent: "center", minWidth: 22, padding: "2px 5px", borderRadius: 4, fontSize: 9, fontWeight: 700, background: v === "H" ? "#3b1e27" : v === "M" ? "#3b2e16" : "#123329", color: v === "H" ? "#fb7185" : v === "M" ? "#fbbf24" : "#4ade80" }}>{v}</span> : <span style={{ color: "#6B7280" }}>—</span>;
-    const lane = (label, load, capv, pct) => (
-      <div style={{ minWidth: 0 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 10, marginBottom: 5, color: "#A7B1C2" }}><span>{label}</span><span><strong style={{ color: "#E6EAF1" }}>{load}d</strong> / {capv}d · <strong style={{ color: pct > 100 ? "#EF4444" : "#22C55E" }}>{pct}%</strong></span></div>
-        <div style={{ height: 5, background: "#263244", borderRadius: 99, overflow: "hidden" }}><div style={{ height: "100%", borderRadius: 99, width: Math.min(100, pct) + "%", background: pct > 100 ? "#EF4444" : (label[0] === "D" ? "#3B82F6" : "#22C55E") }} /></div>
-      </div>
+    const wh = cs.workHoursPerDay || E.WORK_HOURS_DEFAULT;
+    const [filter, setFilter] = React.useState("all"); // all | not_estimated | over | estimated | priority
+    // tulis jam ke overlay (null = kosongkan). Persist ke IDB bersama overlay lain.
+    const setHours = (wpId, field, val) => {
+      setOpEdits((prev) => {
+        const next = { ...prev };
+        const cur = { ...(next[wpId] || {}) };
+        if (val === null || val === "" || Number.isNaN(val)) delete cur[field]; else cur[field] = val;
+        next[wpId] = cur;
+        try { window.saveRoadmapIDB(next, "roadmap_op_edits_v1"); } catch (_) {}
+        return next;
+      });
+    };
+    // input jam editable (null-aware). Enter/blur commit.
+    const HInput = ({ value, wpId, field, color }) => (
+      <input type="number" min="0" step="1" defaultValue={value == null ? "" : value}
+        key={wpId + field + (value == null ? "n" : value)}
+        onBlur={(e) => { const raw = e.target.value.trim(); setHours(wpId, field, raw === "" ? null : Math.max(0, +raw)); }}
+        onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }}
+        placeholder="—"
+        style={{ width: 46, background: "#0f172a", border: "1px solid #263244", borderRadius: 4, padding: "2px 3px", fontSize: 10, color: color || "#E6EAF1", textAlign: "center", fontWeight: 700 }} />
     );
+    // quick-fill preset L/M/H TIDAK dipakai di UI (user 2026-10-15: metric L/M/H milik roadmap,
+    // Planner murni jam — input manual). PRESET_*_H tetap dipakai engine sbg fallback konversi level lama.
+    const statusPill = (st) => {
+      const map = { estimated: ["#123329", "#4ade80", "estimated"], partial: ["#3b2e16", "#fbbf24", "partial"], not_estimated: ["#2a2f38", "#8293AD", "not estimated"] };
+      const [bg, c, lbl] = map[st] || map.not_estimated;
+      return <span style={{ padding: "1px 6px", borderRadius: 4, fontSize: 8, fontWeight: 700, background: bg, color: c, whiteSpace: "nowrap" }}>{lbl}</span>;
+    };
+    // util lane: tangani N/A (cap 0 & load>0) & none (dua-duanya 0) tanpa Infinity.
+    const lane = (label, load, capv, u, col) => {
+      const over = u.state === "ok" && u.pct > 100;
+      const txt = u.state === "na" ? <strong style={{ color: "#F59E0B" }}>N/A (no capacity)</strong>
+        : u.state === "none" ? <span style={{ color: "#6B7280" }}>—</span>
+        : <span><strong style={{ color: "#E6EAF1" }}>{load}h</strong> / {capv}h · <strong style={{ color: over ? "#EF4444" : "#22C55E" }}>{u.pct}%</strong>{over ? <span style={{ color: "#EF4444" }}> · +{u.over}h</span> : null}</span>;
+      return (
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 10, marginBottom: 5, color: "#A7B1C2" }}><span>{label}</span>{txt}</div>
+          <div style={{ height: 5, background: "#263244", borderRadius: 99, overflow: "hidden" }}>
+            {u.state === "ok" && <div style={{ height: "100%", borderRadius: 99, width: Math.min(100, u.pct) + "%", background: over ? "#EF4444" : col }} />}
+            {u.state === "na" && <div style={{ height: "100%", borderRadius: 99, width: "100%", background: "repeating-linear-gradient(45deg,#F59E0B,#F59E0B 4px,#3A2A10 4px,#3A2A10 8px)" }} />}
+          </div>
+        </div>
+      );
+    };
+    // filter rows
+    const visRows = cs.rows.filter((t) => {
+      if (filter === "not_estimated") return t.estStatus !== "estimated";
+      if (filter === "estimated") return t.estStatus === "estimated";
+      if (filter === "over") { const r = sched && sched.result[t.id]; return !r && (t.estStatus !== "estimated"); }
+      return true;
+    }).slice().sort((a, b) => filter === "priority" ? E.orderCmp(a, b) : 0);
+    const fBtn = (key, lbl) => (
+      <button key={key} onClick={() => setFilter(key)} style={{ fontSize: 9, fontWeight: 700, padding: "2px 8px", borderRadius: 999, border: "1px solid #263244", cursor: "pointer",
+        background: filter === key ? "#1D4ED8" : "#121820", color: filter === key ? "#fff" : "#A7B1C2" }}>{lbl}</button>
+    );
+    const th = (label, align, tip) => <th title={tip} style={{ position: "sticky", top: 0, background: "#151B23", color: "#8293AD", textAlign: align || "center", fontSize: 9, fontWeight: 700, padding: "7px 8px", borderBottom: "1px solid #263244", whiteSpace: "nowrap", cursor: tip ? "help" : "default" }}>{label}</th>;
     return (
       <div style={{ ...STYLES.panel, flex: "1 1 56%" }}>
         <div style={STYLES.phead}>
-          <div style={STYLES.ptitle}><span style={{ color: "#3B82F6" }}>▤</span> Capacity Analysis <span style={STYLES.sub}>dev=OP estimatedTime→effort L/M/H · qa=testing L/M/H · cap ×kapasitas (sekali)</span></div>
+          <div style={STYLES.ptitle}><span style={{ color: "#3B82F6" }}>▤</span> Capacity Analysis <span style={STYLES.sub}>dev=OP estimatedTime→jam manual · qa=jam testing · unit jam-orang · {wh}h/hari · cap ×kapasitas</span></div>
           <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", fontSize: 10, color: "#A7B1C2" }}>
-            <span>Scope <strong style={{ color: "#E6EAF1" }}>{cs.rows.length}</strong> task (bln ini)</span>
-            <span>Estimasi <strong style={{ color: "#E6EAF1" }}>{cs.estRows.length}</strong></span>
-            {cs.unestimated > 0 && <span style={{ color: "#F59E0B" }} title="task tanpa OP estimatedTime & tanpa effort manual — tidak dihitung ke workload">⚠ {cs.unestimated} belum diestimasi</span>}
-            <span>Dev <strong style={{ color: "#E6EAF1" }}>{cs.dev}d</strong></span>
-            <span>QA <strong style={{ color: "#E6EAF1" }}>{cs.qa}d</strong></span>
+            <span>Scope <strong style={{ color: "#E6EAF1" }}>{cs.rows.length}</strong> task</span>
+            <span title="dev & qa dua-duanya terisi (0 dihitung terisi)">Estimated <strong style={{ color: "#4ade80" }}>{cs.estimated}</strong></span>
+            {cs.partial > 0 && <span style={{ color: "#fbbf24" }} title="salah satu effort belum diisi — tidak auto-schedule bila dev kosong">◐ {cs.partial} partial</span>}
+            {cs.unestimated > 0 && <span style={{ color: "#8293AD" }} title="dev & qa dua-duanya kosong — tak dihitung ke workload">⚠ {cs.unestimated} belum diestimasi</span>}
+            <span>Dev <strong style={{ color: "#E6EAF1" }}>{cs.dev}h</strong></span>
+            <span>QA <strong style={{ color: "#E6EAF1" }}>{cs.qa}h</strong></span>
             <span>👥 <strong style={{ color: "#E6EAF1" }}>{cs.nDev}</strong> dev · <strong style={{ color: "#E6EAF1" }}>{cs.nQa}</strong> qa</span>
             {cs.offDays > 0 && <span style={{ color: "#F59E0B" }}>🏖 {cs.offDays} off</span>}
           </div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, padding: "10px 12px", borderBottom: "1px solid #263244" }}>
-          {lane("Dev workload", cs.dev, cs.devCap, cs.pctD)}
-          {lane("QA workload", cs.qa, cs.qaCap, cs.pctQ)}
+          {lane("Dev workload", cs.dev, cs.devCap, cs.uD, "#3B82F6")}
+          {lane("QA workload", cs.qa, cs.qaCap, cs.uQ, "#22C55E")}
+        </div>
+        <div style={{ display: "flex", gap: 5, padding: "7px 12px", borderBottom: "1px solid #263244", flexWrap: "wrap", alignItems: "center" }}>
+          <span style={{ fontSize: 9, color: "#6B7280", marginRight: 2 }}>Filter:</span>
+          {fBtn("all", "Semua")}{fBtn("not_estimated", "Not estimated")}{fBtn("over", "Over capacity")}{fBtn("estimated", "Estimated")}{fBtn("priority", "Priority")}
+          <span style={{ marginLeft: "auto", fontSize: 9, color: "#6B7280" }}>{visRows.length} tampil</span>
         </div>
         <div style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
           <table style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", fontSize: 10, fontVariantNumeric: "tabular-nums" }}>
-            <thead><tr>{["Task title", "Src", "Eff", "Test", "Dev", "QA", "Total", "Assigned"].map((hh, i) => (
-              <th key={hh} style={{ position: "sticky", top: 0, background: "#151B23", color: "#8293AD", textAlign: i === 0 ? "left" : "center", fontSize: 9, fontWeight: 700, padding: "7px 8px", borderBottom: "1px solid #263244", whiteSpace: "nowrap" }}>{hh}</th>
-            ))}</tr></thead>
+            <thead><tr>
+              {th("Task title", "left")}
+              {th("Prio")}
+              {th("Status", "center", "Estimate status: estimated (dev & qa terisi) / partial / not estimated")}
+              {th("Metric", "center", "Impact/Effort/Test dari roadmap (H/M/L) — diedit di tabel Roadmap")}
+              {th("Dev (h)", "center", "Dev effort jam — ketik langsung. Kosong = belum diestimasi.")}
+              {th("QA (h)", "center", "QA testing jam — ketik langsung. 0 = eksplisit tak perlu.")}
+              {th("Total", "center", "Total effort = Dev + QA (jam-orang). Juga ditampilkan hari.")}
+              {th("Dev PIC")}
+              {th("QA PIC")}
+              {th("Jadwal")}
+            </tr></thead>
             <tbody>
-              {cs.rows.map((t) => {
-                const d = E.devDaysOf(t), q = E.qaDaysOf(t);
-                const src = t.opEstDays > 0 ? "OP" : (t.effort ? "man" : "—");
+              {visRows.map((t) => {
+                const dh = E.devHoursOf(t), qh = E.qaHoursOf(t), total = E.totalHoursOf(t);
                 const r = sched && sched.result[t.id];
-                const dim = (d + q) === 0;
+                const dim = t.estStatus === "not_estimated";
                 return (
-                  <tr key={t.id} style={{ borderBottom: "1px solid #26324480", opacity: dim ? 0.5 : 1 }}>
-                    <td style={{ padding: "6px 8px", color: "#E6EAF1", maxWidth: 340, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={esc(t.fullTitle)}>{esc(t.title)}</td>
-                    <td style={{ textAlign: "center", padding: "6px 4px", fontSize: 8, color: src === "OP" ? "#60a5fa" : src === "man" ? "#fbbf24" : "#6B7280" }} title={src === "OP" ? "dari OP estimatedTime" : src === "man" ? "effort L/M/H manual" : "belum diestimasi"}>{src}</td>
-                    <td style={{ textAlign: "center", padding: "6px 4px" }}>{lev(t.effort)}</td>
-                    <td style={{ textAlign: "center", padding: "6px 4px" }}>{lev(t.testing)}</td>
-                    <td style={{ textAlign: "center", padding: "6px 8px", fontWeight: 700, color: d ? "#E6EAF1" : "#6B7280" }}>{d ? d + "d" : "—"}</td>
-                    <td style={{ textAlign: "center", padding: "6px 8px", fontWeight: 700, color: q ? "#E6EAF1" : "#6B7280" }}>{q ? q + "d" : "—"}</td>
-                    <td style={{ textAlign: "center", padding: "6px 8px", fontWeight: 700, color: (d + q) ? "#E6EAF1" : "#6B7280" }}>{(d + q) ? (d + q) + "d" : "—"}</td>
-                    <td style={{ textAlign: "center", padding: "6px 8px", fontSize: 9 }}>{r ? <span><span style={{ color: "#3B82F6" }}>{esc(r.devPersonName)}</span> · <span style={{ color: "#22C55E" }}>{esc(r.qaPersonName)}</span></span> : <span style={{ color: "#6B7280" }}>—</span>}</td>
+                  <tr key={t.id} style={{ borderBottom: "1px solid #26324480", opacity: dim ? 0.55 : 1 }}>
+                    <td style={{ padding: "6px 8px", color: "#E6EAF1", maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={esc(t.fullTitle)}>{esc(t.title)}</td>
+                    <td style={{ textAlign: "center", padding: "6px 4px" }}><span style={{ fontSize: 8, fontWeight: 700, color: E.PRIO_COL[t.priority] || "#6B7280" }}>{t.priority === "Backlog" ? "BL" : t.priority}</span></td>
+                    <td style={{ textAlign: "center", padding: "6px 4px" }}>{statusPill(t.estStatus)}</td>
+                    <td style={{ textAlign: "center", padding: "6px 4px", whiteSpace: "nowrap" }}>
+                      <span style={{ display: "inline-flex", gap: 2 }}>
+                        {[[t.impact, "Impact"], [t.effort, "Effort"], [t.testing, "Test"]].map(([lv, lbl], i) => lv ? (
+                          <span key={i} title={lbl + " " + lv} style={{ display: "inline-flex", justifyContent: "center", minWidth: 13, padding: "1px 4px", borderRadius: 3, fontSize: 8, fontWeight: 700, background: lv === "H" ? "#3b1e27" : lv === "M" ? "#3b2e16" : "#123329", color: lv === "H" ? "#fb7185" : lv === "M" ? "#fbbf24" : "#4ade80" }}>{lv}</span>
+                        ) : (
+                          <span key={i} title={lbl + " — belum diisi"} style={{ minWidth: 13, fontSize: 8, color: "#6B7280" }}>·</span>
+                        ))}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: "center", padding: "6px 4px", whiteSpace: "nowrap" }}>
+                      <HInput value={dh} wpId={t.opId} field="devEffortHours" color="#60a5fa" />
+                      {t.opEstHours > 0 && dh === t.opEstHours && <span title="dari OP estimatedTime" style={{ fontSize: 7, color: "#60a5fa", marginLeft: 2 }}>OP</span>}
+                    </td>
+                    <td style={{ textAlign: "center", padding: "6px 4px", whiteSpace: "nowrap" }}>
+                      <HInput value={qh} wpId={t.opId} field="qaTestingHours" color="#4ade80" />
+                    </td>
+                    <td style={{ textAlign: "center", padding: "6px 8px", fontWeight: 700, color: total != null ? "#E6EAF1" : "#6B7280" }}>
+                      {total != null ? <span>{total}h<span style={{ fontSize: 8, color: "#6B7280" }}> · {E.hoursToDays(total, wh)}d</span></span> : "—"}
+                    </td>
+                    <td style={{ textAlign: "center", padding: "6px 6px", fontSize: 9, color: "#3B82F6" }}>{r ? esc(r.devPersonName) : <span style={{ color: "#6B7280" }}>—</span>}</td>
+                    <td style={{ textAlign: "center", padding: "6px 6px", fontSize: 9, color: "#22C55E" }}>{r ? esc(r.qaPersonName) : <span style={{ color: "#6B7280" }}>—</span>}</td>
+                    <td style={{ textAlign: "center", padding: "6px 6px", fontSize: 8, color: "#A7B1C2" }}>{r ? <span title={"Dev " + r.devStart + "→" + r.devEnd + " · QA " + r.qaStart + "→" + r.qaEnd}>{r.devStart.slice(5)} → {r.qaEnd.slice(5)}</span> : <span style={{ color: "#6B7280" }}>—</span>}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-        <div style={STYLES.foot}><span>Estimasi hari kerja · Assigned muncul setelah Compute</span><span>{cs.rows.length} task</span></div>
+        <div style={STYLES.foot}><span>Input jam-orang (ketik manual) · metric L/M/H dari kolom Metric · Jadwal muncul setelah Compute</span><span>{visRows.length}/{cs.rows.length} task</span></div>
       </div>
     );
   }
@@ -675,9 +860,11 @@
   }
 
   // ── Detail side panel ──
-  function DetailPanel({ task, sched, cap, onClose }) {
+  function DetailPanel({ task, sched, cap, workHoursPerDay, onClose }) {
     const t = task;
-    const dd = E.devDaysOf(t), qd = E.qaDaysOf(t);
+    const wh = workHoursPerDay || E.WORK_HOURS_DEFAULT;
+    const dh = E.devHoursOf(t), qh = E.qaHoursOf(t), total = E.totalHoursOf(t);
+    const dd = E.devDaysOf(t, wh), qd = E.qaDaysOf(t, wh);
     const row = (l, v, col) => <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, padding: "2px 0" }}><span style={{ color: "#6B7280" }}>{l}</span><span style={{ fontWeight: 600, color: col || "#E6EAF1" }}>{v}</span></div>;
     return (
       <div style={{ position: "fixed", right: 0, top: 0, bottom: 0, width: 300, background: "#151B23", borderLeft: "1px solid #263244", overflowY: "auto", zIndex: 40, boxShadow: "-12px 0 36px #0008" }}>
@@ -689,15 +876,19 @@
           <div>
             {row("Priority", t.priority, E.PRIO_COL[t.priority])}
             {row("Bucket", t.bucket.toUpperCase())}
+            {row("Estimate", t.estStatus.replace("_", " "), t.estStatus === "estimated" ? "#4ade80" : t.estStatus === "partial" ? "#fbbf24" : "#8293AD")}
             {row("Type", t.typeName || "—")}
             {t.opId ? row("OP #", t.opId + (t.opStatus ? " · " + t.opStatus : ""), "#3B82F6") : null}
           </div>
           <div style={{ background: "#3B82F60A", border: "1px solid #3B82F620", borderRadius: 6, padding: "7px 8px", fontSize: 11 }}>
-            <div style={{ fontWeight: 700, marginBottom: 2 }}>Dev {dd}d + QA {qd}d = {dd + qd} hari kerja</div>
+            <div style={{ fontWeight: 700, marginBottom: 2 }}>
+              Dev {dh == null ? "—" : dh + "h"} + QA {qh == null ? "—" : qh + "h"}
+              {total != null ? <span> = {total}h <span style={{ fontSize: 9, color: "#6B7280" }}>({dd + qd} hari kerja @ {wh}h)</span></span> : null}
+            </div>
             {sched ? <div style={{ fontSize: 9, color: "#6B7280", lineHeight: 1.4 }}>📅 Dev: {sched.devStart} → {sched.devEnd} <span style={{ color: "#3B82F6" }}>· {esc(sched.devPersonName)}</span><br />📅 QA: {sched.qaStart} → {sched.qaEnd} <span style={{ color: "#22C55E" }}>· {esc(sched.qaPersonName)}</span></div>
-              : <div style={{ fontSize: 9, color: "#6B7280" }}>×risk÷cap (cap={cap})</div>}
+              : <div style={{ fontSize: 9, color: "#6B7280" }}>Compute untuk lihat jadwal · cap={cap}</div>}
           </div>
-          <div style={{ fontSize: 9, color: "#6B7280" }}>Impact {t.impact} · Effort {t.effort} · Testing {t.testing} (dari overlay roadmap; kosong → default)</div>
+          <div style={{ fontSize: 9, color: "#6B7280" }}>Impact {t.impact || "—"} (prioritas, tidak menambah effort) · estimasi jam dari overlay/OP estimatedTime</div>
         </div>
       </div>
     );

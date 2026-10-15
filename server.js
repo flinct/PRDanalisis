@@ -458,6 +458,10 @@ app.get("/api/dashboard/planner-people", (_req, res) => {
       ok: true,
       people: Array.isArray(data.people) ? data.people : [],
       cap: typeof data.cap === "number" ? data.cap : 0.8,
+      workHoursPerDay:
+        typeof data.workHoursPerDay === "number" && data.workHoursPerDay > 0
+          ? data.workHoursPerDay
+          : 8,
       updatedAt: row?.updated_at || null,
       updatedBy: row?.updated_by || null,
     });
@@ -467,7 +471,7 @@ app.get("/api/dashboard/planner-people", (_req, res) => {
 });
 
 app.put("/api/dashboard/planner-people", (req, res) => {
-  const { people, cap, updatedBy } = req.body || {};
+  const { people, cap, workHoursPerDay, updatedBy } = req.body || {};
   if (!Array.isArray(people))
     return res.status(400).json({ ok: false, error: "people must be array" });
   try {
@@ -477,7 +481,14 @@ app.put("/api/dashboard/planner-people", (req, res) => {
       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=datetime('now')`,
     ).run(
       "planner_people_v1",
-      JSON.stringify({ people, cap: typeof cap === "number" ? cap : 0.8 }),
+      JSON.stringify({
+        people,
+        cap: typeof cap === "number" ? cap : 0.8,
+        workHoursPerDay:
+          typeof workHoursPerDay === "number" && workHoursPerDay > 0
+            ? workHoursPerDay
+            : 8,
+      }),
       String(updatedBy || "user"),
     );
     const row = db
@@ -1096,6 +1107,33 @@ app.get("/api/dashboard/openproject/work-package/:id/relations", async (req, res
     const data = await openProjectRequest(`/api/v3/relations?filters=${filters}&pageSize=100`);
     const els = Array.isArray(data._embedded?.elements) ? data._embedded.elements : [];
     res.json({ ok: true, relations: els.map(normalizeRelation).filter(Boolean) });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message, relations: [] });
+  }
+});
+
+// Bulk: ALL relations across the instance (paginated). Roadmap prefetches this once
+// to render a per-row dependency badge without one fetch per WP.
+app.get("/api/dashboard/openproject/relations/all", async (req, res) => {
+  try {
+    const out = [];
+    let offset = 1; // OP v3 offset = 1-based page number
+    const pageSize = 200;
+    let total = Infinity;
+    // hard cap at 50 pages (10k relations) as a safety net
+    for (let page = 0; page < 50 && out.length < total; page++, offset++) {
+      const data = await openProjectRequest(
+        `/api/v3/relations?offset=${offset}&pageSize=${pageSize}`
+      );
+      total = typeof data.total === "number" ? data.total : out.length;
+      const els = Array.isArray(data._embedded?.elements) ? data._embedded.elements : [];
+      if (!els.length) break;
+      for (const el of els) {
+        const n = normalizeRelation(el);
+        if (n) out.push(n);
+      }
+    }
+    res.json({ ok: true, relations: out, total: out.length });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message, relations: [] });
   }

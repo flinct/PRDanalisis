@@ -27,11 +27,29 @@ const RM_CATEGORY_DEFAULTS = [
   { slug: 'ops',          name: 'Ops, QA & BAU',                    tier: 'supporting' },
 ];
 // vocab = config override ∪ defaults (defaults dulu, lalu slug baru dari config). Dynamic.
-function mergeCategoryVocab(cfgVocab) {
-  const out = RM_CATEGORY_DEFAULTS.slice();
-  const seen = new Set(out.map((c) => c.slug));
-  (cfgVocab || []).forEach((c) => { if (c && c.slug && !seen.has(c.slug)) { out.push(c); seen.add(c.slug); } });
+// Fase 4 (2026-10-15): removedSlugs = tombstone default yang dihapus user (categoryVocabRemoved di cfg).
+// Entry cfg dengan slug yang sama MENIMPA name/tier default (edit), entry slug baru = tambahan (add).
+// Slug tidak pernah berubah saat rename — task override (msDocs[].category) tetap valid.
+function mergeCategoryVocab(cfgVocab, removedSlugs) {
+  const removed = new Set(removedSlugs || []);
+  const cfg = (cfgVocab || []).filter((c) => c && c.slug);
+  const cfgSlugs = new Set(cfg.map((c) => c.slug));
+  const out = [];
+  RM_CATEGORY_DEFAULTS.forEach((c) => {
+    if (removed.has(c.slug) && !cfgSlugs.has(c.slug)) return; // deleted default stays deleted (unless re-added)
+    out.push({ ...c });
+  });
+  cfg.forEach((c) => {
+    const norm = { slug: c.slug, name: c.name || c.slug, tier: c.tier === "supporting" ? "supporting" : "primary" };
+    const i = out.findIndex((x) => x.slug === c.slug);
+    if (i >= 0) out[i] = { ...out[i], ...norm }; // edit override (name/tier) tanpa ganti slug
+    else out.push(norm);
+  });
   return out;
+}
+// slug dari nama kategori baru: lowercase, non-alnum → '-', unik-ified di caller.
+function slugifyCategory(name) {
+  return String(name || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "cat";
 }
 function categoryMeta(slug, vocab) { return (vocab || RM_CATEGORY_DEFAULTS).find((c) => c.slug === slug) || null; }
 const RM_CAT_COLOR = { primary: '#6c8cff', supporting: '#94a3b8' };
@@ -103,6 +121,156 @@ function RoadmapDropdown({ value, options, colorMap, w, radius, onChange }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// ── Add Milestone modal — SELF-CONTAINED form state. Title/desc/docs diketik per-keystroke,
+// jadi state TIDAK boleh di RoadmapPage (render ulang ~1500 baris tiap huruf = lag patah).
+// Parent hanya menerima onCreate(form) → error string|null dan open/close. ──
+const MS_FORM_INIT = { title: '', desc: '', area: '', category: '', categoryTouched: false, prio: 'P2', typeName: 'Milestone', docs: [], checkResult: null, checking: false };
+function AddMilestoneModal({ vocab, onClose, onCreate, onOpenCatMgr }) {
+  const [msForm, setMsForm] = React.useState(MS_FORM_INIT);
+  const [msState, setMsState] = React.useState({ saving: false, error: '' });
+  const [msDocDraft, setMsDocDraft] = React.useState({ label: '', ref: '', note: '' });
+  const addMsDoc = () => {
+    const ref = msDocDraft.ref.trim(), label = msDocDraft.label.trim();
+    if (!ref && !label) return;
+    setMsForm((f) => ({ ...f, docs: [...f.docs, { label: label || ref, ref, note: msDocDraft.note.trim() }] }));
+    setMsDocDraft({ label: '', ref: '', note: '' });
+  };
+  const removeMsDoc = (i) => setMsForm((f) => ({ ...f, docs: f.docs.filter((_, j) => j !== i) }));
+  const submit = async () => {
+    if (!msForm.title.trim() || msState.saving) return;
+    setMsState({ saving: true, error: '' });
+    const err = await onCreate(msForm);
+    if (err) setMsState({ saving: false, error: err });
+    else onClose();
+  };
+  return (
+    <div style={{position:'fixed',inset:0,zIndex:9000,display:'flex',alignItems:'center',justifyContent:'center'}} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div style={{background:'#121820',border:'1.5px solid #3B82F6',borderRadius:10,padding:'16px 18px',width:520,maxHeight:'80vh',display:'flex',flexDirection:'column',gap:10,boxShadow:'0 10px 40px rgba(0,0,0,.6)',overflow:'auto'}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <span style={{color:'#E6EAF1',fontSize:15,fontWeight:700}}>New Milestone</span>
+          <span onClick={onClose} style={{cursor:'pointer',fontSize:18,color:'#64748b'}}>✕</span>
+        </div>
+        <div style={{fontSize:10,color:'#64748b',lineHeight:1.4}}>1 request → 1 Milestone (dibuat sebagai <b style={{color:'#a78bfa'}}>Epic</b> di OpenProject, agar bisa punya breakdown Feature). Submit → create di OP, lalu roadmap di-refresh. Dokumen pendukung disimpan lokal (analisa awal) — tidak dikirim ke OP.</div>
+        <input value={msForm.title} onChange={(e) => setMsForm(f => ({...f, title: e.target.value, checkResult:null, category: f.categoryTouched ? f.category : suggestCategory(e.target.value, f.desc)}))} placeholder="Judul milestone / request…" style={{background:'#111827',color:'#e5e7eb',border:'1px solid #1e293b',borderRadius:5,padding:'6px 9px',fontSize:13,outline:'none',fontFamily:'inherit'}} />
+        <textarea value={msForm.desc} onChange={(e) => setMsForm(f => ({...f, desc: e.target.value, category: f.categoryTouched ? f.category : suggestCategory(f.title, e.target.value)}))} placeholder="Deskripsi / konteks request…" rows={3} style={{background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:5,padding:'6px 9px',fontSize:11,outline:'none',resize:'vertical',fontFamily:'inherit'}} />
+        <div style={{display:'flex',gap:8}}>
+          <div style={{flex:1,display:'flex',flexDirection:'column',gap:3}}>
+            <span style={{fontSize:10,color:'#64748b'}}>Kategori {!msForm.categoryTouched && msForm.category && <span style={{color:'#6c8cff',fontWeight:700}}>· disarankan</span>}</span>
+            <select value={msForm.category} onChange={(e) => setMsForm(f => ({...f, category: e.target.value, categoryTouched: true}))} style={{background:'#111827',color: msForm.category ? categoryColor(msForm.category, vocab) : '#64748b',border: '1px solid ' + (msForm.categoryTouched ? '#1e293b' : '#6c8cff55'),borderRadius:4,padding:'4px 7px',fontSize:11,outline:'none',fontWeight:600}}>
+              <option value="">— pilih kategori —</option>
+              {(vocab || []).map(c => <option key={c.slug} value={c.slug}>{c.name}{c.tier==='supporting'?' (support)':''}</option>)}
+            </select>
+            <span onClick={() => onOpenCatMgr()} style={{fontSize:9,color:'#3b82f6',cursor:'pointer',alignSelf:'flex-start'}}>＋ kategori baru</span>
+          </div>
+          <div style={{width:120,display:'flex',flexDirection:'column',gap:3}}>
+            <span style={{fontSize:10,color:'#64748b'}}>Type (OP)</span>
+            <select value={msForm.typeName} onChange={(e) => setMsForm(f => ({...f, typeName: e.target.value}))} style={{background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:4,padding:'4px 7px',fontSize:11,outline:'none'}}>
+              {["Milestone","Epic","Feature","Task","User story","Bug"].map(tn => <option key={tn} value={tn}>{tn}</option>)}
+            </select>
+          </div>
+          <div style={{width:80,display:'flex',flexDirection:'column',gap:3}}>
+            <span style={{fontSize:10,color:'#64748b'}}>Priority</span>
+            <select value={msForm.prio} onChange={(e) => setMsForm(f => ({...f, prio: e.target.value}))} style={{background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:4,padding:'4px 7px',fontSize:11,outline:'none'}}>
+              {['P0','P1','P2','P3'].map(p => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+        </div>
+        {/* dokumen pendukung — LOCAL only */}
+        <div style={{display:'flex',flexDirection:'column',gap:5,background:'#0f172a',border:'1px solid #1e293b',borderRadius:8,padding:10}}>
+          <div style={{fontSize:11,fontWeight:700,color:'#f59e0b'}}>Dokumen Pendukung <span style={{fontWeight:400,color:'#64748b',fontSize:9}}>(lokal · analisa awal)</span></div>
+          {msForm.docs.map((dc, i) => (
+            <div key={i} style={{display:'flex',alignItems:'center',gap:6,fontSize:10,color:'#cbd5e1',background:'#111827',borderRadius:4,padding:'4px 7px'}}>
+              <span style={{fontWeight:700,flexShrink:0}}>{dc.label}</span>
+              {dc.ref && <span style={{color:'#3b82f6',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{dc.ref}</span>}
+              {dc.note && <span style={{color:'#64748b',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>· {dc.note}</span>}
+              <span onClick={() => removeMsDoc(i)} style={{marginLeft:'auto',cursor:'pointer',color:'#ef4444',flexShrink:0}}>✕</span>
+            </div>
+          ))}
+          <div style={{display:'flex',gap:5}}>
+            <input value={msDocDraft.label} onChange={(e) => setMsDocDraft(d => ({...d, label: e.target.value}))} placeholder="Label" style={{width:90,background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:4,padding:'3px 6px',fontSize:10,outline:'none',fontFamily:'inherit'}} />
+            <input value={msDocDraft.ref} onChange={(e) => setMsDocDraft(d => ({...d, ref: e.target.value}))} placeholder="Link / path file" style={{flex:1,background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:4,padding:'3px 6px',fontSize:10,outline:'none',fontFamily:'inherit'}} />
+            <button type="button" onClick={addMsDoc} style={{background:'transparent',color:'#f59e0b',border:'1px solid #f59e0b',borderRadius:4,padding:'3px 10px',fontSize:10,fontWeight:700,cursor:'pointer'}}>+ Doc</button>
+          </div>
+          <input value={msDocDraft.note} onChange={(e) => setMsDocDraft(d => ({...d, note: e.target.value}))} placeholder="Catatan (opsional)" style={{background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:4,padding:'3px 6px',fontSize:10,outline:'none',fontFamily:'inherit'}} />
+        </div>
+        {msState.error && <div style={{fontSize:10,color:'#ef4444'}}>⚠ {msState.error}</div>}
+        <div style={{display:'flex',gap:8,justifyContent:'flex-end',alignItems:'center'}}>
+          <span style={{fontSize:9,color:'#64748b'}}>→ OpenProject (Milestone)</span>
+          <button type="button" onClick={submit} disabled={!msForm.title.trim() || msState.saving} style={{background:'#f59e0b',color:'#1c1917',border:'none',borderRadius:6,padding:'6px 18px',fontSize:11,fontWeight:700,cursor:'pointer',opacity:(!msForm.title.trim()||msState.saving)?0.5:1}}>{msState.saving ? 'Membuat…' : 'Create Milestone'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Kelola Kategori modal — SELF-CONTAINED (draft hapus/tambah state lokal; rename = uncontrolled
+// commit-on-blur). Alasan sama: keystroke tidak boleh re-render RoadmapPage. ──
+function CatManagerModal({ vocab, usage, focusAdd, onAdd, onRename, onTier, onDelete, onClose }) {
+  const [catDraft, setCatDraft] = React.useState({ name: '', tier: 'primary' });
+  const [catDel, setCatDel] = React.useState(null);
+  const tierSelStyle = { background: '#111827', color: '#cbd5e1', border: '1px solid #1e293b', borderRadius: 5, padding: '3px 6px', fontSize: 10, outline: 'none', flexShrink: 0 };
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 9000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div style={{ background: '#121820', border: '1.5px solid #3B82F6', borderRadius: 10, padding: '16px 18px', width: 560, maxHeight: '80vh', display: 'flex', flexDirection: 'column', gap: 10, boxShadow: '0 10px 40px rgba(0,0,0,.6)', overflow: 'auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span style={{ color: '#E6EAF1', fontSize: 15, fontWeight: 700 }}>Kelola Kategori</span>
+          <span onClick={onClose} style={{ cursor: 'pointer', fontSize: 18, color: '#64748b' }}>✕</span>
+        </div>
+        <div style={{ fontSize: 10, color: '#64748b', lineHeight: 1.4 }}>
+          Kategori bersifat <b style={{ color: '#94a3b8' }}>lokal</b> (tidak dikirim ke OP). Ubah nama / tier langsung di daftar, tambah baru di bawah, atau hapus (🗑).
+          Task yang memakai kategori terhapus akan kembali ke saran otomatis.
+        </div>
+        {/* form tambah kategori baru */}
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', background: '#0f172a', border: '1px solid #1e293b', borderRadius: 8, padding: 8 }}>
+          <input autoFocus={!!focusAdd} value={catDraft.name}
+            onChange={(e) => setCatDraft((d) => ({ ...d, name: e.target.value }))}
+            onKeyDown={(e) => { if (e.key === 'Enter') { onAdd(catDraft.name, catDraft.tier); setCatDraft({ name: '', tier: 'primary' }); } }}
+            placeholder="Nama kategori baru…"
+            style={{ flex: 1, background: '#111827', color: '#e5e7eb', border: '1px solid #1e293b', borderRadius: 5, padding: '5px 8px', fontSize: 11, outline: 'none', fontFamily: 'inherit' }} />
+          <select value={catDraft.tier} onChange={(e) => setCatDraft((d) => ({ ...d, tier: e.target.value }))} style={tierSelStyle}>
+            <option value="primary">primary</option>
+            <option value="supporting">supporting</option>
+          </select>
+          <button type="button" onClick={() => { onAdd(catDraft.name, catDraft.tier); setCatDraft({ name: '', tier: 'primary' }); }} disabled={!catDraft.name.trim()}
+            style={{ background: catDraft.name.trim() ? '#3b82f6' : '#1e293b', color: catDraft.name.trim() ? '#fff' : '#64748b', border: 'none', borderRadius: 5, padding: '5px 12px', fontSize: 11, fontWeight: 700, cursor: catDraft.name.trim() ? 'pointer' : 'default', whiteSpace: 'nowrap' }}>+ Tambah</button>
+        </div>
+        {/* daftar kategori — rename inline (commit on blur), tier select, hapus (2-step confirm) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {(vocab || []).map((c) => (
+            <div key={c.slug} style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#0f172a', border: '1px solid #1e293b', borderRadius: 6, padding: '5px 8px' }}>
+              <div style={{ width: 8, height: 8, borderRadius: 99, background: RM_CAT_COLOR[c.tier] || '#64748b', flexShrink: 0 }} />
+              <input key={c.slug + '-name'} defaultValue={c.name} onBlur={(e) => onRename(c.slug, e.target.value)}
+                title={'slug: ' + c.slug + ' (tidak berubah saat rename)'}
+                style={{ flex: 1, minWidth: 0, background: 'transparent', border: '1px solid transparent', borderRadius: 4, padding: '3px 6px', fontSize: 11, color: '#e5e7eb', outline: 'none', fontFamily: 'inherit' }}
+                onFocus={(e) => (e.currentTarget.style.borderColor = '#2A3555')}
+                onBlurCapture={(e) => (e.currentTarget.style.borderColor = 'transparent')} />
+              <span style={{ fontSize: 9, color: '#475569', flexShrink: 0 }}>{(usage && usage[c.slug]) || 0} task</span>
+              <select value={['primary', 'supporting'].includes(c.tier) ? c.tier : 'primary'} onChange={(e) => onTier(c.slug, e.target.value)} style={tierSelStyle}>
+                {!(c.tier === 'primary' || c.tier === 'supporting') && <option value={c.tier}>{c.tier}</option>}
+                <option value="primary">primary</option>
+                <option value="supporting">supporting</option>
+              </select>
+              {catDel === c.slug ? (
+                <>
+                  <span style={{ fontSize: 9, color: '#ef4444', flexShrink: 0 }}>Hapus? {((usage && usage[c.slug]) || 0)} task → saran otomatis</span>
+                  <button type="button" onClick={() => { onDelete(c.slug); setCatDel(null); }} style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: 4, padding: '3px 8px', fontSize: 10, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>Ya</button>
+                  <button type="button" onClick={() => setCatDel(null)} style={{ background: 'transparent', color: '#94a3b8', border: '1px solid #2A3555', borderRadius: 4, padding: '3px 8px', fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>Batal</button>
+                </>
+              ) : (
+                <button type="button" onClick={() => setCatDel(c.slug)} title="Hapus kategori"
+                  style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 12, flexShrink: 0, padding: '0 2px' }}>🗑</button>
+              )}
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <button type="button" onClick={onClose} style={{ background: '#1e293b', color: '#cbd5e1', border: '1px solid #2A3555', borderRadius: 6, padding: '5px 14px', fontSize: 11, cursor: 'pointer' }}>Tutup</button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -313,10 +481,8 @@ function RoadmapPage() {
   const [catFilter, setCatFilter] = React.useState(''); // Fase 3: '' = semua, atau slug kategori
   const [mvSearch, setMvSearch] = React.useState(''); // Month View: cari milestone/task name + orang (assignee/QA/responsible)
   // ── Milestone intake (Fase 4): 1 request → 1 Milestone WP in OP. Supporting docs stay LOCAL (analysis only, never pushed). ──
-  const MS_FORM_INIT = { title: '', desc: '', area: '', category: '', categoryTouched: false, prio: 'P2', typeName: 'Milestone', docs: [], checkResult: null, checking: false };
-  const [msForm, setMsForm] = React.useState(MS_FORM_INIT);
-  const [msState, setMsState] = React.useState({ saving: false, error: '' });
-  const [msDocDraft, setMsDocDraft] = React.useState({ label: '', ref: '', note: '' }); // one doc-entry being typed
+  // Form state (msForm/msState/msDocDraft) sekarang MILIK AddMilestoneModal — typing tidak boleh
+  // re-render RoadmapPage (lag patah pada list ~1500 baris). Parent hanya createMilestone(form).
   // supporting docs store (IDB roadmap_ms_docs_v1), keyed by OP id: { [opId]: { area, docs:[{label,ref,note}], createdAt } }. LOCAL only.
   const [msDocs, setMsDocs] = React.useState({});
   React.useEffect(() => { (async () => { try { const s = await loadRoadmapIDB('roadmap_ms_docs_v1'); if (s && typeof s === 'object') setMsDocs(s); } catch (_) {} })(); }, []);
@@ -392,6 +558,74 @@ function RoadmapPage() {
     })();
     return () => { alive = false; };
   }, [refreshOpCache]);
+  // ── Bulk OP relations prefetch: one fetch of ALL relations, cached to IDB (roadmap_rels_v1). ──
+  // Powers the per-row dependency badge + the "saling dependency" filter without a per-WP fetch.
+  const [relAll, setRelAll] = React.useState({ list: [], ts: null, loading: false, error: "" });
+  const refreshRelAll = React.useCallback(async () => {
+    setRelAll((p) => ({ ...p, loading: true, error: "" }));
+    try {
+      const r = await fetch("/api/dashboard/openproject/relations/all");
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || "gagal load relasi");
+      const payload = { list: d.relations || [], ts: Date.now() };
+      setRelAll({ list: payload.list, ts: payload.ts, loading: false, error: "" });
+      try { await saveRoadmapIDB(payload, "roadmap_rels_v1"); } catch (_) {}
+      return payload;
+    } catch (e) {
+      setRelAll((p) => ({ ...p, loading: false, error: String(e.message || e) }));
+      return null;
+    }
+  }, []);
+  React.useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const cached = await loadRoadmapIDB("roadmap_rels_v1");
+        if (alive && cached && Array.isArray(cached.list)) {
+          setRelAll({ list: cached.list, ts: cached.ts || null, loading: false, error: "" });
+        }
+      } catch (_) {}
+      if (alive) refreshRelAll();
+    })();
+    return () => { alive = false; };
+  }, [refreshRelAll]);
+  // relMap: wpId → array of relations involving it (either side). Breakdown parent/child links from OP
+  // ("includes"/"partof") are noise for a dependency badge — exclude them so the count reflects real deps.
+  const relMap = React.useMemo(() => {
+    const m = new Map();
+    (relAll.list || []).forEach((rel) => {
+      const t = String(rel.type || "").toLowerCase();
+      if (t === "includes" || t === "partof") return;
+      if (rel.fromId) { if (!m.has(rel.fromId)) m.set(rel.fromId, []); m.get(rel.fromId).push(rel); }
+      if (rel.toId) { if (!m.has(rel.toId)) m.set(rel.toId, []); m.get(rel.toId).push(rel); }
+    });
+    return m;
+  }, [relAll.list]);
+  // filter state: when set, only the clicked WP + every WP it shares a relation with are shown.
+  const [relFocus, setRelFocus] = React.useState(null); // null | number (wpId)
+  const relFocusIds = React.useMemo(() => {
+    if (relFocus == null) return null;
+    const ids = new Set([relFocus]);
+    (relMap.get(relFocus) || []).forEach((rel) => {
+      if (rel.fromId) ids.add(rel.fromId);
+      if (rel.toId) ids.add(rel.toId);
+    });
+    return ids;
+  }, [relFocus, relMap]);
+  // Dependency badge: 🔗 N for a WP with ≥1 non-breakdown relation. Click → focus-filter on that WP's cluster.
+  const relBadge = (wpId) => {
+    const n = (relMap.get(wpId) || []).length;
+    if (!n) return null;
+    const active = relFocus === wpId;
+    return (
+      <button type="button"
+        title={active ? "Klik lagi untuk tampilkan semua" : n + " dependency · klik untuk lihat task yang berelasi"}
+        onClick={(e) => { e.stopPropagation(); setRelFocus(active ? null : wpId); }}
+        style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 2, background: active ? "#6366f1" : "#312e81", color: active ? "#fff" : "#c7d2fe", border: "1px solid " + (active ? "#818cf8" : "#4338ca"), borderRadius: 999, padding: "1px 7px", fontSize: 9, fontWeight: 800, cursor: "pointer", lineHeight: 1.4 }}>
+        🔗 {n}
+      </button>
+    );
+  };
   // parent→children tree from the cache. Milestone (typeId 2) nodes carry their Feature/child WPs.
   const opTree = React.useMemo(() => {
     const rows = opCache.rows || [];
@@ -476,8 +710,12 @@ function RoadmapPage() {
     if (Object.keys(patch).length) setOpEdits((p) => ({ ...p, ...patch }));
   }, [opCache.rows, opEdits]);
   // category vocab (Fase 1+2): config override ∪ defaults. Loaded from roadmap_cfg_v1.categoryVocab.
+  // Fase 4 (2026-10-15): vocab bisa DITAMBAH / diubah (nama+tier) / DIHAPUS — persist ke roadmap_cfg_v1
+  // (categoryVocab = daftar penuh hasil merge; categoryVocabRemoved = tombstone default yang dihapus).
   const [msVocab, setMsVocab] = React.useState(RM_CATEGORY_DEFAULTS);
-  React.useEffect(() => { (async () => { try { const cfg = await loadRoadmapIDB("roadmap_cfg_v1"); const v = cfg && cfg.categoryVocab; setMsVocab(mergeCategoryVocab(Array.isArray(v) ? v : [])); } catch (_) {} })(); }, []);
+  const [catRemoved, setCatRemoved] = React.useState([]);
+  const [catMgr, setCatMgr] = React.useState(null);   // { focusAdd } — modal Kelola Kategori (shared, dua view)
+  React.useEffect(() => { (async () => { try { const cfg = await loadRoadmapIDB("roadmap_cfg_v1"); const v = cfg && cfg.categoryVocab; const rm = cfg && cfg.categoryVocabRemoved; setCatRemoved(Array.isArray(rm) ? rm : []); setMsVocab(mergeCategoryVocab(Array.isArray(v) ? v : [], Array.isArray(rm) ? rm : [])); } catch (_) {} })(); }, []);
   // Month View OP rows = cache filtered by the Q's linked version(s). Source = opCache (OP = source of truth), no per-version fetch.
   const mvLink = monthView ? qLink[monthView.qLabel] : null;
   const mvVerIds = qlVerIds(mvLink);
@@ -552,6 +790,14 @@ function RoadmapPage() {
     if (loc) return loc;
     return suggestCategory(wp.subject || wp.typeName || "", wp.description || "");
   };
+  // usage count per kategori untuk CatManagerModal — MEMOIZED (hanya saat rows/docs berubah,
+  // bukan tiap render — modal pegang hasilnya lewat prop).
+  const catUsage = React.useMemo(() => {
+    const u = {};
+    (opCache.rows || []).forEach((wp) => { const c = wpCategoryOf(wp); u[c] = (u[c] || 0) + 1; });
+    return u;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opCache.rows, msDocs]);
   // group WP by category, ordered by vocab (primary first, then supporting), empty categories hidden.
   const groupOpByCategory = (rows) => {
     const byCat = {};
@@ -688,10 +934,9 @@ function RoadmapPage() {
     if (hit) return hit.id;
     return ({ task: 1, milestone: 2, "summary task": 3, feature: 4, epic: 5, "user story": 6, bug: 7 })[String(name || "").trim().toLowerCase()] || null;
   };
-  const createMilestone = async () => {
-    const title = msForm.title.trim();
-    if (!title) return;
-    setMsState({ saving: true, error: '' });
+  const createMilestone = async (msForm) => {
+    const title = (msForm.title || '').trim();
+    if (!title) return 'judul wajib diisi';
     try {
       const body = { subject: title, projectId: 7, typeId: opTypeId(msForm.typeName || "Milestone"), description: msForm.desc || '' };
       const pid = RM_PRIO_TO_OP_ID(msForm.prio); if (pid) body.priorityId = pid;
@@ -711,22 +956,11 @@ function RoadmapPage() {
         } catch (_) {}
       }
       await refreshOpCache(); // OQ3: refetch so the new milestone shows from cache immediately
-      setMsState({ saving: false, error: '' });
-      setMsForm(MS_FORM_INIT); setMsDocDraft({ label: '', ref: '', note: '' });
-      setAddModal(null);
-      return newId;
+      return null; // success — AddMilestoneModal menutup sendiri
     } catch (e) {
-      setMsState({ saving: false, error: String(e.message || e) });
-      return null;
+      return String(e.message || e); // error ditampilkan oleh AddMilestoneModal (state lokal)
     }
   };
-  const addMsDoc = () => {
-    const ref = msDocDraft.ref.trim(), label = msDocDraft.label.trim();
-    if (!ref && !label) return;
-    setMsForm((f) => ({ ...f, docs: [...f.docs, { label: label || ref, ref, note: msDocDraft.note.trim() }] }));
-    setMsDocDraft({ label: '', ref: '', note: '' });
-  };
-  const removeMsDoc = (i) => setMsForm((f) => ({ ...f, docs: f.docs.filter((_, j) => j !== i) }));
   // Fase 5: create Feature WP children under a milestone. Each → POST typeId=3 + parentId=milestone opId. Milestone MUST have an opId.
   const createFeatureChildren = async () => {
     if (!bdTarget) return;
@@ -762,6 +996,62 @@ function RoadmapPage() {
       saveRoadmapIDB(next, 'roadmap_ms_docs_v1');
       return next;
     });
+  };
+  // detail-panel category override (any WP, keyed by opId). LOCAL only — OP has no category field.
+  // Empty string clears the override → wpCategoryOf falls back to suggestCategory.
+  const saveWpCategory = async (opId, cat) => {
+    setMsDocs((prev) => {
+      const cur = prev[opId] || { area: '', docs: [], createdAt: Date.now() };
+      const next = { ...prev, [opId]: { ...cur, category: cat || '' } };
+      saveRoadmapIDB(next, 'roadmap_ms_docs_v1');
+      return next;
+    });
+  };
+  // ── Fase 4: category vocab CRUD (modal Kelola Kategori). LOCAL only — OP tidak punya field kategori. ──
+  // Persist full merged vocab + tombstone list ke roadmap_cfg_v1 (read-modify-write, key lain utuh).
+  const persistCategoryVocab = (vocab, removed) => {
+    setMsVocab(vocab);
+    setCatRemoved(removed);
+    (async () => {
+      try {
+        const cfg = (await loadRoadmapIDB('roadmap_cfg_v1')) || {};
+        cfg.categoryVocab = vocab.map((c) => ({ slug: c.slug, name: c.name, tier: c.tier }));
+        cfg.categoryVocabRemoved = removed;
+        await saveRoadmapIDB(cfg, 'roadmap_cfg_v1');
+      } catch (_) {}
+    })();
+  };
+  const addCategory = (name, tier) => {
+    const nm = (name || '').trim();
+    if (!nm) return;
+    const base = slugifyCategory(nm);
+    // slug unik terhadap SEMUA default (termasuk yang terhapus — cegah tabrakan tombstone) + vocab aktif
+    const taken = new Set([...RM_CATEGORY_DEFAULTS.map((d) => d.slug), ...msVocab.map((c) => c.slug)]);
+    let slug = base, n = 2;
+    while (taken.has(slug)) { slug = base + '-' + n; n++; }
+    persistCategoryVocab([...msVocab, { slug, name: nm, tier: tier === 'supporting' ? 'supporting' : 'primary' }], catRemoved);
+  };
+  // rename TANPA ganti slug — task override (msDocs[].category) tetap valid.
+  const renameCategory = (slug, name) => {
+    const nm = (name || '').trim();
+    if (!nm) return;
+    persistCategoryVocab(msVocab.map((c) => (c.slug === slug ? { ...c, name: nm } : c)), catRemoved);
+  };
+  const setCategoryTier = (slug, tier) => {
+    persistCategoryVocab(msVocab.map((c) => (c.slug === slug ? { ...c, tier: tier === 'supporting' ? 'supporting' : 'primary' } : c)), catRemoved);
+  };
+  const deleteCategory = (slug) => {
+    const isDefault = RM_CATEGORY_DEFAULTS.some((d) => d.slug === slug);
+    const removed2 = isDefault ? Array.from(new Set([...(catRemoved || []), slug])) : (catRemoved || []);
+    // task yang memakai kategori ini → reset override-nya (kembali ke saran otomatis)
+    const nextDocs = { ...msDocs };
+    let changed = false;
+    Object.keys(nextDocs).forEach((id) => {
+      if (nextDocs[id] && nextDocs[id].category === slug) { nextDocs[id] = { ...nextDocs[id], category: '' }; changed = true; }
+    });
+    if (changed) { setMsDocs(nextDocs); saveRoadmapIDB(nextDocs, 'roadmap_ms_docs_v1'); }
+    if (catFilter === slug) setCatFilter('');
+    persistCategoryVocab(msVocab.filter((c) => c.slug !== slug), removed2);
   };
   // ── End Add Task helpers ──
   // roadmap→OP id lookups for push
@@ -1166,6 +1456,17 @@ function RoadmapPage() {
     );
   };
   // shared OP-version link popup — rendered in BOTH month-view and all-view returns (fixed-positioned)
+  const relFocusBanner = relFocus != null && (() => {
+    const wp = (opCache.rows || []).find((w) => w.id === relFocus);
+    const n = (relMap.get(relFocus) || []).length;
+    return (
+      <div style={{ position: "fixed", top: 10, left: "50%", transform: "translateX(-50%)", zIndex: 300, display: "flex", alignItems: "center", gap: 10, background: "#312e81", color: "#e0e7ff", border: "1px solid #6366f1", borderRadius: 999, padding: "6px 14px", fontSize: 11, fontWeight: 700, boxShadow: "0 4px 18px #0008" }}>
+        <span>🔗 Dependency #{relFocus}{wp ? " · " + (wp.subject || "") : ""} — {n} task berelasi</span>
+        <button type="button" onClick={() => setRelFocus(null)}
+          style={{ background: "#6366f1", color: "#fff", border: "none", borderRadius: 999, padding: "2px 10px", fontSize: 10, fontWeight: 800, cursor: "pointer" }}>✕ tampilkan semua</button>
+      </div>
+    );
+  })();
   const qPopupEl = qPopup && (() => {
     const cur = qLink[qPopup.label] || null;
     const q = QUARTERS.find((x) => x.label === qPopup.label);
@@ -1265,71 +1566,11 @@ function RoadmapPage() {
       <b style={{ fontSize: 12, fontWeight: 700, color: "#e5e7eb" }}>{num}</b> {label}
     </span>
   );
-  // shared Add Task Modal — rendered in BOTH month-view and all-view returns (fixed-positioned)
-  const addTaskModalEl = addModal && (() => {
-    const modalTitle = 'New Milestone';
-    return (
-      <div style={{position:'fixed',inset:0,zIndex:9000,display:'flex',alignItems:'center',justifyContent:'center'}} onClick={(e) => { if (e.target === e.currentTarget) setAddModal(null); }}>
-        <div style={{background:'#121820',border:'1.5px solid #3B82F6',borderRadius:10,padding:'16px 18px',width:520,maxHeight:'80vh',display:'flex',flexDirection:'column',gap:10,boxShadow:'0 10px 40px rgba(0,0,0,.6)',overflow:'auto'}}>
-          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-            <span style={{color:'#E6EAF1',fontSize:15,fontWeight:700}}>{modalTitle}</span>
-            <span onClick={() => setAddModal(null)} style={{cursor:'pointer',fontSize:18,color:'#64748b'}}>✕</span>
-          </div>
-          {addModal === 'milestone' && (
-            <>
-              <div style={{fontSize:10,color:'#64748b',lineHeight:1.4}}>1 request → 1 Milestone (dibuat sebagai <b style={{color:'#a78bfa'}}>Epic</b> di OpenProject, agar bisa punya breakdown Feature). Submit → create di OP, lalu roadmap di-refresh. Dokumen pendukung disimpan lokal (analisa awal) — tidak dikirim ke OP.</div>
-              <input value={msForm.title} onChange={(e) => setMsForm(f => ({...f, title: e.target.value, checkResult:null, category: f.categoryTouched ? f.category : suggestCategory(e.target.value, f.desc)}))} placeholder="Judul milestone / request…" style={{background:'#111827',color:'#e5e7eb',border:'1px solid #1e293b',borderRadius:5,padding:'6px 9px',fontSize:13,outline:'none',fontFamily:'inherit'}} />
-              <textarea value={msForm.desc} onChange={(e) => setMsForm(f => ({...f, desc: e.target.value, category: f.categoryTouched ? f.category : suggestCategory(f.title, e.target.value)}))} placeholder="Deskripsi / konteks request…" rows={3} style={{background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:5,padding:'6px 9px',fontSize:11,outline:'none',resize:'vertical',fontFamily:'inherit'}} />
-              <div style={{display:'flex',gap:8}}>
-                <div style={{flex:1,display:'flex',flexDirection:'column',gap:3}}>
-                  <span style={{fontSize:10,color:'#64748b'}}>Kategori {!msForm.categoryTouched && msForm.category && <span style={{color:'#6c8cff',fontWeight:700}}>· disarankan</span>}</span>
-                  <select value={msForm.category} onChange={(e) => setMsForm(f => ({...f, category: e.target.value, categoryTouched: true}))} style={{background:'#111827',color: msForm.category ? categoryColor(msForm.category, msVocab) : '#64748b',border: '1px solid ' + (msForm.categoryTouched ? '#1e293b' : '#6c8cff55'),borderRadius:4,padding:'4px 7px',fontSize:11,outline:'none',fontWeight:600}}>
-                    <option value="">— pilih kategori —</option>
-                    {msVocab.map(c => <option key={c.slug} value={c.slug}>{c.name}{c.tier==='supporting'?' (support)':''}</option>)}
-                  </select>
-                </div>
-                <div style={{width:120,display:'flex',flexDirection:'column',gap:3}}>
-                  <span style={{fontSize:10,color:'#64748b'}}>Type (OP)</span>
-                  <select value={msForm.typeName} onChange={(e) => setMsForm(f => ({...f, typeName: e.target.value}))} style={{background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:4,padding:'4px 7px',fontSize:11,outline:'none'}}>
-                    {["Milestone","Epic","Feature","Task","User story","Bug"].map(tn => <option key={tn} value={tn}>{tn}</option>)}
-                  </select>
-                </div>
-                <div style={{width:80,display:'flex',flexDirection:'column',gap:3}}>
-                  <span style={{fontSize:10,color:'#64748b'}}>Priority</span>
-                  <select value={msForm.prio} onChange={(e) => setMsForm(f => ({...f, prio: e.target.value}))} style={{background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:4,padding:'4px 7px',fontSize:11,outline:'none'}}>
-                    {['P0','P1','P2','P3'].map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-              </div>
-              {/* dokumen pendukung — LOCAL only */}
-              <div style={{display:'flex',flexDirection:'column',gap:5,background:'#0f172a',border:'1px solid #1e293b',borderRadius:8,padding:10}}>
-                <div style={{fontSize:11,fontWeight:700,color:'#f59e0b'}}>Dokumen Pendukung <span style={{fontWeight:400,color:'#64748b',fontSize:9}}>(lokal · analisa awal)</span></div>
-                {msForm.docs.map((dc, i) => (
-                  <div key={i} style={{display:'flex',alignItems:'center',gap:6,fontSize:10,color:'#cbd5e1',background:'#111827',borderRadius:4,padding:'4px 7px'}}>
-                    <span style={{fontWeight:700,flexShrink:0}}>{dc.label}</span>
-                    {dc.ref && <span style={{color:'#3b82f6',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{dc.ref}</span>}
-                    {dc.note && <span style={{color:'#64748b',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>· {dc.note}</span>}
-                    <span onClick={() => removeMsDoc(i)} style={{marginLeft:'auto',cursor:'pointer',color:'#ef4444',flexShrink:0}}>✕</span>
-                  </div>
-                ))}
-                <div style={{display:'flex',gap:5}}>
-                  <input value={msDocDraft.label} onChange={(e) => setMsDocDraft(d => ({...d, label: e.target.value}))} placeholder="Label" style={{width:90,background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:4,padding:'3px 6px',fontSize:10,outline:'none',fontFamily:'inherit'}} />
-                  <input value={msDocDraft.ref} onChange={(e) => setMsDocDraft(d => ({...d, ref: e.target.value}))} placeholder="Link / path file" style={{flex:1,background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:4,padding:'3px 6px',fontSize:10,outline:'none',fontFamily:'inherit'}} />
-                  <button type="button" onClick={addMsDoc} style={{background:'transparent',color:'#f59e0b',border:'1px solid #f59e0b',borderRadius:4,padding:'3px 10px',fontSize:10,fontWeight:700,cursor:'pointer'}}>+ Doc</button>
-                </div>
-                <input value={msDocDraft.note} onChange={(e) => setMsDocDraft(d => ({...d, note: e.target.value}))} placeholder="Catatan (opsional)" style={{background:'#111827',color:'#cbd5e1',border:'1px solid #1e293b',borderRadius:4,padding:'3px 6px',fontSize:10,outline:'none',fontFamily:'inherit'}} />
-              </div>
-              {msState.error && <div style={{fontSize:10,color:'#ef4444'}}>⚠ {msState.error}</div>}
-              <div style={{display:'flex',gap:8,justifyContent:'flex-end',alignItems:'center'}}>
-                <span style={{fontSize:9,color:'#64748b'}}>→ OpenProject (Milestone)</span>
-                <button type="button" onClick={createMilestone} disabled={!msForm.title.trim() || msState.saving} style={{background:'#f59e0b',color:'#1c1917',border:'none',borderRadius:6,padding:'6px 18px',fontSize:11,fontWeight:700,cursor:'pointer',opacity:(!msForm.title.trim()||msState.saving)?0.5:1}}>{msState.saving ? 'Membuat…' : 'Create Milestone'}</button>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    );
-  })();
+  // shared Add Task Modal — form state lives in AddMilestoneModal (keystrokes must NOT
+  // re-render the ~1500-row list; parent only opens/closes + createMilestone(form)).
+  const addTaskModalEl = addModal === 'milestone' && <AddMilestoneModal vocab={msVocab} onClose={() => setAddModal(null)} onCreate={createMilestone} onOpenCatMgr={() => setCatMgr({ focusAdd: true })} />;
+  // shared Kelola Kategori modal (Fase 4) — form state lives in CatManagerModal (same per-keystroke re-render guard).
+  const catMgrEl = catMgr && <CatManagerModal vocab={msVocab} usage={catUsage} focusAdd={!!catMgr.focusAdd} onAdd={addCategory} onRename={renameCategory} onTier={setCategoryTier} onDelete={deleteCategory} onClose={() => setCatMgr(null)} />;
   // ── Month View: click a Q → table scoped to one month, timeline split W1-W4 (pen 'Month View') ──
   // OP detail panel as a component — reused by Month View (with opWk/monthLabel) and All View (plain).
   // Breakdown → Feature popup, shared across Month View + All View (fixed-position overlay).
@@ -1365,6 +1606,8 @@ function RoadmapPage() {
   );
   const OpDetailPanel = ({ wp, opWk = null, monthLabel = "" }) => {
     const v = opRowView(wp);
+    // doc-entry draft MILIK panel ini (bukan RoadmapPage) — typing tidak boleh re-render list.
+    const [msDocDraft, setMsDocDraft] = React.useState({ label: '', ref: '', note: '' });
     const push = opPushState[wp.id];
     // auto-load OP relations when this panel opens (once per wp until refreshed)
     React.useEffect(() => { if (opRels[wp.id] === undefined || opRels[wp.id].list === undefined) loadRels(wp.id); }, [wp.id]);
@@ -1407,6 +1650,23 @@ function RoadmapPage() {
                         <div style={OS.input}><InlineEdit value={v.subject} onSave={(x) => setOpEdit(wp.id, "subject", x)} placeholder="Judul task" style={{fontSize:12,color:"#fff",background:"none",border:"none",padding:0,width:"100%"}} /></div>
                         <div style={OS.label}>Description</div>
                         <div style={{...OS.input,alignItems:"stretch"}}><InlineEdit value={v.desc} onSave={(x) => setOpEdit(wp.id, "desc", x)} multiline placeholder="Tambah deskripsi…" viewMaxHeight={240} style={{fontSize:11,color:"#fff",background:"none",border:"none",padding:0,width:"100%",lineHeight:1.4,display:"block"}} /></div>
+                        {(() => {
+                          const override = (msDocs[wp.id] && msDocs[wp.id].category) || "";
+                          const effective = override || suggestCategory(wp.subject || wp.typeName || "", wp.description || "");
+                          const suggested = !override;
+                          return (
+                            <div onClick={(e) => e.stopPropagation()} style={{display:"flex",flexDirection:"column",gap:4}}>
+                              <div style={OS.label}>Kategori {suggested && effective && <span style={{color:"#6c8cff",fontWeight:700}}>· disarankan</span>}</div>
+                              <select value={effective} onChange={(e) => saveWpCategory(wp.id, e.target.value)}
+                                style={{background:"#0C1022",color: effective ? categoryColor(effective, msVocab) : "#64748b",border:"1px solid "+(suggested ? "#6c8cff55" : "#2A3555"),borderRadius:6,padding:"6px 10px",fontSize:12,outline:"none",fontWeight:600}}>
+                                <option value="">— pilih kategori —</option>
+                                {(msVocab || RM_CATEGORY_DEFAULTS).map((c) => <option key={c.slug} value={c.slug}>{c.name}{c.tier==="supporting"?" (support)":""}</option>)}
+                              </select>
+                              {!suggested && <button type="button" onClick={() => saveWpCategory(wp.id, "")} style={{alignSelf:"flex-start",background:"transparent",color:"#64748b",border:"none",fontSize:10,cursor:"pointer",padding:0}}>↺ pakai saran otomatis</button>}
+                              <span onClick={() => { setCatMgr({ focusAdd: true }); }} style={{alignSelf:"flex-start",fontSize:10,color:"#3b82f6",cursor:"pointer",padding:0}}>＋ kategori baru</span>
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       {/* ── People & Dependency ── */}
@@ -1573,7 +1833,7 @@ function RoadmapPage() {
     const WK = ["W1", "W2", "W3", "W4"];
     let rc = 0;
     // Month View OP-source (Fase 6): all rows from opCache-by-version, grouped by status. No roadmap-local rows.
-    const monthOpRowsAll = opSortRows(mvOp.rows);
+    const monthOpRowsAll = opSortRows(mvOp.rows).filter((wp) => !relFocusIds || relFocusIds.has(wp.id));
     // Search: cocokkan nama milestone/task ATAU nama orang (PIC/QA/accountable). kosong = semua.
     const mvQ = mvSearch.trim().toLowerCase();
     const mvNameById = Object.fromEntries((opPeople || []).map((p) => [String(p.id), (p.name || "").toLowerCase()]));
@@ -1616,6 +1876,7 @@ function RoadmapPage() {
         <div onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
           <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
           <div style={txt(COLW.task, "#f1f5f9", 11, true, { flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{v.subject || wp.typeName || "—"}</div>
+          {relBadge(wp.id)}
           <div style={txt(COLW.area, "#94a3b8", 10, false)}>{wp.typeName || "—"}</div>
           <div style={{width:40,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center'}}>
             <button type="button" onClick={(e) => { e.stopPropagation(); bdClick(wp.id, {id:wp.id,task:v.subject||wp.typeName,opId:wp.id,typeName:wp.typeName,assigneeName:wp.assigneeName,priorityName:wp.priorityName}); }} style={{background:'none',border:'none',cursor:'pointer',padding:0,color:'var(--accent-warning,#F59E0B)',fontSize:14}} title="Breakdown → Subtask">⚡</button>
@@ -1687,7 +1948,7 @@ function RoadmapPage() {
             ))}
           </div>
           <div style={{ width: 1, height: 18, background: "#1e293b" }} />
-          <button type="button" onClick={() => { setAddModal('milestone'); setMsForm(MS_FORM_INIT); setMsState({saving:false,error:''}); }} style={{background:'#f59e0b',color:'#1c1917',border:'none',borderRadius:6,padding:'5px 14px',fontSize:11,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}><span style={{fontSize:13}}>◆</span> Milestone</button>
+          <button type="button" onClick={() => setAddModal('milestone')} style={{background:'#f59e0b',color:'#1c1917',border:'none',borderRadius:6,padding:'5px 14px',fontSize:11,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}><span style={{fontSize:13}}>◆</span> Milestone</button>
           <div style={{ width: 1, height: 18, background: "#1e293b" }} />
           {(() => {
             // Month View KPI — OP-source. Counts OP rows for this linked version, by status bucket.
@@ -1708,27 +1969,30 @@ function RoadmapPage() {
               {(() => {
                 const PE = window.PlannerEngine;
                 let sum = null;
-                if (PE) {
+                if (PE && PE.devHoursOf && PE.wpToTask) {
+                  // config dari Planner (jam/hari + multiplier) supaya angka header == angka Capacity Analysis.
+                  const cfg = window._plannerCfg || {};
+                  const wh = cfg.workHoursPerDay > 0 ? cfg.workHoursPerDay : (PE.WORK_HOURS_DEFAULT || 8);
+                  const cap = cfg.cap > 0 ? cfg.cap : 0.8;
                   const anchor = PE.computeAnchor();
                   // window = selected month (same as Planner), from _mvScope; fallback anchor month.
                   const mv = window._mvScope || {};
                   const a = PE.parseISO(anchor), yy = a.getUTCFullYear(), mm = a.getUTCMonth();
                   const from = mv.monthStart || PE.iso(new Date(Date.UTC(yy, mm, 1)));
                   const to = mv.monthEnd || PE.iso(new Date(Date.UTC(yy, mm + 1, 0)));
-                  const cap = 0.8;
                   const ppl = (() => { try { return (window._plannerPeople || []); } catch (_) { return []; } })();
-                  let dev = 0, qa = 0, estN = 0, unest = 0;
+                  let dev = 0, qa = 0, unest = 0; // jam-orang
                   monthOpRows.forEach((wp) => {
-                    if (PE.wpToTask && PE.devDaysOf) {
-                      const t = PE.wpToTask(wp, (opEdits || {})[wp.id]);
-                      if (t.status === "done") return;
-                      const d = PE.devDaysOf(t), q = PE.qaDaysOf(t);
-                      if (d > 0 || q > 0) { dev += d; qa += q; estN++; } else unest++;
-                    }
+                    const t = PE.wpToTask(wp, (opEdits || {})[wp.id]);
+                    if (t.status === "done") return;
+                    const d = PE.devHoursOf(t), q = PE.qaHoursOf(t);
+                    if ((d && d > 0) || (q && q > 0)) { dev += (d > 0 ? d : 0); qa += (q > 0 ? q : 0); } else unest++;
                   });
-                  const devCap = Math.max(1, PE.effectiveCapacity(ppl, "dev", from, to, cap));
-                  const qaCap = Math.max(1, PE.effectiveCapacity(ppl, "qa", from, to, cap));
-                  sum = { dev, qa, estN, unest, pctD: Math.round(dev / devCap * 100), pctQ: Math.round(qa / qaCap * 100), hasPeople: ppl.length > 0 };
+                  const devCap = PE.effectiveCapacityHours ? PE.effectiveCapacityHours(ppl, "dev", from, to, cap, wh) : 0;
+                  const qaCap = PE.effectiveCapacityHours ? PE.effectiveCapacityHours(ppl, "qa", from, to, cap, wh) : 0;
+                  sum = { dev, qa, unest, hasPeople: ppl.length > 0,
+                    pctD: devCap > 0 ? Math.round(dev / devCap * 100) : null,
+                    pctQ: qaCap > 0 ? Math.round(qa / qaCap * 100) : null };
                 }
                 return (
                   <React.Fragment>
@@ -1736,10 +2000,10 @@ function RoadmapPage() {
                       onClick={() => { if (window.__setDashSub) window.__setDashSub("planner"); }}
                       style={{ background: "#f59e0b", color: "#1c1917", border: "none", borderRadius: 6, padding: "4px 12px", fontSize: 11, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>⚡ Planner</button>
                     {sum && (
-                      <span style={{ fontSize: 10, color: "#64748b", display: "inline-flex", gap: 8, alignItems: "center" }} title={sum.hasPeople ? "Estimasi vs kapasitas tim 3 bulan (dari Planner)" : "Set people di tab Planner untuk kapasitas akurat"}>
-                        <span>Dev <b style={{ color: "#e5e7eb" }}>{sum.dev}d</b>{sum.hasPeople && <span style={{ color: sum.pctD > 100 ? "#ef4444" : "#22c55e" }}> · {sum.pctD}%</span>}</span>
-                        <span>QA <b style={{ color: "#e5e7eb" }}>{sum.qa}d</b>{sum.hasPeople && <span style={{ color: sum.pctQ > 100 ? "#ef4444" : "#22c55e" }}> · {sum.pctQ}%</span>}</span>
-                        {sum.unest > 0 && <span style={{ color: "#f59e0b" }} title="task tanpa estimasi (OP estimatedTime / effort) — tak dihitung">⚠{sum.unest}</span>}
+                      <span style={{ fontSize: 10, color: "#64748b", display: "inline-flex", gap: 8, alignItems: "center" }} title={sum.hasPeople ? "Estimasi jam vs kapasitas tim bulan aktif (identik dgn Capacity Analysis di Planner)" : "Set people di tab Planner untuk kapasitas akurat"}>
+                        <span>Dev <b style={{ color: "#e5e7eb" }}>{sum.dev}h</b>{sum.hasPeople && sum.pctD != null && <span style={{ color: sum.pctD > 100 ? "#ef4444" : "#22c55e" }}> · {sum.pctD}%</span>}</span>
+                        <span>QA <b style={{ color: "#e5e7eb" }}>{sum.qa}h</b>{sum.hasPeople && sum.pctQ != null && <span style={{ color: sum.pctQ > 100 ? "#ef4444" : "#22c55e" }}> · {sum.pctQ}%</span>}</span>
+                        {sum.unest > 0 && <span style={{ color: "#f59e0b" }} title="task tanpa estimasi jam (dev & qa kosong) — tak dihitung">⚠{sum.unest}</span>}
                       </span>
                     )}
                   </React.Fragment>
@@ -1771,6 +2035,8 @@ function RoadmapPage() {
                   style={{ background: groupMode === m ? "#3b82f6" : "transparent", color: groupMode === m ? "#fff" : "#94a3b8", border: "none", padding: "4px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>{label}</button>
               ))}
             </div>
+            <button type="button" onClick={() => { setCatMgr({}); }} title="Kelola kategori — tambah / ubah nama / hapus"
+              style={{ background: "transparent", color: "#94a3b8", border: "1px solid #1e293b", borderRadius: 6, padding: "4px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>⚙ Kategori</button>
             {mvCatModeActive && (
               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                 <button type="button" onClick={() => setCatFilter("")}
@@ -1873,14 +2139,18 @@ function RoadmapPage() {
         {roleTaskEl}
         {opAssignEl}
               {bdTargetEl}
+        {relFocusBanner}
         {addTaskModalEl}
+        {catMgrEl}
       </div>
     );
   }
   // ── All View: OP-source (Fase 6). All WP from opCache, grouped by status (NOW/NEXT/BACKLOG/DONE). No 4-quarter timeline. ──
   const rmQ = rmq.trim().toLowerCase();
-  const allOpRows = (opCache.rows || []).filter((wp) =>
-    !rmQ || String(wp.subject || "").toLowerCase().includes(rmQ) || String(wp.typeName || "").toLowerCase().includes(rmQ));
+  const allOpRows = (opCache.rows || [])
+    .filter((wp) => !relFocusIds || relFocusIds.has(wp.id))
+    .filter((wp) =>
+      !rmQ || String(wp.subject || "").toLowerCase().includes(rmQ) || String(wp.typeName || "").toLowerCase().includes(rmQ));
   // Fase 3: category filter (applies in category or status-category modes)
   const catModeActive = groupMode === "category" || groupMode === "status-category";
   const allOpRowsCat = (catModeActive && catFilter)
@@ -1917,6 +2187,7 @@ function RoadmapPage() {
         <div onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
           <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
           <div style={txt(COLW.task, "#f1f5f9", 11, true, { flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{v.subject || wp.typeName || "—"}</div>
+          {relBadge(wp.id)}
           <div style={txt(COLW.area, "#94a3b8", 10, false)}>{wp.typeName || "—"}</div>
           <div style={{width:40,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center'}}>
             <button type="button" onClick={(e) => { e.stopPropagation(); bdClick(wp.id, {id:wp.id,task:v.subject||wp.typeName,opId:wp.id,typeName:wp.typeName,assigneeName:wp.assigneeName,priorityName:wp.priorityName}); }} style={{background:'none',border:'none',cursor:'pointer',padding:0,color:'var(--accent-warning,#F59E0B)',fontSize:14}} title="Breakdown → Feature">⚡</button>
@@ -1956,9 +2227,11 @@ function RoadmapPage() {
               style={{ background: groupMode === m ? "#3b82f6" : "transparent", color: groupMode === m ? "#fff" : "#94a3b8", border: "none", padding: "4px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>{label}</button>
           ))}
         </div>
+        <button type="button" onClick={() => { setCatMgr({}); }} title="Kelola kategori — tambah / ubah nama / hapus"
+          style={{ background: "transparent", color: "#94a3b8", border: "1px solid #1e293b", borderRadius: 6, padding: "4px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>⚙ Kategori</button>
         <input type="search" value={rmq} onChange={(e) => setRmq(e.target.value)} placeholder="Search WP…"
           style={{ marginLeft: "auto", width: 200, background: "#0f172a", border: "1px solid #1e293b", borderRadius: 6, padding: "5px 10px", fontSize: 11, color: "#e5e7eb", outline: "none", fontFamily: "inherit" }} />
-        <button type="button" onClick={() => { setAddModal('milestone'); setMsForm(MS_FORM_INIT); setMsState({saving:false,error:''}); }} style={{background:'#f59e0b',color:'#1c1917',border:'none',borderRadius:6,padding:'5px 14px',fontSize:11,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}><span style={{fontSize:13}}>◆</span> Milestone</button>
+        <button type="button" onClick={() => setAddModal('milestone')} style={{background:'#f59e0b',color:'#1c1917',border:'none',borderRadius:6,padding:'5px 14px',fontSize:11,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}><span style={{fontSize:13}}>◆</span> Milestone</button>
       </div>
       {/* Fase 3: category filter chips (category or status-category modes) */}
       {catModeActive && (
@@ -2050,8 +2323,10 @@ function RoadmapPage() {
       {tipEl}
       {roleTaskEl}
       {opAssignEl}
-      {bdTargetEl}
+            {bdTargetEl}
+      {relFocusBanner}
       {addTaskModalEl}
+      {catMgrEl}
     </div>
   );
 }
