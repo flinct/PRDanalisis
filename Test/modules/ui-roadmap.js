@@ -480,6 +480,25 @@ function RoadmapPage() {
   const [groupMode, setGroupMode] = React.useState('status'); // Fase 3: 'status' (default) | 'category' — All View grouping
   const [catFilter, setCatFilter] = React.useState(''); // Fase 3: '' = semua, atau slug kategori
   const [mvSearch, setMvSearch] = React.useState(''); // Month View: cari milestone/task name + orang (assignee/QA/responsible)
+  // ── sticky section headers (2026-10-15): group headers (NOW/NEXT/BACKLOG/DONE …) stick right
+  // below the pinned toolbar/column-header block and stay pinned until the NEXT section reaches
+  // the top (push-out). Each group renders inside its own wrapper div so the sticky header is
+  // contained to its section. The pinned block wraps (KPI chips / search / category chips), so its
+  // height is measured live via ResizeObserver and fed to the headers as `top: rmHdrH`. ──
+  const rmHdrRef = React.useRef(null);
+  const [rmHdrH, setRmHdrH] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const el = rmHdrRef.current;
+    if (!el) { setRmHdrH(0); return; }
+    const upd = () => setRmHdrH(el.offsetHeight);
+    upd();
+    const ro = (typeof ResizeObserver !== "undefined") ? new ResizeObserver(upd) : null;
+    if (ro) ro.observe(el);
+    window.addEventListener("resize", upd);
+    return () => { if (ro) ro.disconnect(); window.removeEventListener("resize", upd); };
+    // re-attach when switching All ↔ Month (a different pinned block mounts)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [monthView]);
   // ── Milestone intake (Fase 4): 1 request → 1 Milestone WP in OP. Supporting docs stay LOCAL (analysis only, never pushed). ──
   // Form state (msForm/msState/msDocDraft) sekarang MILIK AddMilestoneModal — typing tidak boleh
   // re-render RoadmapPage (lag patah pada list ~1500 baris). Parent hanya createMilestone(form).
@@ -1919,7 +1938,7 @@ function RoadmapPage() {
     return (
       <div style={{ flex: 1, minHeight: 0, overflow: "auto", background: "#0B0F15", padding: "0 0 8px" }}>
         {/* sticky header block: toolbar + group/filter + column header stay pinned while rows scroll */}
-        <div style={{ position: "sticky", top: 0, zIndex: 20, background: "#0B0F15" }}>
+        <div ref={rmHdrRef} style={{ position: "sticky", top: 0, zIndex: 20, background: "#0B0F15" }}>
         {/* single header row: All toggle · Qn-version · month tabs · KPI pills */}
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 24px 6px" }}>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -2111,9 +2130,9 @@ function RoadmapPage() {
                 const gDone = (groupMode === "category" || nested) ? flatRows.filter((wp) => opBucketOf(wp) === "done").length : 0;
                 const gPct = gTotal ? Math.round(gDone / gTotal * 100) : 0;
                 return (
-                <React.Fragment key={"bucket-" + bkey}>
-                  {/* group header: status bucket OR category (depending on groupMode). */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px" }}>
+                <div key={"bucket-" + bkey} style={{ display: "flex", flexDirection: "column" }}>
+                  {/* group section header (sticky): pinned under the toolbar block, pushed out by the next section */}
+                  <div data-sec={bkey} style={{ position: "sticky", top: rmHdrH, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px" }}>
                     <div style={{ width: 4, height: 14, background: bcolor, borderRadius: 2 }} />
                     <span style={{ fontSize: 11, fontWeight: 700, color: bcolor, letterSpacing: 0.4 }}>{blabel}</span>
                     <span style={{ fontSize: 10, color: "#64748b" }}>{gTotal}</span>
@@ -2128,7 +2147,7 @@ function RoadmapPage() {
                         </React.Fragment>
                       ))
                     : brows.map((wp, wi) => renderMonthRow(wp, wi))}
-                </React.Fragment>
+                </div>
                 );
               })}
             </>
@@ -2208,7 +2227,7 @@ function RoadmapPage() {
   return (
     <div style={{ flex: 1, minHeight: 0, overflow: "auto", background: "#0B0F15", padding: "8px 24px" }}>
       {/* sticky header block: KPI strip + category chips + column header stay pinned while rows scroll */}
-      <div style={{ position: "sticky", top: 0, zIndex: 20, background: "#0B0F15" }}>
+      <div ref={rmHdrRef} style={{ position: "sticky", top: 0, zIndex: 20, background: "#0B0F15" }}>
       {/* KPI mini strip + search — OP source */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", padding: "4px 0 10px" }}>
         {rmPill(rmKpi.total, "Total")}
@@ -2290,8 +2309,9 @@ function RoadmapPage() {
           const gTotal = flatRows.length;
           const gPct = gTotal ? Math.round(gDone / gTotal * 100) : 0;
           return (
-          <React.Fragment key={"allbucket-" + bkey}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 0 6px" }}>
+          <div key={"allbucket-" + bkey} style={{ display: "flex", flexDirection: "column" }}>
+            {/* group section header (sticky): pinned under the toolbar block, pushed out by the next section */}
+            <div data-sec={bkey} style={{ position: "sticky", top: rmHdrH, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 0 6px" }}>
               <div style={{ width: 4, height: 18, background: bcolor, borderRadius: 2 }} />
               <span style={{ fontSize: 12, fontWeight: 700, color: bcolor }}>{blabel}</span>
               <span style={{ fontSize: 10, color: "#64748b" }}>{gTotal}</span>
@@ -2315,7 +2335,7 @@ function RoadmapPage() {
                   </React.Fragment>
                 ))
               : brows.map((wp, wi) => renderOpRow(wp, wi))}
-          </React.Fragment>
+          </div>
           );
         })}
       </div>
