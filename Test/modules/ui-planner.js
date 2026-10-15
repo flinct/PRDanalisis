@@ -133,10 +133,7 @@
     if (!devPeople.length) devPeople = [{ id: "dev-anon", name: "Dev", role: "dev", off: [] }];
     if (!qaPeople.length) qaPeople = [{ id: "qa-anon", name: "QA", role: "qa", off: [] }];
     const byId = {}; tasks.forEach((t) => { byId[t.id] = t; });
-    const sectionOf = (t) => t.current ? "current" : t.schedule ? "next" : "backlog";
-    const SECT = { current: 2, next: 1, backlog: 0 }, IMPW = { H: 3, M: 2, L: 1 }, EFFINV = { L: 3, M: 2, H: 1 };
-    const prioScore = (t) => { const P = { P0: 4, P1: 3, P2: 2, P3: 1, Backlog: 0 }[t.priority] || 0; return P * 1000 + (IMPW[t.impact] || 0) * 100 + (EFFINV[t.effort] || 0) * 10 + ({ L: 3, M: 2, H: 1 }[t.testing] || 0); };
-    // schedule active non-done WITH a dev estimate; unestimated (0d) can't be placed on a date.
+    // schedule active non-done WITH an estimate; unestimated (0d) can't be placed on a date.
     const active = tasks.filter((t) => t.status !== "done" && (devDaysOf(t) > 0 || qaDaysOf(t) > 0));
     const depsOf = (t) => Array.isArray(t.dependency) ? t.dependency : t.dependency ? [t.dependency] : [];
     const remaining = new Set(active.map((t) => t.id));
@@ -225,6 +222,33 @@
     const [addPickerRole, setAddPickerRole] = useState(null);
     const anchor = useMemo(() => E.computeAnchor(), []);
     const peopleSaveRef = useRef(false);
+    // calendar horizontal-wheel navigation: trackpad/shift+wheel geser bulan (Month view saja).
+    // dipasang sebagai listener NON-PASSIVE via ref supaya preventDefault() benar-benar mencegah
+    // browser back/forward (overscroll history navigation). React onWheel bersifat passive → tak cukup.
+    const wheelLockRef = useRef(0);
+    const calRef = useRef(null);
+    const shiftCursor = useCallback((dir) => {
+      setCursorDate((c) => view === "month"
+        ? new Date(Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + dir, 1))
+        : E.addDays(c, dir * weekSpan * 7));
+    }, [view, weekSpan]);
+    useEffect(() => {
+      const el = calRef.current;
+      if (!el) return;
+      const handler = (e) => {
+        if (!sched || view !== "month") return; // Week view punya scroll-hari sendiri
+        const dx = Math.abs(e.deltaX) >= Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+        if (!dx) return;
+        e.preventDefault(); // cegah browser back/forward swipe
+        const now = Date.now();
+        if (now - wheelLockRef.current < 350) return; // throttle: 1 langkah / gesture
+        if (Math.abs(dx) < 12) return; // abaikan jitter kecil
+        wheelLockRef.current = now;
+        shiftCursor(dx > 0 ? 1 : -1);
+      };
+      el.addEventListener("wheel", handler, { passive: false });
+      return () => el.removeEventListener("wheel", handler);
+    }, [sched, view, shiftCursor]);
 
     useEffect(() => {
       (async () => {
@@ -276,7 +300,25 @@
     const tasks = useMemo(() => (opRows || []).map((wp) => E.wpToTask(wp, opEdits[wp.id])), [opRows, opEdits]);
     const tasksById = useMemo(() => { const m = {}; tasks.forEach((t) => { m[t.id] = t; }); return m; }, [tasks]);
 
-    const doCompute = useCallback(() => { setSched(E.computeSchedule(tasks, people, cap, anchor)); setApplied(false); }, [tasks, people, cap, anchor]);
+    // ── SCOPE: version/month aktif dari Roadmap Month View (window._mvScope), atau bulan kalender sbg fallback.
+    //    Scheduler, Calendar, Apply, DAN Capacity semua pakai scope yang SAMA → angka konsisten & Apply
+    //    TIDAK pernah menulis tanggal ke seluruh ~1500 WP (hanya task dalam scope). Mitigasi insiden push massal.
+    const scope = useMemo(() => {
+      const mv = (typeof window !== "undefined" && window._mvScope) || null;
+      const hasScope = mv && mv.active && Array.isArray(mv.versionIds) && mv.versionIds.length;
+      const verSet = hasScope ? new Set(mv.versionIds.map(String)) : null;
+      const monthStart = hasScope ? mv.monthStart : E.iso(new Date(Date.UTC(cursorDate.getUTCFullYear(), cursorDate.getUTCMonth(), 1)));
+      const monthEnd = hasScope ? mv.monthEnd : E.iso(new Date(Date.UTC(cursorDate.getUTCFullYear(), cursorDate.getUTCMonth(), E.daysInMonth(cursorDate.getUTCFullYear(), cursorDate.getUTCMonth()))));
+      return { verSet, monthStart, monthEnd, scoped: !!verSet, label: hasScope ? (mv.qLabel || "") : "bulan kalender" };
+    }, [cursorDate]);
+    // scopedTasks = non-done tasks yang masuk scope version aktif, urut status>prio>metric.
+    const scopedTasks = useMemo(() => {
+      let rows = tasks.filter((t) => t.status !== "done");
+      if (scope.verSet) rows = rows.filter((t) => scope.verSet.has(t.versionId));
+      return rows.slice().sort(E.orderCmp);
+    }, [tasks, scope]);
+
+    const doCompute = useCallback(() => { setSched(E.computeSchedule(scopedTasks, people, cap, anchor)); setApplied(false); }, [scopedTasks, people, cap, anchor]);
     const doDiscard = () => { setSched(null); setApplied(false); };
     const doApply = () => {
       if (!sched) return;
@@ -288,7 +330,7 @@
       });
       setApplied(true);
     };
-    useEffect(() => { if (peopleLoaded && tasks.length && !sched) doCompute(); }, [peopleLoaded, tasks.length]); // eslint-disable-line
+    useEffect(() => { if (peopleLoaded && scopedTasks.length && !sched) doCompute(); }, [peopleLoaded, scopedTasks.length]); // eslint-disable-line
 
     const addPerson = (role, user) => { const id = role + "-" + (user ? user.id : Date.now().toString(36)); if (user && people.some((p) => p.id === id)) { setAddPickerRole(null); return; } setPeople((p) => [...p, { id, name: user ? user.name : (role === "dev" ? "Dev" : "QA"), role, off: [], opUserId: user ? user.id : null }]); setSched(null); setAddPickerRole(null); };
     const removePerson = (id) => { setPeople((p) => p.filter((x) => x.id !== id)); setSched(null); };
@@ -297,29 +339,26 @@
     const removeOff = (id, date) => { setPeople((p) => p.map((x) => x.id === id ? { ...x, off: x.off.filter((d) => d !== date) } : x)); setSched(null); };
 
     const capStats = useMemo(() => {
-      // scope = EXACTLY the Roadmap Month View set: WP whose versionId ∈ linked versions of the active quarter.
-      // Mirrors ui-roadmap mvOp (version filter). Deterministic — does NOT depend on Compute.
-      const mv = (typeof window !== "undefined" && window._mvScope) || null;
-      const hasScope = mv && mv.active && Array.isArray(mv.versionIds) && mv.versionIds.length;
-      const verSet = hasScope ? new Set(mv.versionIds.map(String)) : null;
-      // window = selected month (from Roadmap) OR current calendar month fallback.
-      const monthStart = hasScope ? mv.monthStart : E.iso(new Date(Date.UTC(cursorDate.getUTCFullYear(), cursorDate.getUTCMonth(), 1)));
-      const monthEnd = hasScope ? mv.monthEnd : E.iso(new Date(Date.UTC(cursorDate.getUTCFullYear(), cursorDate.getUTCMonth(), E.daysInMonth(cursorDate.getUTCFullYear(), cursorDate.getUTCMonth()))));
-      let rows = tasks.filter((t) => t.status !== "done");
-      if (verSet) rows = rows.filter((t) => verSet.has(t.versionId));
-      rows = rows.slice().sort(E.orderCmp); // status > prio > metric
+      // scope dipakai bersama scheduler/Calendar/Apply (lihat `scope`/`scopedTasks` di atas) → angka konsisten.
+      const rows = scopedTasks; // sudah version-filtered, non-done, sorted
       const estRows = rows.filter((t) => E.devDaysOf(t) > 0 || E.qaDaysOf(t) > 0);
       const unestimated = rows.length - estRows.length;
       let dev = 0, qa = 0;
       estRows.forEach((t) => { dev += E.devDaysOf(t); qa += E.qaDaysOf(t); });
-      // capacity window = SAME as workload window (the selected month) → % is apples-to-apples.
-      const from = monthStart, to = monthEnd;
+      // capacity window = workload window (bulan terpilih) → % apples-to-apples.
+      const from = scope.monthStart, to = scope.monthEnd;
       const devCap = Math.max(1, E.effectiveCapacity(people, "dev", from, to, cap));
       const qaCap = Math.max(1, E.effectiveCapacity(people, "qa", from, to, cap));
       const nDev = people.filter((p) => p.role === "dev").length, nQa = people.filter((p) => p.role === "qa").length;
       const offDays = people.reduce((a, p) => a + p.off.filter((d) => d >= from && d <= to).length, 0);
-      return { rows, estRows, unestimated, dev, qa, devCap, qaCap, pctD: Math.round(dev / devCap * 100), pctQ: Math.round(qa / qaCap * 100), nDev, nQa, offDays, from, to, scoped: !!verSet, monthStart, monthEnd };
-    }, [tasks, people, cap, cursorDate]);
+      return { rows, estRows, unestimated, dev, qa, devCap, qaCap, pctD: Math.round(dev / devCap * 100), pctQ: Math.round(qa / qaCap * 100), nDev, nQa, offDays, from, to, scoped: scope.scoped, monthStart: scope.monthStart, monthEnd: scope.monthEnd };
+    }, [scopedTasks, scope, people, cap]);
+
+    // B1: task yang tak kebagian jadwal — unestimated (0d) + deferred (dependency buntu).
+    const planGaps = useMemo(() => {
+      const deferred = (sched && sched.deferred) ? sched.deferred.length : 0;
+      return { unestimated: capStats.unestimated, deferred };
+    }, [capStats.unestimated, sched]);
 
     const monthTasksById = tasksById;
     const todayISO = E.iso(new Date());
@@ -329,7 +368,7 @@
     // ── render ──
     const S = STYLES;
     return (
-      <div style={{ maxWidth: 1440, width: "100%", margin: "0 auto", overflow: "auto", background: "#0B0F14", color: "#E6EAF1", fontFamily: "inherit" }}>
+      <div style={{ maxWidth: 1440, width: "100%", margin: "0 auto", overflow: "auto", overscrollBehaviorX: "contain", background: "#0B0F14", color: "#E6EAF1", fontFamily: "inherit" }}>
         {/* toolbar */}
         <div style={S.toolbar}>
           <div style={{ display: "flex", background: "#0F172A", borderRadius: 8, padding: 3, gap: 2 }}>
@@ -348,9 +387,21 @@
             <button style={S.nav} onClick={() => setCursorDate((c) => view === "month" ? new Date(Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + 1, 1)) : E.addDays(c, weekSpan * 7))}>›</button>
           </div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
+            {/* scope aktif: version/bulan dari Roadmap, atau fallback bulan kalender. Apply hanya menyentuh task di scope ini. */}
+            <span style={{ fontSize: 10, color: scope.scoped ? "#38BDF8" : "#6B7280", fontWeight: 700 }}
+              title={scope.scoped ? "Scheduler & Apply dibatasi ke version aktif dari Roadmap Month View" : "Tak ada version dipilih di Roadmap — scope = bulan kalender. Apply hanya task bulan ini."}>
+              {scope.scoped ? "🎯 " + (scope.label || "version aktif") : "🎯 bulan kalender"} · {scopedTasks.length} task
+            </span>
+            {/* B1: task tak kebagian jadwal */}
+            {(planGaps.unestimated > 0 || planGaps.deferred > 0) && (
+              <span style={{ fontSize: 10, color: "#F59E0B", fontWeight: 700 }}
+                title={"Tak dijadwalkan: " + planGaps.unestimated + " tanpa estimasi (effort/testing kosong) · " + planGaps.deferred + " deferred (dependency buntu/circular)"}>
+                ⚠ {planGaps.unestimated + planGaps.deferred} tak terjadwal
+              </span>
+            )}
             {applied && <span style={{ fontSize: 10, color: "#22C55E", fontWeight: 700 }}>✓ applied ke roadmap</span>}
             <button style={{ ...S.btn, background: "#F59E0B", color: "#0B0F14" }} onClick={doCompute}>⚡ Compute</button>
-            {sched && <button style={{ ...S.btn, background: "#22C55E", color: "#0B0F14" }} onClick={doApply}>✓ Apply</button>}
+            {sched && <button style={{ ...S.btn, background: "#22C55E", color: "#0B0F14" }} onClick={doApply} title={"Tulis start/due ke overlay roadmap untuk " + Object.keys(sched.result).length + " task dalam scope (belum ke OP — perlu Push ke OP dari Roadmap)"}>✓ Apply ({Object.keys(sched.result).length})</button>}
             {sched && <button style={{ ...S.btn, background: "#EF4444", color: "#fff" }} onClick={doDiscard}>✕ Discard</button>}
           </div>
         </div>
@@ -361,9 +412,9 @@
           <CapacityPanel {...{ capStats, tasks, sched, cap }} />
         </div>
 
-        {/* calendar */}
-        <div style={{ padding: "0 12px 18px" }}>
-          <div style={S.calHead}><h2 style={{ fontSize: 13, fontWeight: 700 }}>Calendar</h2><span style={{ fontSize: 10, color: "#6B7280" }}>jadwal hasil scheduler (absen-aware)</span></div>
+        {/* calendar — wheel horizontal / shift+wheel geser bulan (view tetap 1 bulan) */}
+        <div ref={calRef} style={{ padding: "0 12px 18px", overscrollBehaviorX: "contain" }}>
+          <div style={S.calHead}><h2 style={{ fontSize: 13, fontWeight: 700 }}>Calendar</h2><span style={{ fontSize: 10, color: "#6B7280" }}>jadwal hasil scheduler (absen-aware) · scroll horizontal / shift+scroll untuk geser bulan</span></div>
           {!sched ? <div style={{ padding: 40, textAlign: "center", color: "#6B7280" }}>Klik ⚡ Compute untuk generate jadwal.</div>
             : view === "month" ? <MonthGrid {...{ cursorDate, people, tasksById, result: sched.result, todayISO, onSel: setSelId }} />
               : <WeekGrid {...{ cursorDate, weekSpan, people, tasksById, result: sched.result, todayISO, onSel: setSelId }} />}
@@ -553,6 +604,9 @@
     }
     return (
       <div style={{ background: "#263244", borderRadius: "0 0 8px 8px", overflow: "hidden", width: "100%" }}>
+        <div style={{ padding: "9px 12px", background: "#151B23", display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontSize: 14, fontWeight: 800, color: "#E6EAF1", letterSpacing: 0.3 }}>{E.MONTHS[m]} {y}</span>
+        </div>
         <div style={{ display: "flex", gap: 1, width: "100%" }}>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => (
           <div key={d} style={{ flex: "1 1 0", minWidth: 0, textAlign: "center", padding: "10px 0", fontSize: 10, fontWeight: 600, color: i >= 5 ? "#6B7280" : "#A7B1C2", background: i >= 5 ? "#0E141B" : "#151B23" }}>{d}</div>
         ))}</div>
@@ -605,7 +659,19 @@
         </div>
       );
     }
-    return <div style={{ display: "flex", overflowX: "auto", border: "1px solid #263244", borderRadius: 8 }}>{cols}</div>;
+    const wsISO = E.iso(ws), weISO = E.iso(E.addDays(ws, numDays - 1));
+    const mLabel = ws.getUTCMonth() === E.parseISO(weISO).getUTCMonth()
+      ? E.MONTHS[ws.getUTCMonth()] + " " + ws.getUTCFullYear()
+      : E.MONTHS[ws.getUTCMonth()] + " – " + E.MONTHS[E.parseISO(weISO).getUTCMonth()] + " " + E.parseISO(weISO).getUTCFullYear();
+    return (
+      <div style={{ border: "1px solid #263244", borderRadius: 8, overflow: "hidden" }}>
+        <div style={{ padding: "9px 12px", background: "#151B23", borderBottom: "1px solid #263244" }}>
+          <span style={{ fontSize: 14, fontWeight: 800, color: "#E6EAF1", letterSpacing: 0.3 }}>{mLabel}</span>
+          <span style={{ fontSize: 10, color: "#6B7280", marginLeft: 8 }}>{wsISO} — {weISO}</span>
+        </div>
+        <div style={{ display: "flex", overflowX: "auto" }}>{cols}</div>
+      </div>
+    );
   }
 
   // ── Detail side panel ──

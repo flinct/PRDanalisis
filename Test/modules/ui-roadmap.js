@@ -444,6 +444,37 @@ function RoadmapPage() {
   React.useEffect(() => { (async () => { const v = await loadRoadmapIDB("roadmap_op_edits_v1"); if (v && typeof v === "object") setOpEdits(v); opEditsLoaded.current = true; })(); }, []);
   React.useEffect(() => { if (opEditsLoaded.current) saveRoadmapIDB(opEdits, "roadmap_op_edits_v1"); }, [opEdits]);
   const setOpEdit = (wpId, field, val) => setOpEdits((p) => ({ ...p, [wpId]: { ...(p[wpId] || {}), [field]: val } }));
+  // ── On-load metric recovery: parse the ROADMAP-META block in each OP description and backfill the
+  //    impact/effort/testing/dependency overlay WHEN EMPTY. Non-destructive: never overwrites a value the
+  //    user already has in opEdits. Runs once both opCache + opEdits are loaded. Fixes metrics that were
+  //    cleared from the local overlay after a bulk push (the values survive in the OP description META block).
+  const metricMigrated = React.useRef(false);
+  React.useEffect(() => {
+    if (metricMigrated.current) return;
+    if (!opCacheLoaded.current || !opEditsLoaded.current) return;
+    const rows = opCache.rows || [];
+    if (!rows.length) return;
+    metricMigrated.current = true;
+    const LV = { H: "H", M: "M", L: "L", "-": "", "": "" };
+    const patch = {};
+    for (const wp of rows) {
+      const d = String(wp.description || "");
+      if (!/ROADMAP-META:START/.test(d)) continue;
+      const mi = d.match(/Impact\/Effort\/Testing:\s*(.+)/);
+      const dep = d.match(/Dependency:\s*(.+)/);
+      const cur = opEdits[wp.id] || {};
+      const add = {};
+      if (mi) {
+        const [i, e, t] = mi[1].trim().split("/").map((x) => (x || "").trim());
+        if (!cur.impact && LV[i]) add.impact = LV[i];
+        if (!cur.effort && LV[e]) add.effort = LV[e];
+        if (!cur.testing && LV[t]) add.testing = LV[t];
+      }
+      if (dep && !cur.dependency && dep[1].trim()) add.dependency = dep[1].trim();
+      if (Object.keys(add).length) patch[wp.id] = { ...cur, ...add };
+    }
+    if (Object.keys(patch).length) setOpEdits((p) => ({ ...p, ...patch }));
+  }, [opCache.rows, opEdits]);
   // category vocab (Fase 1+2): config override ∪ defaults. Loaded from roadmap_cfg_v1.categoryVocab.
   const [msVocab, setMsVocab] = React.useState(RM_CATEGORY_DEFAULTS);
   React.useEffect(() => { (async () => { try { const cfg = await loadRoadmapIDB("roadmap_cfg_v1"); const v = cfg && cfg.categoryVocab; setMsVocab(mergeCategoryVocab(Array.isArray(v) ? v : [])); } catch (_) {} })(); }, []);
@@ -741,25 +772,40 @@ function RoadmapPage() {
   const [opPushState, setOpPushState] = React.useState({}); // {wpId: 'saving'|'ok'|error string}
   // push OP-row local edits back to OpenProject. dependency+metric+QA go into a managed block at the TOP of the description.
   const pushOpToOP = async (wp) => {
+    // OVERLAY-DRIVEN: only send fields the user actually edited (present in opEdits[wp.id]).
+    // Never send derived/round-tripped values (prio bucket, defaulted metrics) — doing so overwrote
+    // the user's real OP priority & metrics on every push. A field absent from the overlay is left untouched in OP.
+    const o = opEdits[wp.id] || {};
     const v = opRowView(wp);
-    const metaLines = [];
-    if (v.dependency) metaLines.push("Dependency: " + v.dependency);
-    if (v.impact || v.effort || v.testing) metaLines.push("Impact/Effort/Testing: " + [v.impact || "-", v.effort || "-", v.testing || "-"].join(" / "));
-    // strip any previous managed block, then prepend the fresh one
-    const MARK_A = "<!-- ROADMAP-META:START -->", MARK_B = "<!-- ROADMAP-META:END -->";
-    let baseDesc = v.desc.replace(new RegExp(MARK_A + "[\\s\\S]*?" + MARK_B + "\\n?", "g"), "").trimStart();
-    const newDesc = metaLines.length ? (MARK_A + "\n" + metaLines.join("\n") + "\n" + MARK_B + "\n\n" + baseDesc) : baseDesc;
-    const payload = { subject: v.subject, description: newDesc }; // full desc, no cap
-    const pid = opIdByName(opMeta.priorities, RM_PRIO_TO_OP_NAME[v.prio]); if (pid) payload.priorityId = pid;
-    // status: push the real OP status name (v.opStatus) by exact id match — authoritative, not the NOW/NEXT bucket.
-    const sid = opIdByName(opMeta.statuses, v.opStatus); if (sid) payload.statusId = sid;
-    if (v.assigneeId) payload.assigneeId = v.assigneeId;
-    if (v.responsibleId) payload.responsibleId = v.responsibleId;
-    payload.qaAssigneeIds = (v.qa || []).map((x) => Number(x)).filter(Boolean); // native OP customField3 (multi-user)
-    // timeline dates: only send when the user actually edited them (overlay present), to avoid needless date writes.
-    const oEdit = opEdits[wp.id] || {};
-    if (oEdit.startDate !== undefined) payload.startDate = oEdit.startDate || "";
-    if (oEdit.dueDate !== undefined) payload.dueDate = oEdit.dueDate || "";
+    const payload = {};
+    const has = (k) => o[k] !== undefined && o[k] !== null;
+    // subject — only if edited
+    if (o.subject != null) payload.subject = o.subject;
+    // description: rebuild ONLY when the user edited desc or metric/dependency (the managed META block lives in desc).
+    // base = edited desc if present, else the ORIGINAL OP description (never the derived v.desc).
+    const descEdited = o.desc != null;
+    const metaEdited = o.impact != null || o.effort != null || o.testing != null || o.dependency != null;
+    if (descEdited || metaEdited) {
+      const metaLines = [];
+      if (v.dependency) metaLines.push("Dependency: " + v.dependency);
+      if (v.impact || v.effort || v.testing) metaLines.push("Impact/Effort/Testing: " + [v.impact || "-", v.effort || "-", v.testing || "-"].join(" / "));
+      const MARK_A = "<!-- ROADMAP-META:START -->", MARK_B = "<!-- ROADMAP-META:END -->";
+      const src = descEdited ? o.desc : String(wp.description || "");
+      let baseDesc = String(src || "").replace(new RegExp(MARK_A + "[\\s\\S]*?" + MARK_B + "\\n?", "g"), "").trimStart();
+      payload.description = metaLines.length ? (MARK_A + "\n" + metaLines.join("\n") + "\n" + MARK_B + "\n\n" + baseDesc) : baseDesc;
+    }
+    // priority — only if the user edited the prio bucket (never round-trip the derived bucket).
+    if (o.prio != null) { const pid = opIdByName(opMeta.priorities, RM_PRIO_TO_OP_NAME[o.prio]); if (pid) payload.priorityId = pid; }
+    // status: push the real OP status name (opStatus) — only if edited.
+    if (o.opStatus != null) { const sid = opIdByName(opMeta.statuses, o.opStatus); if (sid) payload.statusId = sid; }
+    if (has("assigneeId")) payload.assigneeId = o.assigneeId || null;
+    if (has("responsibleId")) payload.responsibleId = o.responsibleId || null;
+    if (Array.isArray(o.qa)) payload.qaAssigneeIds = o.qa.map((x) => Number(x)).filter(Boolean); // native OP customField3
+    // timeline dates: only send when the user actually edited them (overlay present).
+    if (o.startDate !== undefined) payload.startDate = o.startDate || "";
+    if (o.dueDate !== undefined) payload.dueDate = o.dueDate || "";
+    // nothing to push → no-op success (avoids a pointless PATCH that OP might treat as a touch).
+    if (Object.keys(payload).length === 0) { setOpPushState((p) => ({ ...p, [wp.id]: "ok" })); return true; }
     setOpPushState((p) => ({ ...p, [wp.id]: "saving" }));
     try {
       const r = await fetch("/api/dashboard/openproject/work-package/" + encodeURIComponent(wp.id), {
@@ -1611,6 +1657,8 @@ function RoadmapPage() {
     };
     return (
       <div style={{ flex: 1, minHeight: 0, overflow: "auto", background: "#0B0F15", padding: "0 0 8px" }}>
+        {/* sticky header block: toolbar + group/filter + column header stay pinned while rows scroll */}
+        <div style={{ position: "sticky", top: 0, zIndex: 20, background: "#0B0F15" }}>
         {/* single header row: All toggle · Qn-version · month tabs · KPI pills */}
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 24px 6px" }}>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -1700,7 +1748,7 @@ function RoadmapPage() {
             </div>);
           })()}
         </div>
-        <div style={{ minWidth: 598 + 4 * 152, display: "flex", flexDirection: "column", padding: "0 24px" }}>
+        <div style={{ minWidth: 598 + 4 * 152, display: "flex", flexDirection: "column", padding: "0 24px", background: "#0B0F15" }}>
           {/* Fase 3b: Month View group toggle + category chips — mirrors All View */}
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "8px 4px 6px" }}>
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
@@ -1772,6 +1820,10 @@ function RoadmapPage() {
               <div key={i} title={seg.s + "–" + seg.e + " " + q.months[monthView.mi]} style={{ width: totalW / segs.length, flexShrink: 0, fontSize: 9, fontWeight: 700, color: "#e5e7eb", textAlign: "center", whiteSpace: "nowrap" }}>{seg.s}–{seg.e}</div>
             )); })()}
           </div>
+        </div>
+        </div>
+        {/* scrolling rows area */}
+        <div style={{ minWidth: 598 + 4 * 152, display: "flex", flexDirection: "column", padding: "0 24px" }}>
           {/* local v2 tasks whose timeline bar covers this month — always shown */}
           {lkInScope && (
             <>
@@ -1884,6 +1936,8 @@ function RoadmapPage() {
 
   return (
     <div style={{ flex: 1, minHeight: 0, overflow: "auto", background: "#0B0F15", padding: "8px 24px" }}>
+      {/* sticky header block: KPI strip + category chips + column header stay pinned while rows scroll */}
+      <div style={{ position: "sticky", top: 0, zIndex: 20, background: "#0B0F15" }}>
       {/* KPI mini strip + search — OP source */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", padding: "4px 0 10px" }}>
         {rmPill(rmKpi.total, "Total")}
@@ -1918,9 +1972,9 @@ function RoadmapPage() {
           ))}
         </div>
       )}
-      <div style={{ minWidth: 640, display: "flex", flexDirection: "column" }}>
+      <div style={{ minWidth: 640, display: "flex", flexDirection: "column", background: "#0B0F15" }}>
         {/* header + quarter timeline (OP dates) */}
-        <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", background: "#111827", borderRadius: 8, position: "sticky", top: 0, zIndex: 3 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", background: "#111827", borderRadius: 8 }}>
           <div style={txt(COLW.num, "#475569", 10, true)}>#</div>
           <div style={txt(COLW.task, "#e5e7eb", 10, true, { flex: 1, width: "auto", minWidth: COLW.task })}>Task</div>
           <div style={txt(COLW.area, "#e5e7eb", 10, true)}>Type</div>
@@ -1946,6 +2000,10 @@ function RoadmapPage() {
             </div>
           )))}
         </div>
+      </div>
+      </div>
+      {/* scrolling rows area */}
+      <div style={{ minWidth: 640, display: "flex", flexDirection: "column" }}>
         {opCache.loading && allOpRows.length === 0 ? (
           <div style={{ padding: 16, fontSize: 12, color: "#64748b" }}>Loading OP work packages…</div>
         ) : allOpRows.length === 0 ? (

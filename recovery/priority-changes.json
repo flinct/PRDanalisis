@@ -1,0 +1,116 @@
+[
+  {
+    "id": 1271,
+    "subject": "Settings- Subs - Payment - QRIS/ All Vendor E-Wallet Payment Fails to Load in Pay Invoice Modal",
+    "when": "2026-10-14T14:43:26.481Z",
+    "detail": "Finish date set to 09/17/2042 Priority changed from Normal to Low Start date set to 08/06/2042 Duration set to 43 days QA Assignee deleted (Salahudin Kholik Prasetyono, Muhammad Aprizal Sanjaya)"
+  },
+  {
+    "id": 2135,
+    "subject": "Whatsapp web - handle temporary banned (on whatsapp web and mobile)",
+    "when": "2026-10-14T14:43:28.582Z",
+    "detail": "Description changed (/journals/27596/diff/description) Finish date set to 08/13/2042 Priority changed from Normal to Low Start date set to 07/02/2042 Duration set to 43 days"
+  },
+  {
+    "id": 2908,
+    "subject": "Widget Domain Topic Filter",
+    "when": "2026-10-14T14:43:35.551Z",
+    "detail": "Description changed (/journals/27605/diff/description) Finish date set to 09/02/2043 Priority changed from Normal to High Start date set to 07/22/2043 Duration set to 43 days"
+  },
+  {
+    "id": 2965,
+    "subject": "mapping automation satuinbox",
+    "when": "2026-10-14T14:43:36.857Z",
+    "detail": "Description changed (/journals/27607/diff/description) Finish date set to 01/23/2030 Priority changed from Normal to Low Start date set to 12/12/2029 Duration set to 43 days"
+  },
+  {
+    "id": 3200,
+    "subject": "browser compability (flacky)",
+    "when": "2026-10-14T14:43:46.669Z",
+    "detail": "Finish date set to 01/20/2044 Priority changed from Normal to Low Start date set to 12/09/2043 Duration set to 43 days"
+  },
+  {
+    "id": 3281,
+    "subject": "Research broadcast whatsapp web",
+    "when": "2026-10-14T14:43:49.108Z",
+    "detail": "Finish date set to 11/26/2042 Priority changed from Normal to Low Start date set to 10/15/2042 Duration set to 43 days"
+  },
+  {
+    "id": 3400,
+    "subject": "fraud dashboard (invoice fraud via broadcast + integrasi Lincah)",
+    "when": "2026-10-14T06:37:36.886Z",
+    "detail": "Finish date set to 02/07/2029 Status changed from In progress to On hold Priority changed from Normal to Low Start date set to 12/27/2028 Duration set to 43 days"
+  },
+  {
+    "id": 3708,
+    "subject": "Analytics - Responsiveness (Ketanggapan) section - Cross-Agent SLA Synchronization Leak Across Multi-Assignee Conversations",
+    "when": "2026-10-14T14:43:53.259Z",
+    "detail": "Description changed (/journals/27629/diff/description) Finish date set to 07/29/2043 Priority changed from Normal to Low Start date set to 06/17/2043 Duration set to 43 days"
+  },
+  {
+    "id": 3709,
+    "subject": "Analytics - Responsiveness (Ketanggapan) section - FRT Detail View Queries Initial Assignee ID Instead of First Message Sender",
+    "when": "2026-10-14T14:43:53.998Z",
+    "detail": "Description changed (/journals/27630/diff/description) Finish date set to 06/24/2043 Priority changed from Normal to Low Start date set to 05/13/2043 Duration set to 43 days"
+  },
+  {
+    "id": 3711,
+    "subject": "Analytics - Responsiveness (ketanggapan) section - Inverted Agent Attribution in RLT Average Metric Aggregation",
+    "when": "2026-10-14T14:43:54.841Z",
+    "detail": "Description changed (/journals/27631/diff/description) Finish date set to 05/20/2043 Priority changed from Normal to Low Start date set to 04/08/2043 Duration set to 43 days"
+  },
+  {
+    "id": 3774,
+    "subject": "Conversation - Whatsapp API - late message from webhook",
+    "when": "2026-10-14T14:43:57.324Z",
+    "detail": "Finish date set to 06/04/2042 Priority changed from Normal to Low Start date set to 04/23/2042 Duration set to 43 days"
+  },
+  {
+    "id": 3799,
+    "subject": "Align Repo and create branch v2.8.3",
+    "when": "2026-10-14T14:43:58.006Z",
+    "detail": "Description set (/journals/27636/diff/description) Finish date set to 08/01/2029 Priority changed from Normal to Low Start date set to 06/20/2029 Duration set to 43 days"
+  },
+  {
+    "id": 4452,
+    "subject": "DB topology HOT/WARM/COLD (+ exclude conversation group)",
+    "when": "2026-10-14T14:44:06.402Z",
+    "detail": "Finish date set to 12/11/2041 Priority changed from Normal to Low Start date set to 10/30/2041 Duration set to 43 days"
+  },
+  {
+    "id": 4454,
+    "subject": "widget app (web/mobile app, Google login)",
+    "when": "2026-10-14T14:44:07.610Z",
+    "detail": "Finish date set to 10/02/2041 Priority changed from Normal to Low Start date set to 08/21/2041 Duration set to 43 days"
+  },
+  {
+    "id": 4455,
+    "subject": "8A — Ticket Webhook Enhancement + Two-Way Sync",
+    "when": "2026-10-14T14:44:08.178Z",
+    "detail": "Description set (/journals/27650/diff/description) Finish date set to 08/28/2041 Priority changed from Normal to High Start date set to 07/17/2041 Duration set to 43 days"
+  },
+  {
+    "id": 4456,
+    "subject": "infra stability — slice 1: SLO + top incident fixes",
+    "when": "2026-10-14T14:44:08.744Z",
+    "detail": "Finish date set to 07/24/2041 Priority changed from Normal to Low Start date set to 06/12/2041 Duration set to 43 days"
+  },
+  {
+    "id": 4458,
+    "subject": "9A — Update Team Inbox via Open API",
+    "when": "2026-10-14T14:44:09.873Z",
+    "detail": "Description changed (/journals/27653/diff/description) Finish date set to 05/15/2041 Priority changed from Normal to High Start date set to 04/03/2041 Duration set to 43 days"
+  },
+  {
+    "id": 4459,
+    "subject": "10A — Integration Identifiers Documentation",
+    "when": "2026-10-14T14:44:10.448Z",
+    "detail": "Finish date set to 04/10/2041 Priority changed from Normal to High Start date set to 02/27/2041 Duration set to 43 days"
+  },
+  {
+    "id": 4479,
+    "subject": "meeting - satuinbox presentation & product meeting",
+    "when": "2026-10-14T06:16:56.838Z",
+    "detail": "Type set to Task Project set to SatuInbox Subject set to meeting - satuinbox presentation & product meeting Status set to New Priority set to Normal Version set to prod-2.8.3 Author set to dany christian Scheduling mode set to Manual Working days set to working days only"
+  }
+]

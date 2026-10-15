@@ -1,0 +1,787 @@
+[
+  {
+    "id": 1271,
+    "subject": "Settings- Subs - Payment - QRIS/ All Vendor E-Wallet Payment Fails to Load in Pay Invoice Modal",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 1836,
+    "subject": "Leads - Lead Assignee Update Does Not Realtime Sync to Assigned Agent",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2076,
+    "subject": "UI/UX Audit Findings & Recommendations",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2135,
+    "subject": "Whatsapp web - handle temporary banned (on whatsapp web and mobile)",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2246,
+    "subject": "Auth - SuperAdmin Global",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2331,
+    "subject": "SuperAdmin Global Company Access — **Phase 1: Company List/Search + Onboarding Approval**",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2366,
+    "subject": "GTM Marketing untuk satuinbox",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2541,
+    "subject": "FDF (Feature Dependency Flow) Satuinbox Progress",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2697,
+    "subject": "Notification Service Improvement",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2901,
+    "subject": "MongoDB read preference: per-service/per-query overrides + secondaryPreferred on analytics-exclusive aggregations",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2908,
+    "subject": "Widget Domain Topic Filter",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2909,
+    "subject": "Advanced Offline Export",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2965,
+    "subject": "mapping automation satuinbox",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 2970,
+    "subject": "Requirement Allignment Sales modul ( BD )",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3006,
+    "subject": "Global Search Suggestion - No toast message when release relation label on conversation/ticket detail",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3146,
+    "subject": "Feature alignment conversation mobile and web",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3161,
+    "subject": "Technical Analysis v2.8.1/2/3",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3183,
+    "subject": "demo form landing page",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3189,
+    "subject": "Phase-A advance export - Export Row-Level Collections + Zero-Impact Sync Pipeline",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3190,
+    "subject": "Phase-B advance export - Column Registry + Configurable Column Export",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3191,
+    "subject": "Phase-C advance export - Broadcast Export (Recipient + Campaign Level)",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3192,
+    "subject": "Phase-D advance export - SAP Template Preset (4-Sheet Export)",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3194,
+    "subject": "research root cause delay email, disconnected email",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3199,
+    "subject": "Broadcast - WAPI - broadcast wapi not follow broadcast hour",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3200,
+    "subject": "browser compability (flacky)",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3201,
+    "subject": "global search logic improvements",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3214,
+    "subject": "Global Search Suggestion - Search typo tolerance was not working in production version",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3275,
+    "subject": "Shopee seller research",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3281,
+    "subject": "Research broadcast whatsapp web",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3305,
+    "subject": "Research strategy satuinbox - Audit",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3327,
+    "subject": "Non aktifkan user prod yang sudah end subs nya",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3394,
+    "subject": "Improvement RMQ issue",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3400,
+    "subject": "fraud dashboard (invoice fraud via broadcast + integrasi Lincah)",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3520,
+    "subject": "Call log from whatsapp",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3691,
+    "subject": "Analytics UI/UX-Polish  - Unformatted Floating-Point Numbers in Chart Hover Tooltips",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3708,
+    "subject": "Analytics - Responsiveness (Ketanggapan) section - Cross-Agent SLA Synchronization Leak Across Multi-Assignee Conversations",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3709,
+    "subject": "Analytics - Responsiveness (Ketanggapan) section - FRT Detail View Queries Initial Assignee ID Instead of First Message Sender",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3711,
+    "subject": "Analytics - Responsiveness (ketanggapan) section - Inverted Agent Attribution in RLT Average Metric Aggregation",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3727,
+    "subject": "Sales Modul improvement",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3732,
+    "subject": "[Analytics] Unique Inbound Clients per Channel (MUV)",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3733,
+    "subject": "[WA Web] Geography-Based Entitlement Exclusion (Indonesia-only)",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3774,
+    "subject": "Conversation - Whatsapp API - late message from webhook",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3799,
+    "subject": "Align Repo and create branch v2.8.3",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3830,
+    "subject": "Conversation Module Breakdown",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3868,
+    "subject": "Brainstorming Bad decrypt (lion parcel issue)",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 3973,
+    "subject": "WA Web Multi-Library: whatsmeow Connector Architecture Brief",
+    "restore": {
+      "priority": null,
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-17"
+    },
+    "payload": {
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-17"
+    }
+  },
+  {
+    "id": 4128,
+    "subject": "Conversation - room -  issue related to message at group chat",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 4154,
+    "subject": "realign task v2.8.3",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": "2026-10-24"
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": "2026-10-24"
+    }
+  },
+  {
+    "id": 4289,
+    "subject": "QA product meeting - audit converseation",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 4450,
+    "subject": "faq (halaman FAQ in-app)",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 4451,
+    "subject": "wizard setting onboarding (quick guide sekali muncul)",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 4452,
+    "subject": "DB topology HOT/WARM/COLD (+ exclude conversation group)",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 4453,
+    "subject": "chat bot auto response (AI agent + eskalasi human)",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 4454,
+    "subject": "widget app (web/mobile app, Google login)",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 4455,
+    "subject": "8A — Ticket Webhook Enhancement + Two-Way Sync",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 4456,
+    "subject": "infra stability — slice 1: SLO + top incident fixes",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 4457,
+    "subject": "sales module — revamp UI/workflow",
+    "restore": {
+      "priority": null,
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 4458,
+    "subject": "9A — Update Team Inbox via Open API",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  },
+  {
+    "id": 4459,
+    "subject": "10A — Integration Identifiers Documentation",
+    "restore": {
+      "priority": "Normal",
+      "startDate": null,
+      "dueDate": null
+    },
+    "payload": {
+      "priorityId": 8,
+      "startDate": null,
+      "dueDate": null
+    }
+  }
+]

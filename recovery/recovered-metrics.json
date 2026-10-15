@@ -1,0 +1,110 @@
+{
+  "2076": {
+    "impact": "H",
+    "effort": "M",
+    "testing": "M",
+    "dependency": ""
+  },
+  "2331": {
+    "impact": "M",
+    "effort": "H",
+    "testing": "M",
+    "dependency": ""
+  },
+  "2541": {
+    "impact": "H",
+    "effort": "H",
+    "testing": "H",
+    "dependency": ""
+  },
+  "2697": {
+    "impact": "H",
+    "effort": "H",
+    "testing": "H",
+    "dependency": ""
+  },
+  "2908": {
+    "impact": "M",
+    "effort": "M",
+    "testing": "M",
+    "dependency": ""
+  },
+  "2965": {
+    "impact": "H",
+    "effort": "H",
+    "testing": "L",
+    "dependency": ""
+  },
+  "2970": {
+    "impact": "H",
+    "effort": "H",
+    "testing": "H",
+    "dependency": ""
+  },
+  "3199": {
+    "impact": "H",
+    "effort": "M",
+    "testing": "M",
+    "dependency": ""
+  },
+  "3305": {
+    "impact": "H",
+    "effort": "H",
+    "testing": "H",
+    "dependency": ""
+  },
+  "3727": {
+    "impact": "H",
+    "effort": "H",
+    "testing": "M",
+    "dependency": ""
+  },
+  "3732": {
+    "impact": "H",
+    "effort": "M",
+    "testing": "L",
+    "dependency": ""
+  },
+  "3830": {
+    "impact": "H",
+    "effort": "H",
+    "testing": "H",
+    "dependency": ""
+  },
+  "3973": {
+    "impact": "H",
+    "effort": "H",
+    "testing": "H",
+    "dependency": ""
+  },
+  "4128": {
+    "impact": "H",
+    "effort": "M",
+    "testing": "M",
+    "dependency": ""
+  },
+  "4154": {
+    "impact": "H",
+    "effort": "H",
+    "testing": "L",
+    "dependency": ""
+  },
+  "4451": {
+    "impact": "M",
+    "effort": "M",
+    "testing": "L",
+    "dependency": ""
+  },
+  "4457": {
+    "impact": "H",
+    "effort": "H",
+    "testing": "H",
+    "dependency": ""
+  },
+  "4458": {
+    "impact": "L",
+    "effort": "",
+    "testing": "",
+    "dependency": ""
+  }
+}

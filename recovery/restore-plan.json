@@ -1,0 +1,164 @@
+[
+  {
+    "id": 1271,
+    "subject": "Settings- Subs - Payment - QRIS/ All Vendor E-Wallet Payment Fails to Load in Pay Invoice Modal",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:43:26.481Z"
+  },
+  {
+    "id": 2135,
+    "subject": "Whatsapp web - handle temporary banned (on whatsapp web and mobile)",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:43:28.582Z"
+  },
+  {
+    "id": 2908,
+    "subject": "Widget Domain Topic Filter",
+    "priorityFrom": "Normal",
+    "priorityTo": "High",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:43:35.551Z"
+  },
+  {
+    "id": 2965,
+    "subject": "mapping automation satuinbox",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:43:36.857Z"
+  },
+  {
+    "id": 3200,
+    "subject": "browser compability (flacky)",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:43:46.669Z"
+  },
+  {
+    "id": 3281,
+    "subject": "Research broadcast whatsapp web",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:43:49.108Z"
+  },
+  {
+    "id": 3400,
+    "subject": "fraud dashboard (invoice fraud via broadcast + integrasi Lincah)",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T06:37:36.886Z"
+  },
+  {
+    "id": 3708,
+    "subject": "Analytics - Responsiveness (Ketanggapan) section - Cross-Agent SLA Synchronization Leak Across Multi-Assignee Conversations",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:43:53.259Z"
+  },
+  {
+    "id": 3709,
+    "subject": "Analytics - Responsiveness (Ketanggapan) section - FRT Detail View Queries Initial Assignee ID Instead of First Message Sender",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:43:53.998Z"
+  },
+  {
+    "id": 3711,
+    "subject": "Analytics - Responsiveness (ketanggapan) section - Inverted Agent Attribution in RLT Average Metric Aggregation",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:43:54.841Z"
+  },
+  {
+    "id": 3774,
+    "subject": "Conversation - Whatsapp API - late message from webhook",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:43:57.324Z"
+  },
+  {
+    "id": 3799,
+    "subject": "Align Repo and create branch v2.8.3",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:43:58.006Z"
+  },
+  {
+    "id": 4452,
+    "subject": "DB topology HOT/WARM/COLD (+ exclude conversation group)",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:44:06.402Z"
+  },
+  {
+    "id": 4454,
+    "subject": "widget app (web/mobile app, Google login)",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:44:07.610Z"
+  },
+  {
+    "id": 4455,
+    "subject": "8A — Ticket Webhook Enhancement + Two-Way Sync",
+    "priorityFrom": "Normal",
+    "priorityTo": "High",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:44:08.178Z"
+  },
+  {
+    "id": 4456,
+    "subject": "infra stability — slice 1: SLO + top incident fixes",
+    "priorityFrom": "Normal",
+    "priorityTo": "Low",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:44:08.744Z"
+  },
+  {
+    "id": 4458,
+    "subject": "9A — Update Team Inbox via Open API",
+    "priorityFrom": "Normal",
+    "priorityTo": "High",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:44:09.873Z"
+  },
+  {
+    "id": 4459,
+    "subject": "10A — Integration Identifiers Documentation",
+    "priorityFrom": "Normal",
+    "priorityTo": "High",
+    "priorityFromId": 8,
+    "dateWasSetToday": true,
+    "at": "2026-10-14T14:44:10.448Z"
+  }
+]
