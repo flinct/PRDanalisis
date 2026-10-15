@@ -25,6 +25,9 @@ Migrasi model estimasi Planner dari **hari/L-M-H hardcoded** ke **jam-orang** (s
 Plan: `.hermes/plans/2026-10-15_planner-hour-based-capacity-scheduling.md`
 Spec: user-supplied `task-effort-capacity-scheduling-spec.md` (Fase 3 analytics/rework belum).
 
+## UI polish (2026-10-15, sesi lanjutan)
+- Spinner up/down native pada semua `<input type="number">` di Planner disembunyikan (Jam/hari, Cap ×, kolom Dev/QA h). CSS global `#planner-hide-number-spin` di-inject sekali saat module load di `Test/modules/ui-planner.js` (pseudo-element spinner tidak bisa dimatikan via inline style).
+
 ## Koreksi arah display (2026-10-15, sesi lanjutan)
 - **Roadmap metric (Impact/Effort/Test H/M/L) → tampil READ-ONLY di Planner** (kolom `Metric` 3 badge).
 - **DILARANG** menampilkan kalkulasi jam Planner di row Roadmap (sudah dicoba → direvert atas koreksi user).

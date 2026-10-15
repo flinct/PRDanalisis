@@ -14,6 +14,18 @@
   const React = window.React;
   const h = React.createElement;
 
+  // Sembunyikan spinner up/down native pada semua <input type="number"> (user 2026-10-15).
+  // Pseudo-element spinner tidak bisa di-disable via inline style — harus CSS global.
+  try {
+    const hideSpinCss = "input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type=number]{-moz-appearance:textfield;appearance:textfield}";
+    if (!document.getElementById("planner-hide-number-spin")) {
+      const st = document.createElement("style");
+      st.id = "planner-hide-number-spin";
+      st.textContent = hideSpinCss;
+      document.head.appendChild(st);
+    }
+  } catch (_) {}
+
   // ── constants ──────────────────────────────────────────────────────────
   // Hour model (unit internal = jam-orang, selaras OP estimatedTime). Hari = jam / workHoursPerDay.
   // L/M/H sekarang hanya PRESET-saran jam yang bisa di-override, bukan durasi mati.

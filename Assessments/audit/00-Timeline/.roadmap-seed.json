@@ -4703,7 +4703,8 @@
       "testing": "L",
       "status": "now",
       "startDate": "2026-10-01",
-      "dueDate": "2026-10-31"
+      "dueDate": "2026-10-31",
+      "devEffortHours": 40
     },
     "3733": {
       "impact": "H",

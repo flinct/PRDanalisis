@@ -1,35 +1,21 @@
-# Grafana Error Pull — last run 2026-10-15T21:12:04
-Window: 5m | total errors: 99
+# Grafana Error Pull — last run 2026-10-15T21:30:03
+Window: 5m | total errors: 27
 
 | n | kategori |
 |---|---|
-| 21 | conversation-service | - | Error: Channel from channel account id <hex> not found |
-| 10 | conversation-service | - | error: { |
+| 5 | channel-service | - | Error: Account channel with id <n> not found not found |
 | 4 | whatsapp | - | message: [32m'Stream Errored (conflict)'[39m |
 | 4 | whatsapp | - | error: [32m'Unknown'[39m, |
-| 2 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:24 PM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Channel from channel account id < |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:24 PM [31m  ERROR[39m [38;5;3m[InboundMessageProcessor] [39m[31mMoving message to DLQ: aWdfZAG1faXRlbToxOk |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:24 PM [31m  ERROR[39m [38;5;3m[InboundMessageProcessor] [39m[31mMax retries reached for inbound message: a |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:24 PM [31m  ERROR[39m [38;5;3m[InboundMessageProcessor] [39m[31mError processing inbound message: Channel  |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:24 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39mGrpcBadRequestException [Error]: Account channel <h |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:24 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39m[31mvalidateAccountChannel failed for <hex>:[39m |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:24 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39mObject(3) { |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:12 PM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Channel from channel account id < |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:06 PM [31m  ERROR[39m [38;5;3m[InboundMessageProcessor] [39m[31mError processing inbound message: Channel  |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:06 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39mGrpcBadRequestException [Error]: Account channel <h |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:06 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39m[31mvalidateAccountChannel failed for <hex>:[39m |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:06 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39mObject(3) { |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:08:58 PM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Channel from channel account id < |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:08:54 PM [31m  ERROR[39m [38;5;3m[InboundMessageProcessor] [39m[31mError processing inbound message: Channel  |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:08:54 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39mGrpcBadRequestException [Error]: Account channel <h |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:08:54 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39m[31mvalidateAccountChannel failed for <hex>:[39m |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:08:54 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39mObject(3) { |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:08:50 PM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Channel from channel account id < |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:08:48 PM [31m  ERROR[39m [38;5;3m[InboundMessageProcessor] [39m[31mError processing inbound message: Channel  |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:08:48 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39mGrpcBadRequestException [Error]: Account channel <h |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:08:48 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39m[31mvalidateAccountChannel failed for <hex>:[39m |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:08:48 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39mObject(3) { |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:18 PM [31m  ERROR[39m [38;5;3m[InboundMessageProcessor] [39m[31mError processing inbound message: Channel  |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:18 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39mGrpcBadRequestException [Error]: Account channel <h |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:18 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39m[31mvalidateAccountChannel failed for <hex>:[39m |
-| 1 | conversation-service | - | [31m[Nest] 7  - [39m10/15/2026, 2:09:18 PM [31m  ERROR[39m [38;5;3m[ConversationService] [39mObject(3) { |
+| 2 | channel-service | - | [31m[Nest] 8  - [39m10/15/2026, 2:28:31 PM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | whatsapp | - | [33m[Nest] 7  - [39m10/15/2026, 2:27:26 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: Stream Errored (conflict) |
+| 1 | whatsapp | - | [33m[Nest] 7  - [39m10/15/2026, 2:27:26 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: Stream Errored (conflict) |
+| 1 | whatsapp | - | [95m[Nest] 7  - [39m10/15/2026, 2:27:26 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
+| 1 | whatsapp | - | [33m[Nest] 7  - [39m10/15/2026, 2:27:23 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: Stream Errored (conflict) |
+| 1 | whatsapp | - | [33m[Nest] 7  - [39m10/15/2026, 2:27:23 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: Stream Errored (conflict) |
+| 1 | whatsapp | - | [95m[Nest] 7  - [39m10/15/2026, 2:27:23 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
+| 1 | whatsapp | - | [31m[Nest] 7  - [39m10/15/2026, 2:27:25 PM [31m  ERROR[39m [38;5;3m[WhatsAppConnectionService] [39m[31m[baileys] stream errored out[39m |
+| 1 | whatsapp | - | [31m[Nest] 7  - [39m10/15/2026, 2:27:23 PM [31m  ERROR[39m [38;5;3m[WhatsAppConnectionService] [39m[31m[baileys] stream errored out[39m |
+| 1 | whatsapp | - | [31m[Nest] 7  - [39m10/15/2026, 2:25:04 PM [31m  ERROR[39m [38;5;3m[WhatsAppConnectionService] [39m[31m[baileys] unexpected error in 'handling  |
+| 1 | channel-service | - | [31m[Nest] 8  - [39m10/15/2026, 2:29:17 PM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 8  - [39m10/15/2026, 2:28:34 PM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 8  - [39m10/15/2026, 2:26:12 PM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
