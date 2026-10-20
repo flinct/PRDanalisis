@@ -256,6 +256,7 @@ function TrackerPage() {
               version: selVer ? selVer.name : "",
               wps: wps.map(w => ({ id: w.id, subject: w.subject, description: w.description, statusId: w.statusId, priorityName: w.priorityName, assigneeName: w.assigneeName, typeName: w.typeName, parentName: w.parentName, spentTime: w.spentTime, estimatedTime: w.estimatedTime, updatedAt: w.updatedAt, createdAt: w.createdAt })),
               initialPeriod: periodMap[timeFilter] || "all",
+              cost: (() => { try { return JSON.parse(localStorage.getItem("cost_store_v1") || "null"); } catch (e) { return null; } })(),
             };
             const key = "tp_snap_" + Date.now();
             try { localStorage.setItem(key, JSON.stringify(snap)); } catch (e) { alert("Gagal menyiapkan data presentation (storage penuh)."); return; }

@@ -40,8 +40,59 @@ function parseNum(v) {
   return neg ? -n : n;
 }
 function CostDashboard() {
-  const [data, setData] = React.useState(null); // { headers, rows, fileName }
+  const LS_KEY = "cost_store_v1"; // persisted merged cost store
+  // store shape: { months: [label...], services: { name: { label: value } }, files: [name...] }
+  function loadStore() {
+    try { const s = JSON.parse(localStorage.getItem(LS_KEY) || "null"); if (s && s.months && s.services) return s; } catch (e) {}
+    return null;
+  }
+  function saveStore(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {} }
+  // Build {headers, rows, fileName} view from a merged store (for the existing model/render pipeline).
+  function storeToData(store) {
+    if (!store || !store.months || !store.months.length) return null;
+    const headers = ["Service", ...store.months, "Total costs"];
+    const names = Object.keys(store.services);
+    const rows = names.map((name) => {
+      const per = store.services[name] || {};
+      const cells = store.months.map((m) => { const v = per[m]; return v == null || !isFinite(v) ? "" : String(v); });
+      const tot = store.months.reduce((a, m) => { const v = per[m]; return a + (isFinite(v) ? v : 0); }, 0);
+      return [name, ...cells, String(tot)];
+    });
+    return { headers, rows, fileName: (store.files || []).join(" + ") || "merged" };
+  }
+  // Merge a freshly-parsed matrix into the store: union months (new overwrite existing), match service by name.
+  function mergeIntoStore(prev, matrix, fileName) {
+    const store = prev && prev.months ? { months: prev.months.slice(), services: JSON.parse(JSON.stringify(prev.services || {})), files: (prev.files || []).slice() } : { months: [], services: {}, files: [] };
+    const clean = (matrix || []).filter((r) => r && r.some((c) => String(c == null ? "" : c).trim() !== ""));
+    if (clean.length < 2) throw new Error("File has no data rows.");
+    const hdr = clean[0].map((h) => String(h == null ? "" : h).trim());
+    const body = clean.slice(1);
+    // numeric columns
+    const n = hdr.length, numericCols = [];
+    for (let c = 0; c < n; c++) { let ok = 0, tot = 0; for (const r of body) { const v = r[c]; if (String(v == null ? "" : v).trim() !== "") { tot++; if (isFinite(parseNum(v))) ok++; } } if (tot > 0 && ok / tot >= 0.6) numericCols.push(c); }
+    let nameCol = 0; for (let c = 0; c < n; c++) { if (!numericCols.includes(c)) { nameCol = c; break; } }
+    const lc = hdr.map((h) => h.toLowerCase());
+    let totalColIdx = -1; for (const c of numericCols) { if (/total/.test(lc[c])) { totalColIdx = c; break; } }
+    const monthCols = numericCols.filter((c) => c !== totalColIdx);
+    const monthLabels = monthCols.map((c) => hdr[c] || ("col" + c));
+    // union months (preserve existing order, append new)
+    monthLabels.forEach((m) => { if (store.months.indexOf(m) === -1) store.months.push(m); });
+    // skip a summary 'Total' row in the name column
+    body.forEach((r) => {
+      const name = String(r[nameCol] == null ? "" : r[nameCol]).trim();
+      if (!name || /^total/i.test(name)) return;
+      store.services[name] = store.services[name] || {};
+      monthCols.forEach((c, mi) => { const v = parseNum(r[c]); if (isFinite(v)) store.services[name][monthLabels[mi]] = v; /* new overwrites existing month */ });
+    });
+    if (fileName && store.files.indexOf(fileName) === -1) store.files.push(fileName);
+    return store;
+  }
+
+  const [store, setStore] = React.useState(() => loadStore());
+  const [data, setData] = React.useState(() => storeToData(loadStore()));
   const [err, setErr] = React.useState("");
+  // expose merged model to window so Presentation can read it
+  React.useEffect(() => { try { window.__COST_STORE__ = store || null; } catch (e) {} }, [store]);
 
   const card = { background: "var(--elevated-bg)", border: "1px solid var(--border-1)", borderRadius: 10, padding: 16 };
   const kpiVal = { fontSize: 26, fontWeight: 700, color: "var(--text-1)", lineHeight: 1.1 };
@@ -51,25 +102,33 @@ function CostDashboard() {
   const colorFor = (i) => ACCENTS[i % ACCENTS.length];
   const fmt = (n) => (isFinite(n) ? n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—");
 
-  // matrix = array-of-arrays (header row + data rows). Normalize to {headers, rows}.
+  // merge newly parsed matrix into persisted store (union months, overwrite existing month values)
   function ingest(matrix, fileName) {
-    const clean = (matrix || []).filter((r) => r && r.some((c) => String(c == null ? "" : c).trim() !== ""));
-    if (clean.length < 2) { setErr("File has no data rows."); setData(null); return; }
-    const headers = clean[0].map((h) => String(h == null ? "" : h).trim());
-    const rows = clean.slice(1);
-    setErr("");
-    setData({ headers, rows, fileName });
+    try {
+      const merged = mergeIntoStore(store, matrix, fileName);
+      saveStore(merged);
+      setStore(merged);
+      setData(storeToData(merged));
+      setErr("");
+    } catch (ex) {
+      setErr(ex && ex.message ? ex.message : String(ex));
+    }
+  }
+  function resetStore() {
+    try { localStorage.removeItem(LS_KEY); } catch (e) {}
+    setStore(null); setData(null); setErr("");
   }
 
   function onFile(e) {
     const file = e.target.files && e.target.files[0];
+    const inputEl = e.target;
     if (!file) return;
     const isX = /\.xlsx$/i.test(file.name);
     const reader = new FileReader();
     reader.onload = (ev) => {
       try {
         if (isX) {
-          if (!window.XLSX) { setErr("XLSX library not loaded (offline?)"); setData(null); return; }
+          if (!window.XLSX) { setErr("XLSX library not loaded (offline?)"); return; }
           const wb = window.XLSX.read(new Uint8Array(ev.target.result), { type: "array" });
           const ws = wb.Sheets[wb.SheetNames[0]];
           const matrix = window.XLSX.utils.sheet_to_json(ws, { header: 1 });
@@ -79,10 +138,10 @@ function CostDashboard() {
         }
       } catch (ex) {
         setErr("Parse failed: " + (ex && ex.message ? ex.message : String(ex)));
-        setData(null);
       }
+      try { inputEl.value = ""; } catch (_) {} // allow re-uploading same file name
     };
-    reader.onerror = () => { setErr("Could not read file."); setData(null); };
+    reader.onerror = () => { setErr("Could not read file."); try { inputEl.value = ""; } catch (_) {} };
     if (isX) reader.readAsArrayBuffer(file);
     else reader.readAsText(file);
   }
@@ -177,10 +236,13 @@ function CostDashboard() {
           <div style={{ fontSize: 18, fontWeight: 700, color: "var(--text-1)" }}>Cost — AWS Billing</div>
           <div style={{ fontSize: 12, color: "var(--text-3)", marginTop: 2 }}>net of credits/discounts</div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <span style={{ padding: "3px 10px", borderRadius: 6, fontSize: 11, color: "#F59E0B", background: "#F59E0B22", border: "1px solid #F59E0B55" }}>costs.csv • AWS Cost Explorer</span>
-          <span style={{ fontSize: 11, color: "var(--text-3)" }}>{data.fileName}</span>
-          <input type="file" accept=".csv,.xlsx" onChange={onFile} style={{ color: "var(--text-3)", fontSize: 11 }} />
+          <span style={{ fontSize: 11, color: "var(--text-3)" }}>{(store && store.files && store.files.length) ? store.files.length + " file · " + model.nMonths + " bulan (merged)" : data.fileName}</span>
+          <label style={{ fontSize: 11, color: "var(--text-2)", cursor: "pointer", padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-1)", background: "var(--elevated-bg)" }}>+ Upload / Merge
+            <input type="file" accept=".csv,.xlsx" onChange={onFile} style={{ display: "none" }} />
+          </label>
+          <span onClick={resetStore} style={{ fontSize: 11, color: "#ff8787", cursor: "pointer", padding: "4px 10px", borderRadius: 6, border: "1px solid #ff878755" }}>Reset data</span>
         </div>
       </div>
       {err ? <div style={{ color: "#ff8787", fontSize: 12, marginBottom: 12 }}>{err}</div> : null}

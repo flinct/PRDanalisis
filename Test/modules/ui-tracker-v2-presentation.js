@@ -171,6 +171,43 @@ window.TrackerPresentation = (function () {
   function commitAtt() { build(); go(slides.length - 1); if (document.body.classList.contains("tp-operator")) renderOperator(); broadcast(); }
 
   // ---------- slide model ----------
+  // ---------- cost (dari Dashboard > Cost, persisted localStorage: cost_store_v1) ----------
+  function loadCostStore() {
+    if (snap && snap.cost && snap.cost.months) return snap.cost;
+    if (window.__COST_STORE__ && window.__COST_STORE__.months) return window.__COST_STORE__;
+    try { var s = JSON.parse(localStorage.getItem("cost_store_v1") || "null"); if (s && s.months && s.services) return s; } catch (e) {}
+    return null;
+  }
+  function costModel() {
+    var store = loadCostStore();
+    if (!store || !store.months || !store.months.length) return null;
+    var isTotal = function (s) { return /total/i.test(String(s || "")); };
+    // Exclude any synthetic "Total" axis entry/service so we don't double-count net (parity with Cost page).
+    var months = store.months.filter(function (m) { return !isTotal(m); });
+    var names = Object.keys(store.services).filter(function (nm) { return !isTotal(nm); });
+    var services = names.map(function (nm) {
+      var per = store.services[nm] || {}, tot = 0, cells = months.map(function (m) { var v = per[m]; if (typeof v === "number" && isFinite(v)) { tot += v; return v; } return null; });
+      return { name: nm, total: tot, cells: cells };
+    });
+    var monthSums = months.map(function (m, mi) { return services.reduce(function (a, s) { var v = s.cells[mi]; return a + (typeof v === "number" && isFinite(v) ? v : 0); }, 0); });
+    var net = services.reduce(function (a, s) { return a + s.total; }, 0);
+    var gross = services.reduce(function (a, s) { return a + (s.total > 0 ? s.total : 0); }, 0);
+    var credits = services.reduce(function (a, s) { return a + (s.total < 0 ? s.total : 0); }, 0);
+    var nMonths = months.length, avg = nMonths ? net / nMonths : net;
+    var top = services.slice().sort(function (a, b) { return Math.abs(b.total) - Math.abs(a.total); }).slice(0, 7);
+    return { months: months, monthSums: monthSums, services: services, top: top, net: net, gross: gross, credits: credits, nMonths: nMonths, avg: avg, files: store.files || [] };
+  }
+  function fmtMoney(n) { return isFinite(n) ? n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"; }
+  function slideCost(cm) {
+    var kpis = [["Net Total", fmtMoney(cm.net)], ["Gross", fmtMoney(cm.gross)], ["Credits", fmtMoney(cm.credits)], ["Avg / Month", fmtMoney(cm.avg)], ["# Months", String(cm.nMonths)]];
+    var kpiHtml = '<div class="tp-cost-kpis">' + kpis.map(function (k) { return '<div class="tp-card tp-kpi"><div class="tp-kpiv">' + k[1] + '</div><div class="tp-kpil">' + k[0] + '</div></div>'; }).join("") + '</div>';
+    var mMax = Math.max.apply(null, [1].concat(cm.monthSums.map(function (v) { return Math.abs(v); })));
+    var monthHtml = '<div class="tp-card"><div class="tp-sec">Monthly Cost</div><div class="tp-bars">' + cm.months.map(function (m, i) { var v = cm.monthSums[i]; return '<div class="tp-bc"><div class="tp-bv">' + fmtMoney(v) + '</div><div class="tp-bt"><div class="tp-bf" style="height:' + (Math.round(Math.abs(v) / mMax * 96) + 4) + '%;background:' + (v < 0 ? "var(--red)" : "var(--info)") + '"></div></div><div class="tp-bk">' + esc(m) + '</div></div>'; }).join("") + '</div></div>';
+    var tMax = Math.max.apply(null, [1].concat(cm.top.map(function (s) { return Math.abs(s.total); })));
+    var topHtml = '<div class="tp-card"><div class="tp-sec">Top Services</div>' + cm.top.map(function (s) { return '<div class="tp-hb"><div class="tp-hk">' + esc(s.name) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(Math.abs(s.total) / tMax * 100) + '%;background:' + (s.total < 0 ? "var(--red)" : "var(--cyan)") + '"></div></div><div class="tp-hv">' + fmtMoney(s.total) + '</div></div>'; }).join("") + '</div>';
+    return kpiHtml + '<div class="tp-cost-row">' + monthHtml + topHtml + '</div>';
+  }
+
   function build() {
     var DATA = computeData();
     var s = [];
@@ -178,6 +215,8 @@ window.TrackerPresentation = (function () {
       s.push({ t: "Keseluruhan", n: "Progress", html: slideProgress(DATA.overall) });
       s.push({ t: "Keseluruhan", n: "Statistic Task", html: slideStat(DATA.overall, false) });
       s.push({ t: "Keseluruhan", n: "Milestone / Kategori", html: slideMs(DATA.overall.milestones) });
+      var cm = costModel();
+      if (cm) s.push({ t: "Keseluruhan", n: "Cost — AWS Billing", html: slideCost(cm) });
     } else {
       var us = Object.keys(DATA.users);
       if (!us.length) s.push({ t: "Per User", n: "", html: '<div class="tp-muted" style="padding:30px">Tidak ada user dengan ≥2 task pada periode ini.</div>' });
@@ -303,6 +342,9 @@ window.TrackerPresentation = (function () {
       + '.tp-tier{font-size:clamp(9px,.56vw,15px);letter-spacing:.7px;font-weight:700;border-radius:5px;padding:2px 7px;align-self:flex-start}'
       + '.tp-tier.primary{background:color-mix(in srgb,var(--prim) 24%,transparent);color:var(--prim)}.tp-tier.supporting{background:color-mix(in srgb,var(--supp) 26%,transparent);color:var(--supp)}'
       + '.tp-msn{font-size:clamp(13px,.86vw,24px);font-weight:600}.tp-msm{font-size:clamp(10.5px,.62vw,18px);color:var(--t3);display:flex;gap:8px;flex-wrap:wrap}.tp-msm b{color:var(--t1)}'
+      + '.tp-cost-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(10px,.8vw,22px);margin-bottom:clamp(10px,.8vw,22px)}'
+      + '.tp-kpi{align-items:flex-start}.tp-kpiv{font-size:clamp(20px,1.6vw,40px);font-weight:700;color:var(--t1);line-height:1.1}.tp-kpil{font-size:clamp(10px,.62vw,16px);color:var(--t3);margin-top:4px;text-transform:uppercase;letter-spacing:.4px}'
+      + '.tp-cost-row{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,.8vw,22px);flex:1;min-height:0}'
       + '.tp-prog{display:flex;align-items:center;gap:8px}.tp-pb{flex:1;height:7px;background:var(--bd);border-radius:5px;overflow:hidden}.tp-pb i{display:block;height:100%;background:var(--cyan)}'
       + '.tp-att{display:flex;flex-direction:column;height:100%;gap:10px;flex:1}.tp-emb{flex:1;min-height:0;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:#fff}'
       + '.tp-emb embed,.tp-emb img{width:100%;height:100%;border:0;display:block}.tp-emb img{object-fit:contain;background:var(--bg)}'

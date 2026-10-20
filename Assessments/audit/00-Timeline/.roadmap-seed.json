@@ -4915,6 +4915,14 @@
       "impact": "H",
       "effort": "M",
       "testing": "M"
+    },
+    "4625": {
+      "responsibleId": 14,
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31",
+      "impact": "M",
+      "effort": "H",
+      "testing": "H"
     }
   }
 }
