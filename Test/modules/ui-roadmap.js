@@ -697,37 +697,25 @@ function RoadmapPage() {
   React.useEffect(() => { (async () => { const v = await loadRoadmapIDB("roadmap_op_edits_v1"); if (v && typeof v === "object") setOpEdits(v); opEditsLoaded.current = true; })(); }, []);
   React.useEffect(() => { if (opEditsLoaded.current) saveRoadmapIDB(opEdits, "roadmap_op_edits_v1"); }, [opEdits]);
   const setOpEdit = (wpId, field, val) => setOpEdits((p) => ({ ...p, [wpId]: { ...(p[wpId] || {}), [field]: val } }));
-  // ── On-load metric recovery: parse the ROADMAP-META block in each OP description and backfill the
-  //    impact/effort/testing/dependency overlay WHEN EMPTY. Non-destructive: never overwrites a value the
-  //    user already has in opEdits. Runs once both opCache + opEdits are loaded. Fixes metrics that were
-  //    cleared from the local overlay after a bulk push (the values survive in the OP description META block).
-  const metricMigrated = React.useRef(false);
-  React.useEffect(() => {
-    if (metricMigrated.current) return;
-    if (!opCacheLoaded.current || !opEditsLoaded.current) return;
-    const rows = opCache.rows || [];
-    if (!rows.length) return;
-    metricMigrated.current = true;
+  // ── Parse ROADMAP-META block dari OP description → {impact,effort,testing,dependency}. ──
+  // Source of truth saat overlay opEdits KOSONG untuk field meta. Dipakai opRowView sebagai fallback,
+  // supaya metric yang sudah tersimpan di OP tidak hilang saat user mengedit sebagian field lalu push.
+  // (Menggantikan on-load recovery effect lama yang backfill opEdits — fallback langsung lebih robust,
+  //  bebas race timing, dan tidak mengotori overlay dengan nilai yang bukan hasil edit user.)
+  const parseRoadmapMeta = (description) => {
+    const d = String(description || "");
+    const out = { impact: "", effort: "", testing: "", dependency: "" };
+    if (!/ROADMAP-META:START/.test(d)) return out;
     const LV = { H: "H", M: "M", L: "L", "-": "", "": "" };
-    const patch = {};
-    for (const wp of rows) {
-      const d = String(wp.description || "");
-      if (!/ROADMAP-META:START/.test(d)) continue;
-      const mi = d.match(/Impact\/Effort\/Testing:\s*(.+)/);
-      const dep = d.match(/Dependency:\s*(.+)/);
-      const cur = opEdits[wp.id] || {};
-      const add = {};
-      if (mi) {
-        const [i, e, t] = mi[1].trim().split("/").map((x) => (x || "").trim());
-        if (!cur.impact && LV[i]) add.impact = LV[i];
-        if (!cur.effort && LV[e]) add.effort = LV[e];
-        if (!cur.testing && LV[t]) add.testing = LV[t];
-      }
-      if (dep && !cur.dependency && dep[1].trim()) add.dependency = dep[1].trim();
-      if (Object.keys(add).length) patch[wp.id] = { ...cur, ...add };
+    const mi = d.match(/Impact\/Effort\/Testing:\s*(.+)/);
+    if (mi) {
+      const [i, e, t] = mi[1].trim().split("/").map((x) => (x || "").trim());
+      out.impact = LV[i] != null ? LV[i] : ""; out.effort = LV[e] != null ? LV[e] : ""; out.testing = LV[t] != null ? LV[t] : "";
     }
-    if (Object.keys(patch).length) setOpEdits((p) => ({ ...p, ...patch }));
-  }, [opCache.rows, opEdits]);
+    const dep = d.match(/Dependency:\s*(.+)/);
+    if (dep && dep[1].trim()) out.dependency = dep[1].trim();
+    return out;
+  };
   // category vocab (Fase 1+2): config override ∪ defaults. Loaded from roadmap_cfg_v1.categoryVocab.
   // Fase 4 (2026-10-15): vocab bisa DITAMBAH / diubah (nama+tier) / DIHAPUS — persist ke roadmap_cfg_v1
   // (categoryVocab = daftar penuh hasil merge; categoryVocabRemoved = tombstone default yang dihapus).
@@ -908,13 +896,20 @@ function RoadmapPage() {
   );
   const opRowView = (wp) => {
     const o = opEdits[wp.id] || {};
+    // meta (impact/effort/testing/dependency) fallback ke nilai yang TERSIMPAN di meta block OP description.
+    // Tanpa ini, field meta yang tak diedit tampil "" lalu push me-rewrite meta block jadi "- / - / -",
+    // menghapus data yang sudah ada di OP (bug: edit salah satu meta field → metric lain hilang).
+    const pm = parseRoadmapMeta(wp.description);
     return {
       subject: o.subject != null ? o.subject : (wp.subject || ""),
       desc: o.desc != null ? o.desc : String(wp.description || ""), // OP desc (full, no cap)
       prio: o.prio != null ? o.prio : opPrioToRm(wp.priorityName),
       status: o.status != null ? o.status : opStatusBucket(wp.statusName),
-      impact: o.impact || "", effort: o.effort || "", testing: o.testing || "",
-      dependency: o.dependency || "", // CSV of names/ids, user-entered
+      // gunakan != null bukan || supaya user yang sengaja mengosongkan ("") tetap dihormati.
+      impact: o.impact != null ? o.impact : (pm.impact || ""),
+      effort: o.effort != null ? o.effort : (pm.effort || ""),
+      testing: o.testing != null ? o.testing : (pm.testing || ""),
+      dependency: o.dependency != null ? o.dependency : (pm.dependency || ""), // CSV of names/ids, user-entered
       assigneeId: o.assigneeId != null ? o.assigneeId : (wp.assigneeId || null),
       qa: Array.isArray(o.qa) ? o.qa : [], // QA assignee ids (multiple) — no native OP field, lives in desc meta
       responsibleId: o.responsibleId != null ? o.responsibleId : null,
@@ -1149,8 +1144,16 @@ function RoadmapPage() {
       if (good) { ok++; pushedOk.push(String(id)); } else { fail++; errors.push({ id, msg: opPushState[id] || "gagal" }); }
       setOpBulkPush({ total: ids.length, done: ok + fail, ok, fail, running: true, errors: [...errors] });
     }
-    // bersihkan overlay untuk yang sukses supaya tanda "unsynced" hilang & tak ter-push dobel
-    if (pushedOk.length) setOpEdits((p) => { const n = { ...p }; pushedOk.forEach((id) => { delete n[id]; }); return n; });
+    // Refresh cache DULU, baru bersihkan overlay yang sukses. Urutan ini kritis:
+    // view OP-row = opRowView(wp) = overlay ∪ fallback wp.* (opCache). Kalau overlay dihapus SEBELUM
+    // cache memuat nilai baru dari OP, fallback mundur ke wp.* yang masih STALE → task tampil "kereset"
+    // ke kondisi sebelum edit (bug 2026: bulk push, sebagian sukses, roadmap balik ke nilai lama).
+    // Guard: hanya hapus overlay kalau refreshOpCache() sukses (non-null). Kalau refresh gagal, overlay
+    // dipertahankan utuh — "unsynced" tetap tampil, user bisa retry tanpa kehilangan edit.
+    if (pushedOk.length) {
+      const fresh = await refreshOpCache();
+      if (fresh) setOpEdits((p) => { const n = { ...p }; pushedOk.forEach((id) => { delete n[id]; }); return n; });
+    }
     setOpBulkPush({ total: ids.length, done: ids.length, ok, fail, running: false, errors });
     if (!fail) setTimeout(() => setOpBulkPush(null), 2500);
   };
