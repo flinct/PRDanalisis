@@ -52,7 +52,8 @@ PRDanalisis/
 │   │   ├── satuinbox-playwright-bridge.md
 │   │   └── satuinbox-openproject-adapter.md
 │   ├── formats/
-│   │   └── satuinbox-manual-tsv.md
+│   │   ├── satuinbox-manual-tsv.md
+│   │   └── satuinbox-op-task-title.md   ← konvensi title WP OP per kategori roadmap
 │   ├── MIGRATION.md             ← peta migrasi + runbook
 │   ├── validate-rules-pack.py   ← validator 3-profile
 │   └── *.md                     ← 20 file lama (SUPERSEDED redirect)

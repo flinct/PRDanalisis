@@ -402,17 +402,52 @@ window.TrackerPresentation = (function () {
       + '<div class="tp-seg" style="align-self:flex-start"><span class="lbl">PERIODE</span><button data-period="all" class="on">All</button><button data-period="week14">14h</button><button data-period="month60">60h</button></div>'
       + '<label class="tp-filebtn" style="align-self:flex-start">+ Lampiran<input type="file" class="tp-fi" multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.ppt,.pptx,.doc,.docx,.xls,.xlsx"></label>'
       + '<div class="tp-opfiles"></div><div class="tp-oplist"></div></div>'
-      + '<div class="tp-opctrl"><button class="tp-opprev">▲ Prev</button><button class="tp-opnext">Next ▼</button><button class="tp-opviewer">Buka Viewer ↗</button><button class="tp-opdeck">↩ Slideshow biasa</button></div>'
+      + '<div class="tp-opctrl"><button class="tp-opprev">▲ Prev</button><button class="tp-opnext">Next ▼</button><button class="tp-opviewer">Buka Viewer ↗</button><button class="tp-export">⬇ Export HTML</button><button class="tp-opdeck">↩ Slideshow biasa</button></div>'
       + '</div>'
-      + '<div class="tp-nav"><button class="tp-prev">▲</button><span class="tp-counter">1/1</span><button class="tp-next">▼</button><button class="tp-present">▶ Present</button><button class="tp-opbtn">◫ Operator</button><button class="tp-fs">⛶</button><span class="tp-dots"></span></div>';
+      + '<div class="tp-nav"><button class="tp-prev">▲</button><span class="tp-counter">1/1</span><button class="tp-next">▼</button><button class="tp-present">▶ Present</button><button class="tp-opbtn">◫ Operator</button><button class="tp-export">⬇ Export HTML</button><button class="tp-fs">⛶</button><span class="tp-dots"></span></div>';
   }
 
   var keyHandler = null, styleEl = null;
+  function exportHtml() {
+    // Build a self-contained HTML file: all slides stacked vertically, CSS inline, offline-friendly.
+    var title = "Tracker V2 — " + (snap.version || "") + " · " + periodLabel(period) + (mode === "user" ? " · Per User" : " · All View");
+    // Render every slide's inner HTML into static stacked sections.
+    var slidesHtml = slides.map(function (sl, i) {
+      var body;
+      if (sl.att) body = '<div class="ex-head"><div class="ex-title"><b>Lampiran</b> · ' + esc(sl.att.label || sl.att.name) + '</div></div><div class="ex-body ex-attbody">' + slideAtt(sl.att) + '</div>';
+      else if (sl.div) body = '<div class="ex-divider"><div class="tp-av" style="background:hsl(' + hue(sl.t) + ',55%,42%)">' + ini(sl.t) + '</div><div class="tp-eye">Per User</div><div class="tp-dvt">' + esc(sl.t) + '</div><div class="tp-dvm">' + esc(sl.sub || "") + '</div></div>';
+      else body = '<div class="ex-head"><div class="ex-title"><b>' + esc(sl.t) + '</b> · ' + esc(sl.n) + '</div></div><div class="ex-body">' + sl.html + '</div>';
+      return '<section class="ex-slide">' + body + '<div class="ex-foot">' + esc(title) + ' · ' + (i + 1) + '/' + slides.length + '</div></section>';
+    }).join("\n");
+    var baseCss = css().replace(/#tp-root/g, ".ex-root").replace(/body\.tp-\w+ ?/g, "");
+    var exCss = baseCss
+      + '\nhtml,body{margin:0!important;height:auto!important;min-height:100%!important;overflow:visible!important;background:var(--bg);color:var(--t1);font-family:-apple-system,Segoe UI,Roboto,sans-serif}'
+      + '.ex-root{--bg:#0e1116;--card:#161b22;--panel:#1c2230;--bd:#2a3240;--t1:#e6edf3;--t2:#9aa7b4;--t3:#64727f;--cyan:#22b8cf;--pur:#9775fa;--grn:#35c53f;--org:#ff922b;--red:#ff6b6b;--info:#4dabf7;--accent:#2563eb;--prim:#4dabf7;--supp:#8a97a6;background:var(--bg);position:static!important;height:auto!important;overflow:visible!important}'
+      + '.ex-root .tp-deck{position:static!important;height:auto!important;overflow:visible!important}'
+      + '.ex-wrap{max-width:1280px;margin:0 auto;padding:24px}'
+      + '.ex-slide{position:relative!important;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:28px 34px;margin-bottom:22px;min-height:620px;display:flex;flex-direction:column;opacity:1!important;transform:none!important;page-break-inside:avoid;break-inside:avoid}'
+      + '.ex-head{padding-bottom:12px;border-bottom:1px solid var(--bd);margin-bottom:16px}'
+      + '.ex-title{font-size:22px}.ex-title b{color:var(--cyan)}'
+      + '.ex-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:visible!important}'
+      + '.ex-attbody{display:flex}.ex-attbody .tp-att{min-height:560px}'
+      + '.ex-divider{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:560px}'
+      + '.ex-foot{margin-top:14px;font-size:11px;color:var(--t3);text-align:right}'
+      + '@media print{@page{size:A4 landscape;margin:12mm}.ex-slide{page-break-after:always;break-after:page;margin:0;border:none;min-height:0}.ex-slide:last-child{page-break-after:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
+    var html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>' + exCss + '</style></head>'
+      + '<body><div class="ex-root"><div class="ex-wrap">' + slidesHtml + '</div></div></body></html>';
+    var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    var a = document.createElement("a");
+    var fn = "tracker-v2-" + (snap.version || "export").replace(/[^\w.-]+/g, "_") + "-" + (mode === "user" ? "peruser" : "all") + "-" + period + ".html";
+    a.href = URL.createObjectURL(blob); a.download = fn;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
   function wire() {
     root.querySelector(".tp-prev").onclick = function () { go(idx - 1); };
     root.querySelector(".tp-next").onclick = function () { go(idx + 1); };
     root.querySelector(".tp-present").onclick = togglePresent;
     root.querySelector(".tp-opbtn").onclick = enterOperator;
+    root.querySelectorAll(".tp-export").forEach(function (b) { b.onclick = exportHtml; });
     root.querySelector(".tp-fs").onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); };
     root.querySelector(".tp-close").onclick = close;
     root.querySelector(".tp-opprev").onclick = function () { go(idx - 1); };

@@ -38,6 +38,10 @@
         if (qp("mode") === "operator") {
           setTimeout(function () { var op = document.querySelector("#tp-root .tp-opbtn"); if (op) op.click(); }, 80);
         }
+        if (qp("export") === "1") {
+          // auto-open print dialog once slides rendered
+          setTimeout(function () { var ex = document.querySelector("#tp-root .tp-export"); if (ex) ex.click(); }, 400);
+        }
       }
       // wait until roadmap engine + presentation engine ready (babel transpiles ui-roadmap.js async)
       var tries = 0;

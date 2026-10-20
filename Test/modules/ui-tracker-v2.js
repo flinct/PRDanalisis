@@ -249,7 +249,7 @@ function TrackerPage() {
         {selVer && <span style={{ padding: "4px 10px", borderRadius: 6, fontSize: 11, color: DV2.T2, background: DV2.PANEL, border: "1px solid " + DV2.BORDER }}>{selVer.name}</span>}
         {/* Presentation Mode launcher — opens in a NEW TAB (self-contained, no close button) */}
         {!loading && total > 0 && (() => {
-          const launch = (asOperator) => {
+          const launch = (asOperator, autoExport) => {
             const periodMap = { week: "week14", lastweek: "week14", month: "month60", lastmonth: "month60", all: "all" };
             // data-only snapshot (functions can't cross tabs — new tab rebuilds via window.rmSuggestCategory + inline status map)
             const snap = {
@@ -260,13 +260,14 @@ function TrackerPage() {
             };
             const key = "tp_snap_" + Date.now();
             try { localStorage.setItem(key, JSON.stringify(snap)); } catch (e) { alert("Gagal menyiapkan data presentation (storage penuh)."); return; }
-            const url = "./tracker-presentation.html?snap=" + encodeURIComponent(key) + (asOperator ? "&mode=operator" : "");
+            const url = "./tracker-presentation.html?snap=" + encodeURIComponent(key) + (asOperator ? "&mode=operator" : "") + (autoExport ? "&export=1" : "");
             window.open(url, "_blank");
           };
           return (
             <div style={{ display: "flex", gap: 6 }}>
               <span onClick={() => launch(false)} style={{ padding: "4px 12px", borderRadius: 6, fontSize: 12, fontWeight: 600, color: "#fff", background: DV2.ACCENT || DV2.INFO, cursor: "pointer" }}>▶ Present</span>
               <span onClick={() => launch(true)} style={{ padding: "4px 12px", borderRadius: 6, fontSize: 12, color: DV2.T1, background: DV2.PANEL, border: "1px solid " + DV2.BORDER, cursor: "pointer" }}>◫ Operator</span>
+              <span onClick={() => launch(false, true)} title="Export semua slide (sesuai filter) ke HTML" style={{ padding: "4px 12px", borderRadius: 6, fontSize: 12, color: DV2.T1, background: DV2.PANEL, border: "1px solid " + DV2.BORDER, cursor: "pointer" }}>⬇ Export HTML</span>
             </div>
           );
         })()}

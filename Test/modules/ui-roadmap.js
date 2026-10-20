@@ -809,14 +809,16 @@ function RoadmapPage() {
     if (loc) return loc;
     return suggestCategory(wp.subject || wp.typeName || "", wp.description || "");
   };
-  // usage count per kategori untuk CatManagerModal — MEMOIZED (hanya saat rows/docs berubah,
-  // bukan tiap render — modal pegang hasilnya lewat prop).
+  // usage count per kategori untuk CatManagerModal — scope IKUT view tempat modal dibuka.
+  // Month View → catMgr.scopeRows = monthOpRows (subset version); All View → allOpRows;
+  // dibuka dari AddMilestone (tanpa scopeRows) → fallback ke opCache penuh.
   const catUsage = React.useMemo(() => {
+    const src = (catMgr && catMgr.scopeRows) || opCache.rows || [];
     const u = {};
-    (opCache.rows || []).forEach((wp) => { const c = wpCategoryOf(wp); u[c] = (u[c] || 0) + 1; });
+    src.forEach((wp) => { const c = wpCategoryOf(wp); u[c] = (u[c] || 0) + 1; });
     return u;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opCache.rows, msDocs]);
+  }, [catMgr, opCache.rows, msDocs]);
   // group WP by category, ordered by vocab (primary first, then supporting), empty categories hidden.
   const groupOpByCategory = (rows) => {
     const byCat = {};
@@ -2054,7 +2056,7 @@ function RoadmapPage() {
                   style={{ background: groupMode === m ? "#3b82f6" : "transparent", color: groupMode === m ? "#fff" : "#94a3b8", border: "none", padding: "4px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>{label}</button>
               ))}
             </div>
-            <button type="button" onClick={() => { setCatMgr({}); }} title="Kelola kategori — tambah / ubah nama / hapus"
+            <button type="button" onClick={() => { setCatMgr({ scopeRows: monthOpRows }); }} title="Kelola kategori — tambah / ubah nama / hapus"
               style={{ background: "transparent", color: "#94a3b8", border: "1px solid #1e293b", borderRadius: 6, padding: "4px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>⚙ Kategori</button>
             {mvCatModeActive && (
               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -2246,7 +2248,7 @@ function RoadmapPage() {
               style={{ background: groupMode === m ? "#3b82f6" : "transparent", color: groupMode === m ? "#fff" : "#94a3b8", border: "none", padding: "4px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>{label}</button>
           ))}
         </div>
-        <button type="button" onClick={() => { setCatMgr({}); }} title="Kelola kategori — tambah / ubah nama / hapus"
+        <button type="button" onClick={() => { setCatMgr({ scopeRows: allOpRows }); }} title="Kelola kategori — tambah / ubah nama / hapus"
           style={{ background: "transparent", color: "#94a3b8", border: "1px solid #1e293b", borderRadius: 6, padding: "4px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>⚙ Kategori</button>
         <input type="search" value={rmq} onChange={(e) => setRmq(e.target.value)} placeholder="Search WP…"
           style={{ marginLeft: "auto", width: 200, background: "#0f172a", border: "1px solid #1e293b", borderRadius: 6, padding: "5px 10px", fontSize: 11, color: "#e5e7eb", outline: "none", fontFamily: "inherit" }} />

@@ -118,6 +118,40 @@ function CostDashboard() {
     try { localStorage.removeItem(LS_KEY); } catch (e) {}
     setStore(null); setData(null); setErr("");
   }
+  // Export the current (filtered/merged) Cost view as a self-contained HTML file.
+  function exportCostHtml() {
+    if (!model) return;
+    var esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    var tops = [...model.services].sort((a, b) => Math.abs(b.total) - Math.abs(a.total)).slice(0, 10);
+    var tMax = Math.max(1, ...tops.map((s) => Math.abs(s.total)));
+    var mMax = Math.max(1, ...model.monthSums.map((v) => Math.abs(v)));
+    var kpiRow = [["Net Total", fmt(model.net)], ["Gross", fmt(model.gross)], ["Credits", fmt(model.credits)], ["Avg / Month", fmt(model.avg)], ["# Months", String(model.nMonths)]];
+    var html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cost — AWS Billing</title><style>'
+      + ':root{--bg:#0e1116;--card:#161b22;--panel:#1c2230;--bd:#2a3240;--t1:#e6edf3;--t2:#9aa7b4;--t3:#64727f;--grn:#63e6be;--red:#ff8787;--cyan:#22b8cf}'
+      + '*{box-sizing:border-box}html,body{margin:0;min-height:100%;overflow:auto;background:var(--bg);color:var(--t1);font-family:-apple-system,Segoe UI,Roboto,sans-serif}'
+      + '.wrap{max-width:1100px;margin:0 auto;padding:28px}h1{font-size:22px;margin:0 0 4px}.sub{color:var(--t3);font-size:12px;margin-bottom:20px}'
+      + '.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}.kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}.kpi .v{font-size:22px;font-weight:700}.kpi .l{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-top:4px}'
+      + '.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:18px}.sec{font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;font-weight:600}'
+      + '.bars{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1px solid var(--bd)}.bc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%}.bv{font-size:10px;font-weight:600}.bf{width:70%;max-width:46px;border-radius:4px 4px 0 0}'
+      + '.mlabels{display:flex;gap:8px;margin-top:6px}.mlabels div{flex:1;font-size:10px;color:var(--t3);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      + '.hb{display:flex;align-items:center;gap:10px;margin-bottom:8px}.hk{width:200px;font-size:11px;color:var(--t2);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ht{flex:1;height:14px;background:var(--bd);border-radius:4px;overflow:hidden}.hf{height:100%}.hv{width:90px;font-size:11px;text-align:right}'
+      + 'table{width:100%;border-collapse:collapse;font-size:11px}th,td{padding:6px 8px;border-bottom:1px solid var(--bd)}th{color:var(--t3);text-align:right}th:first-child,td:first-child{text-align:left}td{color:var(--t1)}tfoot td{font-weight:700}'
+      + '@media print{@page{size:A4 landscape;margin:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.card,.kpis{break-inside:avoid}}'
+      + '</style></head><body><div class="wrap">'
+      + '<h1>Cost — AWS Billing</h1><div class="sub">net of credits/discounts · ' + esc((store && store.files || []).join(" + ") || "merged") + ' · ' + model.nMonths + ' bulan</div>'
+      + '<div class="kpis">' + kpiRow.map((k) => '<div class="kpi"><div class="v">' + esc(k[1]) + '</div><div class="l">' + esc(k[0]) + '</div></div>').join("") + '</div>'
+      + '<div class="card"><div class="sec">Monthly Cost</div><div class="bars">' + model.monthSums.map((v) => { var pos = v >= 0; return '<div class="bc"><div class="bv" style="color:' + (pos ? "var(--grn)" : "var(--red)") + '">' + fmt(v) + '</div><div class="bf" style="height:' + (Math.round(Math.abs(v) / mMax * 96) + 2) + '%;background:' + (pos ? "var(--grn)" : "var(--red)") + '"></div></div>'; }).join("") + '</div><div class="mlabels">' + model.monthLabels.map((m) => '<div title="' + esc(m) + '">' + esc(m) + '</div>').join("") + '</div></div>'
+      + '<div class="card"><div class="sec">Top Services</div>' + tops.map((s) => '<div class="hb"><div class="hk">' + esc(s.name) + '</div><div class="ht"><div class="hf" style="width:' + Math.round(Math.abs(s.total) / tMax * 100) + '%;background:' + (s.total < 0 ? "var(--red)" : "var(--cyan)") + '"></div></div><div class="hv" style="color:' + (s.total < 0 ? "var(--red)" : "var(--t1)") + '">' + fmt(s.total) + '</div></div>').join("") + '</div>'
+      + '<div class="card"><div class="sec">Breakdown</div><table><thead><tr><th>Service</th>' + model.monthLabels.map((m) => '<th>' + esc(m) + '</th>').join("") + '<th>Total</th></tr></thead><tbody>'
+      + model.services.map((s) => '<tr><td>' + esc(s.name) + '</td>' + s.cells.map((v) => '<td style="color:' + (v < 0 ? "var(--red)" : "var(--t1)") + '">' + (isFinite(v) ? fmt(v) : "—") + '</td>').join("") + '<td style="color:' + (s.total < 0 ? "var(--red)" : "var(--t1)") + '">' + fmt(s.total) + '</td></tr>').join("")
+      + '</tbody><tfoot><tr><td>Net Total</td>' + model.monthSums.map((v) => '<td>' + fmt(v) + '</td>').join("") + '<td>' + fmt(model.net) + '</td></tr></tfoot></table></div>'
+      + '</div></body></html>';
+    var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "cost-aws-billing-" + model.nMonths + "mo.html";
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
 
   function onFile(e) {
     const file = e.target.files && e.target.files[0];
@@ -230,7 +264,7 @@ function CostDashboard() {
   ];
 
   return (
-    <div style={{ flex: 1, minHeight: 0, overflow: "auto", background: "var(--app-bg)", padding: 20 }}>
+    <div data-cost-root="1" style={{ flex: 1, minHeight: 0, overflow: "auto", background: "var(--app-bg)", padding: 20 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
         <div>
           <div style={{ fontSize: 18, fontWeight: 700, color: "var(--text-1)" }}>Cost — AWS Billing</div>
@@ -242,6 +276,7 @@ function CostDashboard() {
           <label style={{ fontSize: 11, color: "var(--text-2)", cursor: "pointer", padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-1)", background: "var(--elevated-bg)" }}>+ Upload / Merge
             <input type="file" accept=".csv,.xlsx" onChange={onFile} style={{ display: "none" }} />
           </label>
+          <span onClick={() => exportCostHtml()} title="Export tampilan Cost (sesuai data tampil) ke HTML" style={{ fontSize: 11, color: "var(--text-1)", cursor: "pointer", padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border-1)", background: "var(--elevated-bg)" }}>⬇ Export HTML</span>
           <span onClick={resetStore} style={{ fontSize: 11, color: "#ff8787", cursor: "pointer", padding: "4px 10px", borderRadius: 6, border: "1px solid #ff878755" }}>Reset data</span>
         </div>
       </div>

@@ -3315,7 +3315,7 @@
       },
       {
         "slug": "notification-2",
-        "name": "Notification",
+        "name": "Audit",
         "tier": "primary"
       },
       {
@@ -4568,7 +4568,8 @@
       "effort": "H",
       "testing": "H",
       "startDate": "2026-10-01",
-      "dueDate": "2026-10-31"
+      "dueDate": "2026-10-31",
+      "prio": "P1"
     },
     "2560": {
       "startDate": "2044-09-14",

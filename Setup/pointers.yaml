@@ -12,6 +12,7 @@ active_rules:
   - Rules/integrations/satuinbox-playwright-bridge.md
   - Rules/integrations/satuinbox-openproject-adapter.md
   - Rules/formats/satuinbox-manual-tsv.md
+  - Rules/formats/satuinbox-op-task-title.md
 active_memory:
   - Memory/README.md
   - Memory/global-memory.md
