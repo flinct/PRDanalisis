@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tracker V2 · Presentation</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0e1116; color: #e6edf3; font-family: -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; }
+    #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #64727f; }
+  </style>
+  <!-- React only needed by roadmap module's text/babel; load minimal deps -->
+  <script crossorigin src="https://unpkg.com/react@19/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@19/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="boot">Memuat presentation…</div>
+  <!-- roadmap engine exposes window.rmSuggestCategory + window.RM_CATEGORY_DEFAULTS -->
+  <script type="text/babel" src="./modules/ui-roadmap.js"></script>
+  <!-- presentation engine (vanilla) -->
+  <script src="./modules/ui-tracker-v2-presentation.js"></script>
+  <script>
+    (function () {
+      function qp(k) { return new URLSearchParams(location.search).get(k); }
+      function boot() {
+        var key = qp("snap");
+        var raw = null;
+        try { raw = key ? localStorage.getItem(key) : null; } catch (e) {}
+        if (!raw) { document.getElementById("boot").textContent = "Data presentation tidak ditemukan. Buka lewat tombol Present di Tracker."; return; }
+        var snap;
+        try { snap = JSON.parse(raw); } catch (e) { document.getElementById("boot").textContent = "Data presentation rusak."; return; }
+        // one-shot handoff: clear the stored snapshot so it doesn't pile up
+        try { localStorage.removeItem(key); } catch (e) {}
+        if (!window.TrackerPresentation) { document.getElementById("boot").textContent = "Engine presentation gagal dimuat."; return; }
+        snap.noClose = true; // new-tab: no close button, close = close tab
+        var b = document.getElementById("boot"); if (b) b.remove();
+        window.TrackerPresentation.open(snap);
+        if (qp("mode") === "operator") {
+          setTimeout(function () { var op = document.querySelector("#tp-root .tp-opbtn"); if (op) op.click(); }, 80);
+        }
+      }
+      // wait until roadmap engine + presentation engine ready (babel transpiles ui-roadmap.js async)
+      var tries = 0;
+      (function waitReady() {
+        tries++;
+        var roadmapReady = typeof window.rmSuggestCategory === "function" || typeof window.RM_CATEGORY_DEFAULTS !== "undefined";
+        if (window.TrackerPresentation && (roadmapReady || tries > 40)) { boot(); return; }
+        setTimeout(waitReady, 100);
+      })();
+    })();
+  </script>
+</body>
+</html>

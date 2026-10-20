@@ -247,19 +247,20 @@ function TrackerPage() {
               borderLeft: "1px solid " + DV2.BORDER }}>Per User</div>
         </div>
         {selVer && <span style={{ padding: "4px 10px", borderRadius: 6, fontSize: 11, color: DV2.T2, background: DV2.PANEL, border: "1px solid " + DV2.BORDER }}>{selVer.name}</span>}
-        {/* Presentation Mode launcher */}
-        {!loading && total > 0 && window.TrackerPresentation && (() => {
+        {/* Presentation Mode launcher — opens in a NEW TAB (self-contained, no close button) */}
+        {!loading && total > 0 && (() => {
           const launch = (asOperator) => {
             const periodMap = { week: "week14", lastweek: "week14", month: "month60", lastmonth: "month60", all: "all" };
-            window.TrackerPresentation.open({
+            // data-only snapshot (functions can't cross tabs — new tab rebuilds via window.rmSuggestCategory + inline status map)
+            const snap = {
               version: selVer ? selVer.name : "",
-              wps: wps,                       // raw unfiltered — presentation applies its own period filter
+              wps: wps.map(w => ({ id: w.id, subject: w.subject, description: w.description, statusId: w.statusId, priorityName: w.priorityName, assigneeName: w.assigneeName, typeName: w.typeName, parentName: w.parentName, spentTime: w.spentTime, estimatedTime: w.estimatedTime, updatedAt: w.updatedAt, createdAt: w.createdAt })),
               initialPeriod: periodMap[timeFilter] || "all",
-              catName: RM_CAT_NAME, catTier: RM_CAT_TIER, catOrder: RM_CAT_ORDER,
-              suggestCat: (title, desc) => wpCategory({ subject: title, description: desc }),
-              mapStatus: (sid) => mapOpStatusId(sid || 0),
-            });
-            if (asOperator) setTimeout(() => { const b = document.querySelector("#tp-root .tp-opbtn"); if (b) b.click(); }, 60);
+            };
+            const key = "tp_snap_" + Date.now();
+            try { localStorage.setItem(key, JSON.stringify(snap)); } catch (e) { alert("Gagal menyiapkan data presentation (storage penuh)."); return; }
+            const url = "./tracker-presentation.html?snap=" + encodeURIComponent(key) + (asOperator ? "&mode=operator" : "");
+            window.open(url, "_blank");
           };
           return (
             <div style={{ display: "flex", gap: 6 }}>

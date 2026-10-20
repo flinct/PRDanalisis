@@ -57,8 +57,13 @@ window.TrackerPresentation = (function () {
     var a = sc.reduce(function (x, y) { return x + y; }, 0) / sc.length;
     return a >= 2.5 ? "Hard" : a >= 1.5 ? "Medium" : "Easy";
   }
-  function catOf(wp) { return snap.suggestCat ? snap.suggestCat(wp.subject || wp.typeName || "", wp.description || "") : "ops"; }
-  function statusOf(wp) { return snap.mapStatus ? snap.mapStatus(wp.statusId || 0) : "New"; }
+  function catOf(wp) {
+    if (snap.suggestCat) return snap.suggestCat(wp.subject || wp.typeName || "", wp.description || "");
+    if (window.rmSuggestCategory) return window.rmSuggestCategory(wp.subject || wp.typeName || "", wp.description || "");
+    return "ops";
+  }
+  function defMapStatus(sid) { sid = sid || 0; return sid === 1 ? "New" : sid === 12 ? "Closed" : sid === 13 ? "On Hold" : sid === 14 ? "Rejected" : "In Progress"; }
+  function statusOf(wp) { return snap.mapStatus ? snap.mapStatus(wp.statusId || 0) : defMapStatus(wp.statusId || 0); }
   var DONE = function (s) { return s === "Closed" || s === "Rejected"; };
   var HOLD = function (s) { return s === "On Hold"; };
   var PROG = function (s) { return s === "In Progress"; };
@@ -338,7 +343,7 @@ window.TrackerPresentation = (function () {
       // viewer
       + 'body.tp-viewer .tp-nav,body.tp-viewer .tp-bar,body.tp-viewer .tp-op{display:none!important}'
       + '.tp-vbadge{display:none;position:absolute;top:12px;left:16px;z-index:12;align-items:center;gap:6px;background:color-mix(in srgb,#dc2626 20%,var(--panel));border:1px solid #dc2626;border-radius:999px;padding:4px 12px;font-size:11px;color:#fff}body.tp-viewer .tp-vbadge{display:flex}'
-      + '.tp-close{position:absolute;top:12px;right:14px;z-index:14;background:var(--panel);border:1px solid var(--bd);color:var(--t1);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}body.tp-presenting .tp-close{opacity:0;pointer-events:none}';
+      + '.tp-close{position:absolute;top:12px;right:14px;z-index:14;background:var(--panel);border:1px solid var(--bd);color:var(--t1);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}body.tp-presenting .tp-close,body.tp-operator .tp-close,body.tp-viewer .tp-close{opacity:0;pointer-events:none}#tp-root.tp-noclose .tp-close{display:none}';
   }
   function shellHtml() {
     return '<div class="tp-bar"></div><div class="tp-vbadge">● VIEWER · mengikuti operator</div><button class="tp-close" title="Tutup (Esc)">✕ Tutup</button>'
@@ -379,7 +384,7 @@ window.TrackerPresentation = (function () {
       if (e.key === "p" || e.key === "P") { if (document.body.classList.contains("tp-presenting")) { document.body.classList.toggle("tp-paused"); restartBar(); } return; }
       if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(idx + 1); }
       if (e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(idx - 1); }
-      if (e.key === "Escape") { if (document.body.classList.contains("tp-presenting")) { document.body.classList.remove("tp-presenting", "tp-paused"); clearTimeout(timer); } else close(); }
+      if (e.key === "Escape") { if (document.body.classList.contains("tp-presenting")) { document.body.classList.remove("tp-presenting", "tp-paused"); clearTimeout(timer); } else if (!(root && root.classList.contains("tp-noclose"))) close(); }
     };
     document.addEventListener("keydown", keyHandler);
   }
@@ -425,8 +430,16 @@ window.TrackerPresentation = (function () {
     if (root) close();
     snap = snapshot; ATT = []; mode = "all"; idx = 0;
     period = snapshot.initialPeriod || "all";
+    // Fill category vocab from roadmap engine when not provided (page/new-tab mode).
+    if (!snap.catName || !snap.catOrder) {
+      var vocab = (window.RM_CATEGORY_DEFAULTS) || [{ slug: "ops", name: "Ops, QA & BAU", tier: "supporting" }];
+      var cn = {}, ct = {}, co = {};
+      vocab.forEach(function (c, i) { cn[c.slug] = c.name; ct[c.slug] = c.tier; co[c.slug] = i; });
+      snap.catName = snap.catName || cn; snap.catTier = snap.catTier || ct; snap.catOrder = snap.catOrder || co;
+    }
     styleEl = document.createElement("style"); styleEl.textContent = css(); document.head.appendChild(styleEl);
     root = document.createElement("div"); root.id = "tp-root"; root.innerHTML = shellHtml();
+    if (snapshot.noClose) root.classList.add("tp-noclose");
     document.body.appendChild(root);
     try { bc = new BroadcastChannel(CH); } catch (e) { bc = null; }
     wire();

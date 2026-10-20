@@ -51,4 +51,18 @@ Sebelumnya semua dikerjakan di prototype standalone (`prototypes/tracker-v2-pres
 - Prototype lama: `prototypes/tracker-v2-presentation-v4.html` (rujukan, tak dihapus).
 
 ## Belum / open
-- Viewer window pakai self-contained doc + channel kedua (`tracker-v2-presentation-view`) berisi rendered HTML — belum diuji 2-window live di sesi ini (diuji di prototype v4; mekanik sama). Perlu smoke-test Buka Viewer saat dipakai.
+- Viewer window (dari Operator "Buka Viewer") pakai channel kedua (`tracker-v2-presentation-view`) — belum smoke-test 2-window live. Perlu cek saat dipakai.
+
+## Update 2026-10-20 (lanjutan) — Present buka TAB BARU
+User: tombol close `✕ Tutup` menutupi segmen VIEW di operator; minta Present buka new tab tanpa tombol close.
+Keputusan: Present/Operator buka **tab baru self-contained** (tutup = close tab). Lampiran di-upload DI tab presentation (tak pass base64 antar tab).
+Perubahan:
+- **`Test/tracker-presentation.html`** (NEW): halaman standalone, load React/ReactDOM/Babel (CDN) + `ui-roadmap.js` (text/babel) + `ui-tracker-v2-presentation.js`. Baca snapshot dari `localStorage` key via `?snap=`, hapus key setelah baca (one-shot), panggil `open({noClose:true})`. `?mode=operator` auto-klik Operator.
+- **`ui-tracker-v2.js`** launcher: Present/Operator → simpan snapshot **data-only** (wps fields serializable, version, initialPeriod) ke localStorage → `window.open('./tracker-presentation.html?snap=KEY','_blank')`. Tak lagi pass function (suggestCat/mapStatus).
+- **`ui-tracker-v2-presentation.js`**:
+  - `catOf` fallback ke `window.rmSuggestCategory`; `statusOf` fallback ke `defMapStatus` inline (sid 1=New,12=Closed,13=On Hold,14=Rejected,else In Progress).
+  - `open()` isi catName/catTier/catOrder dari `window.RM_CATEGORY_DEFAULTS` bila snapshot tak kirim.
+  - Opsi `noClose` → `#tp-root.tp-noclose .tp-close{display:none}`.
+  - Close btn juga di-hide di operator & viewer mode (fix overlap VIEW segmen).
+  - Escape tak close bila noClose.
+Verifikasi live: Present → tab baru terbuka (`tracker-presentation.html?snap=...`), boot OK, 3 slide, close `display:none`, noClose class, `rmSuggestCategory`=function, Progress 79 task (periode This+Last Week dari filter tracker), Milestone 15 cards (first "SuperAdmin Global Company Access" — kategori benar), Operator works + close tetap hidden.
