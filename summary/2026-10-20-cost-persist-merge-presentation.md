@@ -48,3 +48,11 @@ Fix: `costModel` (ui-tracker-v2-presentation.js) filter `/total/i` dari `months`
 Verifikasi (repro CSV format AWS asli: service baris, bulan kolom, + baris & kolom "Total costs"):
 - Cost page: Net -453.15, Gross 4,557.75, Credits -5,010.90, Avg -151.05, #Months 3.
 - Presentation (setelah fix): IDENTIK — Net -453.15, Gross 4,557.75, Credits -5,010.90, Avg -151.05, #Months 3, label bulan = tanggal, Top Services sama.
+
+## Fix 2026-10-20 — rapihkan Monthly Cost chart (cost page + presentation)
+Keluhan: bar "naik turun ga enak dilihat". Dulu: tinggi=abs(v), warna acak per-index (colorFor(i)) → bar warna beda-beda, tak ada makna plus/minus.
+Keputusan user: semua bar dari bawah + warna konsisten (hijau positif / merah negatif), urut kronologis.
+Perubahan:
+- `ui-cost.js` Monthly Cost: bar warna `#63e6be` (positif) / `#ff8787` (negatif), nilai di atas bar ikut warna, label bulan dipisah ke baris bawah (ellipsis), legend Positif/Negatif, baseline border-bottom, bar width 72% max 48px (rapih tak penuh).
+- `ui-tracker-v2-presentation.js` `slideCost` monthHtml: samakan — var(--grn)/var(--red), legend, label bulan baris bawah (clamp fluid), baseline.
+Verifikasi live (repro CSV 3 bulan, semua negatif): cost page 3 bar merah tinggi proporsional + label 2026-07/08/09; presentation idem (bar --red, legend, label kronologis). Positif → hijau.

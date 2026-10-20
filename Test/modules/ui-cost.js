@@ -262,23 +262,36 @@ function CostDashboard() {
         ))}
       </div>
 
-      {/* Monthly column chart */}
+      {/* Monthly column chart — chronological, consistent colors (green=positive, red=negative) */}
       <div style={{ ...card, marginBottom: 16 }}>
-        <div style={secTitle}>Monthly Cost</div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+          <div style={secTitle}>Monthly Cost</div>
+          <div style={{ display: "flex", gap: 12, fontSize: 10, color: "var(--text-3)" }}>
+            <span><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 2, background: "#63e6be", marginRight: 4, verticalAlign: "middle" }} />Positif</span>
+            <span><span style={{ display: "inline-block", width: 9, height: 9, borderRadius: 2, background: "#ff8787", marginRight: 4, verticalAlign: "middle" }} />Negatif / kredit</span>
+          </div>
+        </div>
         {model.monthCols.length === 0 ? (
           <div style={{ fontSize: 12, color: "var(--text-3)" }}>No monthly columns detected.</div>
         ) : (
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 140 }}>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 160, borderBottom: "1px solid var(--border-1)", paddingBottom: 0 }}>
             {model.monthSums.map((v, i) => {
-              const h = Math.round((Math.abs(v) / monthMax) * 110) + 4;
+              const h = Math.round((Math.abs(v) / monthMax) * 120) + 2;
+              const pos = v >= 0;
               return (
-                <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                  <div style={{ fontSize: 10, color: "var(--text-2)" }}>{fmt(v)}</div>
-                  <div style={{ width: "100%", height: h, background: v < 0 ? "#ff8787" : colorFor(i), borderRadius: "4px 4px 0 0" }} />
-                  <div style={{ fontSize: 10, color: "var(--text-3)", textAlign: "center", wordBreak: "break-word" }}>{model.monthLabels[i]}</div>
+                <div key={i} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 5, height: "100%" }}>
+                  <div style={{ fontSize: 10, fontWeight: 600, color: pos ? "#63e6be" : "#ff8787", whiteSpace: "nowrap" }}>{fmt(v)}</div>
+                  <div title={model.monthLabels[i] + ": " + fmt(v)} style={{ width: "72%", maxWidth: 48, height: h, background: pos ? "#63e6be" : "#ff8787", borderRadius: "4px 4px 0 0", transition: "height .2s" }} />
                 </div>
               );
             })}
+          </div>
+        )}
+        {model.monthCols.length > 0 && (
+          <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+            {model.monthLabels.map((m, i) => (
+              <div key={i} style={{ flex: 1, minWidth: 0, fontSize: 10, color: "var(--text-3)", textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={m}>{m}</div>
+            ))}
           </div>
         )}
       </div>

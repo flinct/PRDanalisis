@@ -14,7 +14,7 @@ Competitive intelligence / discovery scan. Demand screen diterapkan (`change-man
 - Cek state SatuInbox: Open API ada, Transcript email ada (bukan campaign), Ticket Room `@` mention ada (max 20) tanpa follower/grant/webhook, no MCP, no handoff, no lock chat.
 
 ## Output
-`Assessments/2026-10-20-competitor-release-scan.md` (v1.0) — 7 poin + decision enum + "yang perlu disiapkan" per item.
+`Assessments/competitor-analysis/2026-10-20-competitor-release-scan.md` (v1.0) — 7 poin + decision enum + "yang perlu disiapkan" per item.
 
 ## Decisions
 - #5 @mention follower+access+webhook = **PROCEED_WITH_CAUTION**, demand L3, kandidat Phase 0 brief pertama (fondasi existing, gap sempit).
