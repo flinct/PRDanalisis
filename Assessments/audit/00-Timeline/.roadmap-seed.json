@@ -4604,7 +4604,8 @@
     "2908": {
       "impact": "M",
       "effort": "M",
-      "testing": "M"
+      "testing": "M",
+      "prio": "P1"
     },
     "2910": {
       "startDate": "2042-03-19",
@@ -4899,7 +4900,8 @@
       "effort": "M",
       "testing": "H",
       "startDate": "2026-10-01",
-      "dueDate": "2026-10-31"
+      "dueDate": "2026-10-31",
+      "responsibleId": 25
     },
     "4529": {
       "status": "now",
@@ -4908,6 +4910,11 @@
       "testing": "H",
       "startDate": "2026-10-01",
       "dueDate": "2026-10-31"
+    },
+    "4557": {
+      "impact": "H",
+      "effort": "M",
+      "testing": "M"
     }
   }
 }

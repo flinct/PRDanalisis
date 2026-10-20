@@ -1,0 +1,134 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tracker V2 · Presentation Mode (Prototype)</title>
+<style>
+:root{--bg:#0e1116;--card:#161b22;--panel:#1c2230;--bd:#2a3240;--t1:#e6edf3;--t2:#9aa7b4;--t3:#64727f;
+--cyan:#22b8cf;--pur:#9775fa;--grn:#35c53f;--org:#ff922b;--red:#ff6b6b;--info:#4dabf7;--accent:#2563eb;}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--t1);
+font-family:-apple-system,Segoe UI,Roboto,sans-serif}
+.deck{position:relative;height:100vh;overflow:hidden}
+.slide{position:absolute;inset:0;padding:36px 52px 72px;display:flex;flex-direction:column;gap:14px;opacity:0;
+pointer-events:none;transform:translateX(40px) scale(.985);transition:opacity .35s cubic-bezier(.22,.61,.36,1),transform .35s cubic-bezier(.22,.61,.36,1)}
+.slide.active{opacity:1;pointer-events:auto;transform:none}
+.slide-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-bottom:10px;border-bottom:1px solid var(--bd);flex:0 0 auto}
+.slide-title{font-size:20px}.slide-title b{color:var(--cyan)}
+.slide-meta{font-size:12px;color:var(--t3)}
+.slide-body{flex:1 1 auto;min-height:0;overflow:auto;padding-right:4px}
+.slide-divider{align-items:center;justify-content:center}
+.dv-eye{font-size:13px;letter-spacing:4px;text-transform:uppercase;color:var(--t3);margin-bottom:18px}
+.dv-title{font-size:64px;font-weight:800;margin-bottom:18px;line-height:1.05}
+.dv-meta{font-size:14px;color:var(--t3)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}
+.sec{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--t3);margin-bottom:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.hero{display:grid;grid-template-columns:320px 1fr;gap:12px;margin-bottom:12px}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.bars{display:flex;align-items:flex-end;gap:12px;height:150px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.bar-v{font-size:12px;color:var(--t2)}.bar-k{font-size:10px;color:var(--t3);text-align:center}
+.bar-fill{width:100%;border-radius:4px 4px 0 0}
+.hbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.hbar-k{width:150px;font-size:11px;color:var(--t2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar-track{flex:1;height:14px;background:var(--bd);border-radius:4px;overflow:hidden}
+.hbar-fill{height:100%}.hbar-v{width:70px;font-size:11px;color:var(--t1);white-space:nowrap}
+.wl-row{display:grid;grid-template-columns:28px 160px 80px 1fr 48px;align-items:center;gap:10px;margin-bottom:10px}
+.wl-dot{width:22px;height:22px;border-radius:50%}
+.nav{position:fixed;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:8px;align-items:center;z-index:10;transition:opacity .2s}
+.nav button{background:var(--panel);color:var(--t1);border:1px solid var(--bd);padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer}
+.nav button:disabled{opacity:.4;cursor:not-allowed}
+.counter{font-size:12px;color:var(--t3);min-width:56px;text-align:center}
+.dots{display:flex;gap:4px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--bd)}
+.dots i.on{background:var(--accent);width:14px;border-radius:3px}
+body.presenting .nav{opacity:0;pointer-events:none}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:20;display:none}
+body.presenting #bar{display:block;animation:grow 8s linear}
+body.presenting.paused #bar{animation-play-state:paused}
+@keyframes grow{from{width:0}to{width:100%}}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi .box{background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:12px}
+.kpi .n{font-size:26px;font-weight:700}.kpi .l{font-size:11px;color:var(--t3);margin-top:2px}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+</style></head><body>
+<div id="bar"></div><div class="deck" id="deck"></div>
+<div class="nav">
+<button id="prev">◀</button><span class="counter" id="counter">1/1</span><button id="next">▶</button>
+<button id="present" title="Present: fullscreen + auto-advance (Esc/P)">▶ Present</button>
+<button id="fs">⛶</button><span class="dots" id="dots"></span></div>
+<script>
+const DATA={"version": "prod-2.8.3", "overall": {"total": 85, "pct": 20, "status": {"In specification": 3, "Confirmed": 5, "In progress": 14, "Specified": 4, "Closed": 17, "New": 34, "On hold": 8}, "diff": {"Easy": 0, "Medium": 8, "Hard": 10, "Unknown": 67}, "prio": {"P0": 8, "P1": 11, "P2": 62, "P3": 4}, "assignees": [["Unassigned", 58], ["agung d", 9], ["dany christian", 7], ["Naftal Yunior", 6], ["Muhammad Aprizal Sanjaya", 2], ["Malik Ibrahim", 1], ["harry kurniawan", 1], ["Sabrina Kamila", 1]], "workload": [["agung d", 9, 0], ["Malik Ibrahim", 1, 0], ["harry kurniawan", 1, 0], ["dany christian", 7, 0], ["Naftal Yunior", 6, 0], ["Muhammad Aprizal Sanjaya", 2, 0], ["Sabrina Kamila", 1, 0], ["Unassigned", 58, 29]]}, "users": {"Malik Ibrahim": {"total": 1, "pct": 0, "status": {"Specified": 1}, "diff": {"Easy": 0, "Medium": 0, "Hard": 0, "Unknown": 1}, "prio": {"P0": 0, "P1": 0, "P2": 1, "P3": 0}, "assignees": [["Malik Ibrahim", 1]], "workload": [["Malik Ibrahim", 1, 0]]}, "Muhammad Aprizal Sanjaya": {"total": 2, "pct": 0, "status": {"In progress": 2}, "diff": {"Easy": 0, "Medium": 0, "Hard": 2, "Unknown": 0}, "prio": {"P0": 0, "P1": 0, "P2": 2, "P3": 0}, "assignees": [["Muhammad Aprizal Sanjaya", 2]], "workload": [["Muhammad Aprizal Sanjaya", 2, 0]]}, "Naftal Yunior": {"total": 6, "pct": 0, "status": {"In progress": 4, "New": 1, "Specified": 1}, "diff": {"Easy": 0, "Medium": 0, "Hard": 3, "Unknown": 3}, "prio": {"P0": 1, "P1": 0, "P2": 5, "P3": 0}, "assignees": [["Naftal Yunior", 6]], "workload": [["Naftal Yunior", 6, 0]]}, "Sabrina Kamila": {"total": 1, "pct": 0, "status": {"In progress": 1}, "diff": {"Easy": 0, "Medium": 1, "Hard": 0, "Unknown": 0}, "prio": {"P0": 0, "P1": 0, "P2": 1, "P3": 0}, "assignees": [["Sabrina Kamila", 1]], "workload": [["Sabrina Kamila", 1, 0]]}, "Unassigned": {"total": 58, "pct": 29, "status": {"In specification": 1, "In progress": 3, "Closed": 17, "New": 31, "Confirmed": 4, "On hold": 2}, "diff": {"Easy": 0, "Medium": 3, "Hard": 3, "Unknown": 52}, "prio": {"P0": 1, "P1": 7, "P2": 46, "P3": 4}, "assignees": [["Unassigned", 58]], "workload": [["Unassigned", 58, 29]]}, "agung d": {"total": 9, "pct": 0, "status": {"Confirmed": 1, "In progress": 1, "On hold": 6, "Specified": 1}, "diff": {"Easy": 0, "Medium": 2, "Hard": 0, "Unknown": 7}, "prio": {"P0": 4, "P1": 3, "P2": 2, "P3": 0}, "assignees": [["agung d", 9]], "workload": [["agung d", 9, 0]]}, "dany christian": {"total": 7, "pct": 0, "status": {"In progress": 3, "In specification": 2, "New": 2}, "diff": {"Easy": 0, "Medium": 2, "Hard": 2, "Unknown": 3}, "prio": {"P0": 2, "P1": 1, "P2": 4, "P3": 0}, "assignees": [["dany christian", 7]], "workload": [["dany christian", 7, 0]]}, "harry kurniawan": {"total": 1, "pct": 0, "status": {"Specified": 1}, "diff": {"Easy": 0, "Medium": 0, "Hard": 0, "Unknown": 1}, "prio": {"P0": 0, "P1": 0, "P2": 1, "P3": 0}, "assignees": [["harry kurniawan", 1]], "workload": [["harry kurniawan", 1, 0]]}}};
+const C={Easy:'--grn',Medium:'--org',Hard:'--red',Unknown:'--t3'};
+const PC={P0:'--red',P1:'--org',P2:'--pur',P3:'--t3'};
+const SC={'New':'--t3','In progress':'--info','In specification':'--info','Specified':'--info','Confirmed':'--info','Closed':'--grn','On hold':'--org','Rejected':'--red'};
+const cv=k=>getComputedStyle(document.documentElement).getPropertyValue(k)||k;
+function donut(pct){const R=46,Cc=2*Math.PI*R,dash=pct/100*Cc;
+return `<svg width="150" height="150" viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" fill="none" stroke="${cv('--bd')}" stroke-width="12"/>
+<circle cx="60" cy="60" r="${R}" fill="none" stroke="${cv('--cyan')}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${dash} ${Cc}" transform="rotate(-90 60 60)"/>
+<text x="60" y="60" text-anchor="middle" dominant-baseline="central" font-size="24" font-weight="700" fill="${cv('--t1')}">${pct}%</text></svg>`;}
+function vbars(obj,colorMap){const items=Object.entries(obj);const max=Math.max(1,...items.map(x=>x[1]));
+return `<div class="bars">`+items.map(([k,v])=>`<div class="bar-col"><div class="bar-v">${v}</div>
+<div class="bar-fill" style="height:${Math.round(v/max*90)+6}px;background:${cv(colorMap[k]||'--info')}"></div><div class="bar-k">${k}</div></div>`).join('')+`</div>`;}
+function hbars(items,textFmt){const max=Math.max(1,...items.map(x=>x[1]));
+return items.map(([k,v])=>`<div class="hbar"><div class="hbar-k">${k}</div>
+<div class="hbar-track"><div class="hbar-fill" style="width:${Math.round(v/max*100)}%;background:${cv('--info')}"></div></div>
+<div class="hbar-v">${textFmt?textFmt(v):v}</div></div>`).join('');}
+function statusBars(st){const order=['New','In progress','In specification','Specified','Confirmed','On hold','Closed','Rejected'];
+const items=order.filter(k=>st[k]!=null).map(k=>[k,st[k]]);const max=Math.max(1,...items.map(x=>x[1]));
+return items.map(([k,v])=>`<div class="hbar"><div class="hbar-k">${k}</div>
+<div class="hbar-track"><div class="hbar-fill" style="width:${Math.round(v/max*100)}%;background:${cv(SC[k]||'--t3')}"></div></div>
+<div class="hbar-v">${v}</div></div>`).join('');}
+function progressSlide(d){return `<div class="hero">
+<div class="card center"><div class="sec" style="align-self:flex-start">Overall</div>${donut(d.pct)}
+<div style="font-size:11px;color:var(--t3);margin-top:8px">${d.total} tasks · ${d.pct}% closed</div></div>
+<div class="card"><div class="sec">Task Status · Total ${d.total}</div>${statusBars(d.status)}</div></div>`;}
+function statSlide(d){return `<div class="grid4">
+<div class="card"><div class="sec">Difficulty</div>${vbars(d.diff,C)}</div>
+<div class="card"><div class="sec">Priority Mix</div>${vbars(d.prio,PC)}</div>
+<div class="card"><div class="sec">Assignees</div>${hbars(d.assignees)}</div>
+<div class="card"><div class="sec">Time Tracking</div>${hbars([['Spent',0],['Estimated',0],['Remaining',0]],v=>v+'h')}<div style="font-size:10px;color:var(--t3);margin-top:6px">* data est/spent null di dump — contoh</div></div></div>`;}
+function workloadSlide(d){return `<div class="card"><div class="sec">Team Workload</div>`+
+d.workload.map(([n,t,p])=>{const c=p>=70?'--grn':p>=40?'--pur':'--info';
+return `<div class="wl-row"><span class="wl-dot" style="background:${cv(c)}"></span>
+<div style="font-size:13px;font-weight:600">${n}</div><div style="font-size:12px;color:var(--t2)">${t} tasks</div>
+<div style="height:10px;background:var(--bd);border-radius:4px;overflow:hidden"><div style="width:${p}%;height:100%;background:${cv(c)}"></div></div>
+<div style="font-size:12px;text-align:right">${p}%</div></div>`;}).join('')+`</div>`;}
+// build slides
+const meta=`SatuInbox · ${DATA.version}`;
+const slides=[];
+slides.push({kind:'content',title:'Keseluruhan',name:'Progress',html:progressSlide(DATA.overall)});
+slides.push({kind:'content',title:'Keseluruhan',name:'Statistic Task',html:statSlide(DATA.overall)});
+slides.push({kind:'content',title:'Keseluruhan',name:'Team Workload',html:workloadSlide(DATA.overall)});
+const users=Object.keys(DATA.users).filter(u=>u!=='Unassigned'&&DATA.users[u].total>=2);
+users.forEach(u=>{const d=DATA.users[u];
+slides.push({kind:'divider',title:u});
+slides.push({kind:'content',title:u,name:'Progress',html:progressSlide(d)});
+slides.push({kind:'content',title:u,name:'Statistic Task',html:statSlide(d)});});
+const total=slides.length;
+const deck=document.getElementById('deck');
+deck.innerHTML=slides.map((s,i)=>{
+if(s.kind==='divider')return `<section class="slide slide-divider" data-idx="${i}"><div style="text-align:center">
+<div class="dv-eye">Per User</div><div class="dv-title">${s.title}</div><div class="dv-meta">${meta}</div></div></section>`;
+return `<section class="slide" data-idx="${i}"><div class="slide-head">
+<div class="slide-title"><b>${s.title}</b> · ${s.name}</div><div class="slide-meta">${meta} · ${i+1}/${total}</div></div>
+<div class="slide-body">${s.html}</div></section>`;}).join('');
+document.getElementById('dots').innerHTML=slides.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('');
+// nav logic (mirrors v1)
+const S=document.querySelectorAll('.deck .slide'),D=document.querySelectorAll('#dots i'),ct=document.getElementById('counter'),bar=document.getElementById('bar');
+let idx=0,timer=null;const MS=8000;
+function restartBar(){if(bar){bar.style.animation='none';void bar.offsetWidth;bar.style.animation='';}
+clearTimeout(timer);if(document.body.classList.contains('presenting')&&!document.body.classList.contains('paused')&&idx<S.length-1)timer=setTimeout(()=>go(idx+1),MS);}
+function go(n){idx=Math.max(0,Math.min(S.length-1,n));
+S.forEach((s,i)=>s.classList.toggle('active',i===idx));D.forEach((d,i)=>d.classList.toggle('on',i===idx));
+ct.textContent=(idx+1)+'/'+S.length;document.getElementById('prev').disabled=idx===0;document.getElementById('next').disabled=idx===S.length-1;
+if(document.body.classList.contains('presenting'))restartBar();}
+function togglePresent(){const on=!document.body.classList.contains('presenting');
+document.body.classList.toggle('presenting',on);document.body.classList.remove('paused');
+if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});restartBar();}
+document.getElementById('prev').onclick=()=>go(idx-1);
+document.getElementById('next').onclick=()=>go(idx+1);
+document.getElementById('present').onclick=togglePresent;
+document.getElementById('fs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});};
+document.addEventListener('keydown',e=>{
+if(e.key==='p'||e.key==='P'){if(document.body.classList.contains('presenting')){document.body.classList.toggle('paused');restartBar();}return;}
+if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(idx+1);}
+if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(idx-1);}
+if(e.key==='Escape'&&document.body.classList.contains('presenting')){document.body.classList.remove('presenting','paused');clearTimeout(timer);}});
+S[0].classList.add('active');
+</script></body></html>

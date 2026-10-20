@@ -2146,3 +2146,24 @@ app.listen(PORT, () => {
   console.log(`  Test cases   : ${tc}`);
   startWatcher();
 });
+
+// ─── GRACEFUL SHUTDOWN ─────────────────────────────────────────────────────────
+// Ctrl-C di VSCode/terminal kirim SIGINT. Tanpa ini, Node mati sebelum WAL
+// ter-checkpoint → sidecar qa.db-wal/-shm stale → restart berikutnya crash
+// "disk I/O error" (SQLITE_IOERR_SHMOPEN). Checkpoint + close sebelum exit.
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`\n${signal} diterima — checkpoint WAL & tutup DB...`);
+  try {
+    db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    db.close();
+    console.log("DB closed cleanly.");
+  } catch (e) {
+    console.error("Shutdown error:", e.message);
+  }
+  process.exit(0);
+}
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));

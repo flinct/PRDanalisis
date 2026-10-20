@@ -1,5 +1,64 @@
 // ui-tracker-v2.js — Dashboard v2 Tracker page. Extracted 2026-10-13.
 window.TrackerV2Module = (function () {
+// ── OpenProject time helpers ──
+// OP returns durations as ISO-8601 strings (e.g. "PT4H", "P1DT8H", "PT0S"), not numbers.
+// Parse to decimal hours; passthrough if already numeric; NaN/empty → 0.
+function opHours(v) {
+  if (v == null || v === "") return 0;
+  if (typeof v === "number") return isFinite(v) ? v : 0;
+  if (typeof v !== "string") return 0;
+  const m = v.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/);
+  if (!m) { const n = parseFloat(v); return isFinite(n) ? n : 0; }
+  const d = parseFloat(m[1] || 0), h = parseFloat(m[2] || 0), min = parseFloat(m[3] || 0), s = parseFloat(m[4] || 0);
+  return d * 24 + h + min / 60 + s / 3600;
+}
+// Format decimal hours as "Xh Ym" (e.g. 4.5 → "4h 30m", 0.5 → "30m", 0 → "0m").
+function fmtHours(h) {
+  if (!isFinite(h) || h < 0) h = 0;
+  const totalMin = Math.round(h * 60);
+  const hrs = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  if (hrs && mins) return hrs + "h " + mins + "m";
+  if (hrs) return hrs + "h";
+  return mins + "m";
+}
+// ── Priority: OP priority name → roadmap P-scale (rank-aligned) ──
+// urgent=P0, high=P1, normal=P2, low=P3. (Dashboard-local: do NOT reuse rmPrioFromOp,
+// which maps urgent→P1 for a different purpose.)
+function prioFromOp(name) {
+  const n = String(name || "").trim().toLowerCase();
+  if (n === "urgent") return "P0";
+  if (n === "high") return "P1";
+  if (n === "normal") return "P2";
+  if (n === "low") return "P3";
+  return "P2"; // unmapped → treat as normal
+}
+// ── Milestone = roadmap category. Reuse roadmap engine (ui-roadmap.js exposes these on window). ──
+// suggestCategory(title,desc) → slug; RM_CATEGORY_DEFAULTS → vocab (slug/name/tier). Fallback if module absent.
+const RM_CATS = (typeof window !== "undefined" && window.RM_CATEGORY_DEFAULTS) || [{ slug: "ops", name: "Ops, QA & BAU", tier: "supporting" }];
+const RM_CAT_NAME = {}, RM_CAT_TIER = {}, RM_CAT_ORDER = {};
+RM_CATS.forEach((c, i) => { RM_CAT_NAME[c.slug] = c.name; RM_CAT_TIER[c.slug] = c.tier; RM_CAT_ORDER[c.slug] = i; });
+function wpCategory(wp) {
+  const fn = (typeof window !== "undefined" && window.rmSuggestCategory);
+  if (fn) return fn(wp.subject || wp.typeName || "", wp.description || "");
+  return "ops";
+}
+// ── Difficulty from ROADMAP-META "Impact/Effort/Testing: X / Y / Z" in description ──
+// Difficulty driven by Effort + Testing only (how hard to build+test), not Impact.
+// Score H=3,M=2,L=1; "-"/missing skipped. avg≥2.5 Hard, ≥1.5 Medium, <1.5 Easy.
+// No parsable Effort/Testing → "Unknown".
+function wpDifficulty(wp) {
+  const desc = wp.description || wp.rawDescription || "";
+  const m = desc.match(/Impact\/Effort\/Testing:\s*([^\n<]+)/i);
+  if (!m) return "Unknown";
+  const parts = m[1].split("/").map(s => s.trim().toUpperCase());
+  if (parts.length !== 3) return "Unknown";
+  const S = { H: 3, M: 2, L: 1 };
+  const scores = [parts[1], parts[2]].map(v => S[v]).filter(v => v != null);
+  if (!scores.length) return "Unknown";
+  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+  return avg >= 2.5 ? "Hard" : avg >= 1.5 ? "Medium" : "Easy";
+}
 // ── TrackerPage: Project Tracker connected to OpenProject ──
 function TrackerPage() {
     const DV2 = window.DV2, dv2Card = window.dv2Card, dv2SecTitle = window.dv2SecTitle, dv2Root = window.dv2Root;
@@ -12,6 +71,10 @@ function TrackerPage() {
   const [timeFilter, setTimeFilter] = React.useState(() => localStorage.getItem("tp_time") || "week");
   const [userFilter, setUserFilter] = React.useState(() => localStorage.getItem("tp_user") || "all");
   const [selUser, setSelUser] = React.useState(() => { try { return JSON.parse(localStorage.getItem("tp_selUser") || "null"); } catch { return null; } });
+  const [selCat, setSelCat] = React.useState(null); // milestone-breakdown: selected category slug (null = show all grouped)
+  const [mbStatus, setMbStatus] = React.useState("active"); // active | all | done | hold
+  const [mbQ, setMbQ] = React.useState("");
+  const [mbOpen, setMbOpen] = React.useState({}); // wp.id -> expanded
   // persist tracker state to localStorage
   React.useEffect(() => { try { selVer ? localStorage.setItem("tp_ver", JSON.stringify(selVer)) : localStorage.removeItem("tp_ver"); } catch {} }, [selVer]);
   React.useEffect(() => { localStorage.setItem("tp_time", timeFilter); }, [timeFilter]);
@@ -79,7 +142,7 @@ function TrackerPage() {
   const statusGroups = {};
   filtered.forEach(wp => { const s = mapOpStatusId(wp.statusId || 0); statusGroups[s] = (statusGroups[s] || 0) + 1; });
   const prioGroups = {};
-  filtered.forEach(wp => { const p = rmPrioFromOp(wp.priorityName); prioGroups[p] = (prioGroups[p] || 0) + 1; });
+  filtered.forEach(wp => { const p = prioFromOp(wp.priorityName); prioGroups[p] = (prioGroups[p] || 0) + 1; });
   const byAssignee = {};
   filtered.forEach(wp => {
     const name = wp.assigneeName || "Unassigned";
@@ -104,44 +167,42 @@ function TrackerPage() {
   const col = (title, items) => (
     <div style={dv2Card}>
       <div style={dv2SecTitle}>{title}</div>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 12, height: 120 }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: "clamp(10px,.8vw,20px)", height: "clamp(120px,10vw,240px)" }}>
         {items.map(([k, v, c]) => (
           <div key={k} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-            <div style={{ fontSize: 11, color: DV2.T2 }}>{v}</div>
+            <div style={{ fontSize: "clamp(11px,.72vw,18px)", color: DV2.T2 }}>{v}</div>
             <div style={{ width: "100%", height: Math.round((v / Math.max(1, ...items.map(x => x[1]))) * 90) + 6, background: c, borderRadius: "4px 4px 0 0" }} />
-            <div style={{ fontSize: 10, color: DV2.T3, textAlign: "center" }}>{k}</div>
+            <div style={{ fontSize: "clamp(10px,.62vw,16px)", color: DV2.T3, textAlign: "center" }}>{k}</div>
           </div>
         ))}
       </div>
     </div>
   );
-  const hbarCol = (title, items, max) => (
+  const hbarCol = (title, items, max, textVals) => (
     <div style={dv2Card}>
       <div style={dv2SecTitle}>{title}</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {items.map(([k, v, c]) => (
+        {items.map(([k, v, c, disp]) => {
+          const num = typeof v === "number" ? v : parseFloat(v) || 0;
+          return (
           <div key={k} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ width: 90, fontSize: 11, color: DV2.T2, textAlign: "right" }}>{k}</div>
-            <div style={{ flex: 1, height: 14, background: DV2.BORDER, borderRadius: 4, overflow: "hidden" }}>
-              <div style={{ width: Math.round((v / max) * 100) + "%", height: "100%", background: c }} />
+            <div style={{ width: "clamp(90px,6vw,150px)", fontSize: "clamp(11px,.68vw,18px)", color: DV2.T2, textAlign: "right" }}>{k}</div>
+            <div style={{ flex: 1, height: "clamp(14px,1vw,22px)", background: DV2.BORDER, borderRadius: 4, overflow: "hidden" }}>
+              <div style={{ width: Math.round((num / max) * 100) + "%", height: "100%", background: c }} />
             </div>
-            <div style={{ width: 24, fontSize: 11, color: DV2.T1 }}>{v}</div>
+            <div style={{ width: textVals ? "clamp(72px,5vw,120px)" : "clamp(24px,2vw,44px)", fontSize: "clamp(11px,.68vw,18px)", color: DV2.T1, whiteSpace: "nowrap" }}>{disp != null ? disp : v}</div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
   const pill = (text, color) => (
     <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: 10, fontSize: 11, fontWeight: 600, color, background: color + "2E", whiteSpace: "nowrap" }}>{text}</span>
   );
-  // difficulty from effort/impact (OP WPs don't have these, use priority as proxy)
-  const diffGroups = { Easy: 0, Medium: 0, Hard: 0 };
-  filtered.forEach(wp => {
-    const p = rmPrioFromOp(wp.priorityName);
-    if (p === "P0" || p === "P1") diffGroups.Hard++;
-    else if (p === "P2") diffGroups.Medium++;
-    else diffGroups.Easy++;
-  });
+  // difficulty from ROADMAP-META Effort+Testing in description (not priority)
+  const diffGroups = { Easy: 0, Medium: 0, Hard: 0, Unknown: 0 };
+  filtered.forEach(wp => { diffGroups[wpDifficulty(wp)]++; });
   return (
     <div style={dv2Root}>
       {/* sub-header strip — matched to image: Project Tracker · version · date range + time/user filters */}
@@ -186,6 +247,27 @@ function TrackerPage() {
               borderLeft: "1px solid " + DV2.BORDER }}>Per User</div>
         </div>
         {selVer && <span style={{ padding: "4px 10px", borderRadius: 6, fontSize: 11, color: DV2.T2, background: DV2.PANEL, border: "1px solid " + DV2.BORDER }}>{selVer.name}</span>}
+        {/* Presentation Mode launcher */}
+        {!loading && total > 0 && window.TrackerPresentation && (() => {
+          const launch = (asOperator) => {
+            const periodMap = { week: "week14", lastweek: "week14", month: "month60", lastmonth: "month60", all: "all" };
+            window.TrackerPresentation.open({
+              version: selVer ? selVer.name : "",
+              wps: wps,                       // raw unfiltered — presentation applies its own period filter
+              initialPeriod: periodMap[timeFilter] || "all",
+              catName: RM_CAT_NAME, catTier: RM_CAT_TIER, catOrder: RM_CAT_ORDER,
+              suggestCat: (title, desc) => wpCategory({ subject: title, description: desc }),
+              mapStatus: (sid) => mapOpStatusId(sid || 0),
+            });
+            if (asOperator) setTimeout(() => { const b = document.querySelector("#tp-root .tp-opbtn"); if (b) b.click(); }, 60);
+          };
+          return (
+            <div style={{ display: "flex", gap: 6 }}>
+              <span onClick={() => launch(false)} style={{ padding: "4px 12px", borderRadius: 6, fontSize: 12, fontWeight: 600, color: "#fff", background: DV2.ACCENT || DV2.INFO, cursor: "pointer" }}>▶ Present</span>
+              <span onClick={() => launch(true)} style={{ padding: "4px 12px", borderRadius: 6, fontSize: 12, color: DV2.T1, background: DV2.PANEL, border: "1px solid " + DV2.BORDER, cursor: "pointer" }}>◫ Operator</span>
+            </div>
+          );
+        })()}
       </div>
       {/* per-user selector row */}
       {userFilter === "per" && (
@@ -231,17 +313,17 @@ function TrackerPage() {
       </div>
       {/* chart row */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
-        {col("Difficulty", [["Easy", diffGroups.Easy, DV2.GRN], ["Medium", diffGroups.Medium, DV2.ORG], ["Hard", diffGroups.Hard, DV2.RED]])}
+        {col("Difficulty", [["Easy", diffGroups.Easy, DV2.GRN], ["Medium", diffGroups.Medium, DV2.ORG], ["Hard", diffGroups.Hard, DV2.RED], ["Unknown", diffGroups.Unknown, DV2.T3]])}
         {col("Priority Mix", prioBars)}
         {hbarCol("Assignees", Object.entries(byAssignee).map(([name, d]) => [name, d.total, DV2.INFO]).sort((a, b) => b[1] - a[1]), Math.max(1, ...Object.values(byAssignee).map(d => d.total)))}
         {(() => {
-          const totalSpent = filtered.reduce((s, wp) => s + (wp.spentTime || 0), 0);
-          const totalEst = filtered.reduce((s, wp) => s + (wp.estimatedTime || 0), 0);
+          const totalSpent = filtered.reduce((s, wp) => s + opHours(wp.spentTime), 0);
+          const totalEst = filtered.reduce((s, wp) => s + opHours(wp.estimatedTime), 0);
           return hbarCol("Time Tracking", [
-            ["Spent", totalSpent, DV2.CYAN],
-            ["Estimated", totalEst, DV2.PUR],
-            ["Remaining", Math.max(0, totalEst - totalSpent), DV2.GRN],
-          ], Math.max(1, totalEst, totalSpent));
+            ["Spent", fmtHours(totalSpent), DV2.CYAN],
+            ["Estimated", fmtHours(totalEst), DV2.PUR],
+            ["Remaining", fmtHours(Math.max(0, totalEst - totalSpent)), DV2.GRN],
+          ], Math.max(1, totalEst, totalSpent), true);
         })()}
       </div>
       {/* team workload */}
@@ -265,26 +347,136 @@ function TrackerPage() {
           })}
         </div>
       </div>
-      {/* task list */}
-      <div style={dv2Card}>
-        <div style={dv2SecTitle}>Task List</div>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          {filtered.map((wp, i) => {
-            const st = mapOpStatusId(wp.statusId || 0);
-            const pr = rmPrioFromOp(wp.priorityName);
-            return (
-              <div key={wp.id} style={{ display: "grid", gridTemplateColumns: "1fr 120px 96px 80px 80px 56px", alignItems: "center", gap: 10, padding: "10px 0", borderBottom: "1px solid " + DV2.BORDER, fontSize: 13, color: DV2.T1 }}>
-                <div><span style={{ color: DV2.T3 }}>▸ </span>{wp.subject || wp.typeName || "—"}</div>
-                <div style={{ fontSize: 12, color: DV2.T2 }}>{wp.assigneeName || "—"}</div>
-                <div>{pill(st, STATUS_COLORS[st] || DV2.T3)}</div>
-                <div style={{ fontSize: 12, color: DV2.T2 }}>{wp.percentageDone || 0}%</div>
-                <div style={{ fontSize: 12, color: DV2.T2 }}>{(wp.spentTime || 0) + "h / " + (wp.estimatedTime || 0) + "h"}</div>
-                <div>{pill(pr, prioColor[pr])}</div>
+      {/* milestone breakdown (ganti Task List) — milestone = roadmap category */}
+      {(() => {
+        const DONE = (s) => s === "Closed" || s === "Rejected";
+        const HOLDs = (s) => s === "On Hold";
+        const PROG = (s) => s === "In Progress";
+        const MB_STATUS = [["active", "Aktif"], ["all", "Semua"], ["done", "Selesai"], ["hold", "On Hold"]];
+        const DIFF_COLOR = { Easy: DV2.GRN, Medium: DV2.ORG, Hard: DV2.RED, Unknown: DV2.T3 };
+        // attach category + derived status-name to each filtered WP
+        const tagged = filtered.map((wp) => ({ wp, cat: wpCategory(wp), st: mapOpStatusId(wp.statusId || 0) }));
+        const q = mbQ.trim().toLowerCase();
+        const visible = tagged.filter(({ wp, cat, st }) => {
+          if (selCat && cat !== selCat) return false;
+          if (mbStatus === "active" && DONE(st)) return false;
+          if (mbStatus === "done" && !DONE(st)) return false;
+          if (mbStatus === "hold" && !HOLDs(st)) return false;
+          if (q && !String(wp.subject || "").toLowerCase().includes(q) && !String(wp.description || "").toLowerCase().includes(q)) return false;
+          return true;
+        });
+        // group visible by category, ordered by vocab
+        const byCat = {};
+        tagged.forEach((t) => { (byCat[t.cat] = byCat[t.cat] || []).push(t); });
+        const catList = Object.keys(byCat).sort((a, b) => (RM_CAT_ORDER[a] != null ? RM_CAT_ORDER[a] : 99) - (RM_CAT_ORDER[b] != null ? RM_CAT_ORDER[b] : 99));
+        const agg = (list) => {
+          const a = { n: list.length, done: 0, prog: 0, hold: 0, planned: 0, est: 0 };
+          list.forEach(({ wp, st }) => { if (DONE(st)) a.done++; else if (HOLDs(st)) a.hold++; else if (PROG(st)) a.prog++; else a.planned++; a.est += opHours(wp.estimatedTime); });
+          a.pct = a.n ? Math.round((a.done / a.n) * 100) : 0;
+          return a;
+        };
+        const PRIO_W = { P0: 0, P1: 1, P2: 2, P3: 3 };
+        const sortRows = (l) => l.slice().sort((x, y) => (PRIO_W[prioFromOp(x.wp.priorityName)] - PRIO_W[prioFromOp(y.wp.priorityName)]) || String(x.wp.subject || "").localeCompare(String(y.wp.subject || "")));
+        const tierBadge = (tier) => (
+          <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: .7, borderRadius: 5, padding: "2px 7px", color: tier === "supporting" ? DV2.T3 : DV2.INFO, background: (tier === "supporting" ? DV2.T3 : DV2.INFO) + "2E" }}>{tier === "supporting" ? "SUPPORTING" : "PRIMARY"}</span>
+        );
+        const rowGrid = { display: "grid", gridTemplateColumns: "1fr 120px 96px 90px 80px 56px", alignItems: "start", gap: 10, padding: "9px 0", borderBottom: "1px solid " + DV2.BORDER, fontSize: 13, color: DV2.T1 };
+        const taskRow = ({ wp, st }, showCat) => {
+          const pr = prioFromOp(wp.priorityName);
+          const diff = wpDifficulty(wp);
+          const open = !!mbOpen[wp.id];
+          return (
+            <div key={wp.id} style={rowGrid}>
+              <div>
+                <div style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
+                  <span onClick={() => setMbOpen((m) => ({ ...m, [wp.id]: !m[wp.id] }))} style={{ cursor: "pointer", color: open ? DV2.CYAN : DV2.T3, userSelect: "none", transform: open ? "rotate(90deg)" : "none", display: "inline-block", transition: "transform .1s" }}>▸</span>
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{wp.subject || wp.typeName || "—"}</div>
+                    <div style={{ marginTop: 2, display: "flex", gap: 5, flexWrap: "wrap", fontSize: 10, color: DV2.T3 }}>
+                      <span style={{ border: "1px solid " + DV2.BORDER, borderRadius: 4, padding: "1px 5px" }}>#OP-{wp.id}</span>
+                      <span style={{ border: "1px solid " + DV2.BORDER, borderRadius: 4, padding: "1px 5px" }}>{wp.typeName || "Task"}</span>
+                      {wp.parentName ? <span style={{ border: "1px solid " + DV2.INFO + "66", color: DV2.INFO, borderRadius: 4, padding: "1px 5px" }}>↳ {String(wp.parentName).slice(0, 26)}</span> : null}
+                      {showCat ? <span style={{ border: "1px solid " + DV2.BORDER, borderRadius: 4, padding: "1px 5px" }}>{RM_CAT_NAME[wpCategory(wp)] || wpCategory(wp)}</span> : null}
+                    </div>
+                    {open ? <div style={{ marginTop: 6, fontSize: 11, color: DV2.T2, borderLeft: "2px solid " + DV2.BORDER, paddingLeft: 8, whiteSpace: "pre-wrap" }}>{String(wp.description || "(tanpa deskripsi)").replace(/<!--[\s\S]*?-->/g, "").trim().slice(0, 600) || "(tanpa deskripsi)"}</div> : null}
+                  </div>
+                </div>
               </div>
-            );
-          })}
-        </div>
-      </div>
+              <div style={{ fontSize: 12, color: DV2.T2 }}>{wp.assigneeName || "—"}</div>
+              <div>{pill(st, STATUS_COLORS[st] || DV2.T3)}</div>
+              <div>{pill(pr, prioColor[pr])}</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: DIFF_COLOR[diff] }}>{diff}</div>
+              <div style={{ fontSize: 12, color: DV2.T2 }}>{wp.estimatedTime ? fmtHours(opHours(wp.estimatedTime)) : "—"}</div>
+            </div>
+          );
+        };
+        return (
+          <div style={dv2Card}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
+              <div style={dv2SecTitle}>Milestone Breakdown{selCat ? " · " + (RM_CAT_NAME[selCat] || selCat) : ""}</div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <input value={mbQ} onChange={(e) => setMbQ(e.target.value)} placeholder="Cari judul / deskripsi…" style={{ background: DV2.PANEL, border: "1px solid " + DV2.BORDER, borderRadius: 6, color: DV2.T1, padding: "5px 9px", fontSize: 12, outline: "none" }} />
+                {selCat ? <span onClick={() => setSelCat(null)} style={{ cursor: "pointer", fontSize: 11, color: DV2.CYAN, border: "1px solid " + DV2.CYAN + "55", borderRadius: 6, padding: "4px 10px" }}>✕ semua kategori</span> : null}
+                <div style={{ display: "flex", border: "1px solid " + DV2.BORDER, borderRadius: 6, overflow: "hidden" }}>
+                  {MB_STATUS.map(([k, label]) => (
+                    <div key={k} onClick={() => setMbStatus(k)} style={{ padding: "4px 10px", fontSize: 11, cursor: "pointer", fontWeight: mbStatus === k ? 600 : 400, color: mbStatus === k ? DV2.T1 : DV2.T3, background: mbStatus === k ? DV2.INFO + "22" : "transparent" }}>{label}</div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {/* category cards */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 10, marginBottom: 16 }}>
+              {catList.map((cat) => {
+                const a = agg(byCat[cat]);
+                const tier = RM_CAT_TIER[cat] || "primary";
+                return (
+                  <div key={cat} onClick={() => setSelCat(selCat === cat ? null : cat)} style={{ cursor: "pointer", background: DV2.PANEL, border: "1px solid " + (selCat === cat ? DV2.CYAN : DV2.BORDER), borderRadius: 10, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      {tierBadge(tier)}
+                      <span style={{ fontSize: 11, color: DV2.T2 }}><b style={{ color: DV2.T1 }}>{a.n}</b> task</span>
+                    </div>
+                    <div style={{ fontSize: 12.5, fontWeight: 600, color: DV2.T1 }}>{RM_CAT_NAME[cat] || cat}</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <div style={{ flex: 1, height: 7, background: DV2.BORDER, borderRadius: 5, overflow: "hidden" }}><div style={{ width: a.pct + "%", height: "100%", background: DV2.CYAN }} /></div>
+                      <b style={{ fontSize: 11, color: DV2.T1 }}>{a.pct}%</b>
+                    </div>
+                    <div style={{ fontSize: 10.5, color: DV2.T3, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <span><b style={{ color: DV2.T1 }}>{a.done}</b> selesai</span><span><b style={{ color: DV2.T1 }}>{a.prog}</b> jalan</span><span><b style={{ color: DV2.T1 }}>{a.hold}</b> hold</span><span>est <b style={{ color: DV2.T1 }}>{fmtHours(a.est)}</b></span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {/* table header */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 120px 96px 90px 80px 56px", gap: 10, padding: "6px 0", fontSize: 10.5, textTransform: "uppercase", letterSpacing: .5, color: DV2.T3, borderBottom: "1px solid " + DV2.BORDER }}>
+              <span>Judul &amp; deskripsi</span><span>Assignee</span><span>Status</span><span>Prio</span><span>Difficulty</span><span>Est</span>
+            </div>
+            {/* rows: flat if a category selected, else grouped per category */}
+            {visible.length === 0 ? (
+              <div style={{ padding: 22, textAlign: "center", fontSize: 12, color: DV2.T3 }}>Tidak ada task cocok filter.</div>
+            ) : selCat ? (
+              <div>{sortRows(visible).map((t) => taskRow(t, false))}</div>
+            ) : (
+              <div>{catList.map((cat) => {
+                const list = sortRows(visible.filter((t) => t.cat === cat));
+                if (!list.length) return null;
+                const a = agg(byCat[cat]);
+                const tier = RM_CAT_TIER[cat] || "primary";
+                return (
+                  <div key={cat}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "14px 0 2px", padding: "6px 10px", background: DV2.INFO + "14", border: "1px solid " + DV2.BORDER, borderRadius: 8 }}>
+                      {tierBadge(tier)}
+                      <span style={{ fontWeight: 600, fontSize: 12.5, color: DV2.T1 }}>{RM_CAT_NAME[cat] || cat}</span>
+                      <span style={{ marginLeft: "auto", fontSize: 11, color: DV2.T3, display: "flex", gap: 10 }}><span>{list.length} task</span><span>{a.pct}%</span><span>{a.done} selesai</span></span>
+                    </div>
+                    {list.map((t) => taskRow(t, false))}
+                  </div>
+                );
+              })}</div>
+            )}
+          </div>
+        );
+      })()}
       </>)}
     </div>
   );

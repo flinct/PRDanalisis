@@ -1,0 +1,374 @@
+{
+ "version": "prod-2.8.3",
+ "overall": {
+  "total": 85,
+  "pct": 20,
+  "status": {
+   "In specification": 3,
+   "Confirmed": 5,
+   "In progress": 14,
+   "Specified": 4,
+   "Closed": 17,
+   "New": 34,
+   "On hold": 8
+  },
+  "diff": {
+   "Easy": 0,
+   "Medium": 8,
+   "Hard": 10,
+   "Unknown": 67
+  },
+  "prio": {
+   "P0": 8,
+   "P1": 11,
+   "P2": 62,
+   "P3": 4
+  },
+  "assignees": [
+   [
+    "Unassigned",
+    58
+   ],
+   [
+    "agung d",
+    9
+   ],
+   [
+    "dany christian",
+    7
+   ],
+   [
+    "Naftal Yunior",
+    6
+   ],
+   [
+    "Muhammad Aprizal Sanjaya",
+    2
+   ],
+   [
+    "Malik Ibrahim",
+    1
+   ],
+   [
+    "harry kurniawan",
+    1
+   ],
+   [
+    "Sabrina Kamila",
+    1
+   ]
+  ],
+  "workload": [
+   [
+    "agung d",
+    9,
+    0
+   ],
+   [
+    "Malik Ibrahim",
+    1,
+    0
+   ],
+   [
+    "harry kurniawan",
+    1,
+    0
+   ],
+   [
+    "dany christian",
+    7,
+    0
+   ],
+   [
+    "Naftal Yunior",
+    6,
+    0
+   ],
+   [
+    "Muhammad Aprizal Sanjaya",
+    2,
+    0
+   ],
+   [
+    "Sabrina Kamila",
+    1,
+    0
+   ],
+   [
+    "Unassigned",
+    58,
+    29
+   ]
+  ]
+ },
+ "users": {
+  "Malik Ibrahim": {
+   "total": 1,
+   "pct": 0,
+   "status": {
+    "Specified": 1
+   },
+   "diff": {
+    "Easy": 0,
+    "Medium": 0,
+    "Hard": 0,
+    "Unknown": 1
+   },
+   "prio": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   },
+   "assignees": [
+    [
+     "Malik Ibrahim",
+     1
+    ]
+   ],
+   "workload": [
+    [
+     "Malik Ibrahim",
+     1,
+     0
+    ]
+   ]
+  },
+  "Muhammad Aprizal Sanjaya": {
+   "total": 2,
+   "pct": 0,
+   "status": {
+    "In progress": 2
+   },
+   "diff": {
+    "Easy": 0,
+    "Medium": 0,
+    "Hard": 2,
+    "Unknown": 0
+   },
+   "prio": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 2,
+    "P3": 0
+   },
+   "assignees": [
+    [
+     "Muhammad Aprizal Sanjaya",
+     2
+    ]
+   ],
+   "workload": [
+    [
+     "Muhammad Aprizal Sanjaya",
+     2,
+     0
+    ]
+   ]
+  },
+  "Naftal Yunior": {
+   "total": 6,
+   "pct": 0,
+   "status": {
+    "In progress": 4,
+    "New": 1,
+    "Specified": 1
+   },
+   "diff": {
+    "Easy": 0,
+    "Medium": 0,
+    "Hard": 3,
+    "Unknown": 3
+   },
+   "prio": {
+    "P0": 1,
+    "P1": 0,
+    "P2": 5,
+    "P3": 0
+   },
+   "assignees": [
+    [
+     "Naftal Yunior",
+     6
+    ]
+   ],
+   "workload": [
+    [
+     "Naftal Yunior",
+     6,
+     0
+    ]
+   ]
+  },
+  "Sabrina Kamila": {
+   "total": 1,
+   "pct": 0,
+   "status": {
+    "In progress": 1
+   },
+   "diff": {
+    "Easy": 0,
+    "Medium": 1,
+    "Hard": 0,
+    "Unknown": 0
+   },
+   "prio": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   },
+   "assignees": [
+    [
+     "Sabrina Kamila",
+     1
+    ]
+   ],
+   "workload": [
+    [
+     "Sabrina Kamila",
+     1,
+     0
+    ]
+   ]
+  },
+  "Unassigned": {
+   "total": 58,
+   "pct": 29,
+   "status": {
+    "In specification": 1,
+    "In progress": 3,
+    "Closed": 17,
+    "New": 31,
+    "Confirmed": 4,
+    "On hold": 2
+   },
+   "diff": {
+    "Easy": 0,
+    "Medium": 3,
+    "Hard": 3,
+    "Unknown": 52
+   },
+   "prio": {
+    "P0": 1,
+    "P1": 7,
+    "P2": 46,
+    "P3": 4
+   },
+   "assignees": [
+    [
+     "Unassigned",
+     58
+    ]
+   ],
+   "workload": [
+    [
+     "Unassigned",
+     58,
+     29
+    ]
+   ]
+  },
+  "agung d": {
+   "total": 9,
+   "pct": 0,
+   "status": {
+    "Confirmed": 1,
+    "In progress": 1,
+    "On hold": 6,
+    "Specified": 1
+   },
+   "diff": {
+    "Easy": 0,
+    "Medium": 2,
+    "Hard": 0,
+    "Unknown": 7
+   },
+   "prio": {
+    "P0": 4,
+    "P1": 3,
+    "P2": 2,
+    "P3": 0
+   },
+   "assignees": [
+    [
+     "agung d",
+     9
+    ]
+   ],
+   "workload": [
+    [
+     "agung d",
+     9,
+     0
+    ]
+   ]
+  },
+  "dany christian": {
+   "total": 7,
+   "pct": 0,
+   "status": {
+    "In progress": 3,
+    "In specification": 2,
+    "New": 2
+   },
+   "diff": {
+    "Easy": 0,
+    "Medium": 2,
+    "Hard": 2,
+    "Unknown": 3
+   },
+   "prio": {
+    "P0": 2,
+    "P1": 1,
+    "P2": 4,
+    "P3": 0
+   },
+   "assignees": [
+    [
+     "dany christian",
+     7
+    ]
+   ],
+   "workload": [
+    [
+     "dany christian",
+     7,
+     0
+    ]
+   ]
+  },
+  "harry kurniawan": {
+   "total": 1,
+   "pct": 0,
+   "status": {
+    "Specified": 1
+   },
+   "diff": {
+    "Easy": 0,
+    "Medium": 0,
+    "Hard": 0,
+    "Unknown": 1
+   },
+   "prio": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 1,
+    "P3": 0
+   },
+   "assignees": [
+    [
+     "harry kurniawan",
+     1
+    ]
+   ],
+   "workload": [
+    [
+     "harry kurniawan",
+     1,
+     0
+    ]
+   ]
+  }
+ }
+}

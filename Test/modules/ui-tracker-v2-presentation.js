@@ -1,0 +1,448 @@
+// ui-tracker-v2-presentation.js — Presentation Mode overlay for Dashboard Tracker V2.
+// Vanilla DOM overlay generated from a data snapshot passed by TrackerPage (React).
+// Features: All View / Per User mode, Operator + Viewer sync (BroadcastChannel),
+// per-page PDF attachments (PDF.js), period filter inside presentation.
+// Public API: window.TrackerPresentation.open(snapshot), .isOpen()
+window.TrackerPresentation = (function () {
+  "use strict";
+  var CH = "tracker-v2-presentation";
+  var PDFJS_SRC = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+  var PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+  // ---------- OpenProject duration helpers (mirror of tracker) ----------
+  function opHours(v) {
+    if (v == null || v === "") return 0;
+    if (typeof v === "number") return isFinite(v) ? v : 0;
+    if (typeof v !== "string") return 0;
+    var m = v.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/);
+    if (!m) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
+    return (parseFloat(m[1] || 0)) * 24 + parseFloat(m[2] || 0) + parseFloat(m[3] || 0) / 60 + parseFloat(m[4] || 0) / 3600;
+  }
+  function fmtHours(h) {
+    if (!isFinite(h) || h < 0) h = 0;
+    var t = Math.round(h * 60), hr = Math.floor(t / 60), mi = t % 60;
+    if (hr && mi) return hr + "h " + mi + "m"; if (hr) return hr + "h"; return mi + "m";
+  }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+  function hue(n) { var h = 0; n = String(n || ""); for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 360; return h; }
+  function ini(n) { return String(n || "").split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase(); }
+
+  // ---------- state ----------
+  var snap = null;      // full snapshot from React: { version, wps[], catName, catTier, catOrder, suggestCat, mapStatus }
+  var ATT = [];         // attachments
+  var mode = "all";     // all | user
+  var period = "all";   // all | week14 | month60  (presentation-local filter)
+  var slides = [];
+  var idx = 0, timer = null, MS = 9000;
+  var root = null, bc = null;
+
+  // ---------- derived-data engine (built from snapshot given current period) ----------
+  function inPeriod(wp) {
+    if (period === "all") return true;
+    var ts = new Date(wp.updatedAt || wp.createdAt || 0);
+    if (isNaN(ts)) return false;
+    var age = Date.now() - ts.getTime(), day = 864e5;
+    if (period === "week14") return age <= 14 * day;   // This + Last Week
+    if (period === "month60") return age <= 60 * day;  // This + Last Month
+    return true;
+  }
+  function prioOf(name) { var n = String(name || "").trim().toLowerCase(); return n === "urgent" ? "P0" : n === "high" ? "P1" : n === "low" ? "P3" : "P2"; }
+  function diffOf(wp) {
+    var d = wp.description || "", m = d.match(/Impact\/Effort\/Testing:\s*([^\n<]+)/i);
+    if (!m) return "Unknown";
+    var p = m[1].split("/").map(function (x) { return x.trim().toUpperCase(); });
+    if (p.length !== 3) return "Unknown";
+    var S = { H: 3, M: 2, L: 1 }, sc = [p[1], p[2]].map(function (v) { return S[v]; }).filter(function (v) { return v != null; });
+    if (!sc.length) return "Unknown";
+    var a = sc.reduce(function (x, y) { return x + y; }, 0) / sc.length;
+    return a >= 2.5 ? "Hard" : a >= 1.5 ? "Medium" : "Easy";
+  }
+  function catOf(wp) { return snap.suggestCat ? snap.suggestCat(wp.subject || wp.typeName || "", wp.description || "") : "ops"; }
+  function statusOf(wp) { return snap.mapStatus ? snap.mapStatus(wp.statusId || 0) : "New"; }
+  var DONE = function (s) { return s === "Closed" || s === "Rejected"; };
+  var HOLD = function (s) { return s === "On Hold"; };
+  var PROG = function (s) { return s === "In Progress"; };
+
+  function statBlock(list) {
+    var n = list.length, done = 0, status = {}, diff = { Easy: 0, Medium: 0, Hard: 0, Unknown: 0 }, prio = { P0: 0, P1: 0, P2: 0, P3: 0 }, asg = {}, spent = 0, est = 0, byCat = {};
+    list.forEach(function (wp) {
+      var st = statusOf(wp); status[st] = (status[st] || 0) + 1; if (DONE(st)) done++;
+      diff[diffOf(wp)]++; prio[prioOf(wp.priorityName)]++;
+      var a = wp.assigneeName || "Unassigned"; asg[a] = asg[a] || { total: 0, closed: 0 }; asg[a].total++; if (DONE(st)) asg[a].closed++;
+      spent += opHours(wp.spentTime); est += opHours(wp.estimatedTime);
+      var c = catOf(wp); (byCat[c] = byCat[c] || []).push(wp);
+    });
+    var cats = Object.keys(byCat).sort(function (a, b) { return (snap.catOrder[a] != null ? snap.catOrder[a] : 99) - (snap.catOrder[b] != null ? snap.catOrder[b] : 99); });
+    var ms = cats.map(function (c) {
+      var L = byCat[c], d = 0, pr = 0, ho = 0;
+      L.forEach(function (wp) { var st = statusOf(wp); if (DONE(st)) d++; else if (HOLD(st)) ho++; else if (PROG(st)) pr++; });
+      return { slug: c, name: snap.catName[c] || c, tier: snap.catTier[c] || "primary", total: L.length, done: d, prog: pr, hold: ho, pct: L.length ? Math.round(d / L.length * 100) : 0 };
+    });
+    return {
+      total: n, pct: n ? Math.round(done / n * 100) : 0, status: status, diff: diff, prio: prio,
+      spentN: spent, estN: est, spentH: fmtHours(spent), estH: fmtHours(est), remH: fmtHours(Math.max(0, est - spent)), remN: Math.max(0, est - spent),
+      assignees: Object.keys(asg).map(function (k) { return [k, asg[k].total]; }).sort(function (a, b) { return b[1] - a[1]; }),
+      milestones: ms
+    };
+  }
+  function computeData() {
+    var rows = snap.wps.filter(inPeriod);
+    var overall = statBlock(rows);
+    var names = {}; rows.forEach(function (wp) { var a = wp.assigneeName; if (a) names[a] = (names[a] || 0) + 1; });
+    var users = Object.keys(names).sort(function (a, b) { return names[b] - names[a]; });
+    var per = {};
+    users.forEach(function (u) { var sub = rows.filter(function (wp) { return wp.assigneeName === u; }); if (sub.length >= 2) per[u] = statBlock(sub); });
+    return { overall: overall, users: per };
+  }
+
+  // ---------- render helpers (HTML strings) ----------
+  var SC = { "New": "--t3", "In Progress": "--info", "Closed": "--grn", "On Hold": "--org", "Rejected": "--red" };
+  var DC = { Easy: "--grn", Medium: "--org", Hard: "--red", Unknown: "--t3" };
+  var PC = { P0: "--red", P1: "--org", P2: "--pur", P3: "--t3" };
+  function cvar(k) { return "var(" + k + ")"; }
+  function donut(pct) { var R = 46, C = 2 * Math.PI * R, dash = pct / 100 * C; return '<svg viewBox="0 0 120 120" style="width:clamp(130px,11vw,240px);height:clamp(130px,11vw,240px)"><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="var(--bd)" stroke-width="12"/><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="var(--cyan)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + C + '" transform="rotate(-90 60 60)"/><text x="60" y="60" text-anchor="middle" dominant-baseline="central" font-size="24" font-weight="700" fill="var(--t1)">' + pct + '%</text></svg>'; }
+  function vbars(obj, cm) { var it = Object.keys(obj).map(function (k) { return [k, obj[k]]; }); var max = Math.max.apply(null, [1].concat(it.map(function (x) { return x[1]; }))); return '<div class="tp-bars">' + it.map(function (a) { return '<div class="tp-bc"><div class="tp-bv">' + a[1] + '</div><div class="tp-bt"><div class="tp-bf" style="height:' + (Math.round(a[1] / max * 96) + 4) + '%;background:' + cvar(cm[a[0]] || "--info") + '"></div></div><div class="tp-bk">' + esc(a[0]) + '</div></div>'; }).join("") + '</div>'; }
+  function hbars(items) { var max = Math.max.apply(null, [1].concat(items.map(function (x) { return x[1]; }))); return items.map(function (a) { return '<div class="tp-hb"><div class="tp-hk">' + esc(a[0]) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(a[1] / max * 100) + '%;background:var(--info)"></div></div><div class="tp-hv">' + a[1] + '</div></div>'; }).join(""); }
+  function statusBars(st) { var order = ["New", "In Progress", "Closed", "On Hold", "Rejected"]; var it = order.filter(function (k) { return st[k]; }).map(function (k) { return [k, st[k]]; }); var max = Math.max.apply(null, [1].concat(it.map(function (x) { return x[1]; }))); return it.map(function (a) { return '<div class="tp-hb"><div class="tp-hk">' + esc(a[0]) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(a[1] / max * 100) + '%;background:' + cvar(SC[a[0]] || "--t3") + '"></div></div><div class="tp-hv">' + a[1] + '</div></div>'; }).join(""); }
+  function timeTrack(d) { var sp = d.spentN, es = d.estN, rm = d.remN, mx = Math.max(1, sp, es); function row(k, disp, mag, col) { return '<div class="tp-hb"><div class="tp-hk">' + k + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(mag / mx * 100) + '%;background:' + cvar(col) + '"></div></div><div class="tp-hv">' + disp + '</div></div>'; } var warn = sp > es ? '<div class="tp-warn">⚠ over-budget: spent &gt; estimated</div>' : ''; return row("Spent", d.spentH, sp, "--cyan") + row("Estimated", d.estH, es, "--pur") + row("Remaining", d.remH, rm, "--grn") + warn; }
+  function slideProgress(d) { return '<div class="tp-hero"><div class="tp-card tp-center"><div class="tp-sec" style="align-self:flex-start">Overall</div>' + donut(d.pct) + '<div class="tp-muted" style="margin-top:8px">' + d.total + ' tasks · ' + d.pct + '% closed</div></div><div class="tp-card"><div class="tp-sec">Task Status · Total ' + d.total + '</div>' + statusBars(d.status) + '</div></div>'; }
+  function slideStat(d, hideAsg) { return '<div class="tp-grid4"><div class="tp-card"><div class="tp-sec">Difficulty</div>' + vbars(d.diff, DC) + '</div><div class="tp-card"><div class="tp-sec">Priority Mix</div>' + vbars(d.prio, PC) + '</div><div class="tp-card"><div class="tp-sec">' + (hideAsg ? "Status Mix" : "Assignees") + '</div>' + (hideAsg ? statusBars(d.status) : hbars(d.assignees.slice(0, 8))) + '</div><div class="tp-card"><div class="tp-sec">Time Tracking</div>' + timeTrack(d) + '</div></div>'; }
+  function slideMs(ms) { return '<div class="tp-msg">' + ms.map(function (m) { return '<div class="tp-msc"><span class="tp-tier ' + m.tier + '">' + (m.tier === "primary" ? "PRIMARY" : "SUPPORTING") + '</span><div class="tp-msn">' + esc(m.name) + '</div><div class="tp-prog"><div class="tp-pb"><i style="width:' + m.pct + '%"></i></div><b>' + m.pct + '%</b></div><div class="tp-msm"><span><b>' + m.total + '</b> task</span><span><b>' + m.done + '</b> selesai</span><span><b>' + m.prog + '</b> jalan</span><span><b>' + m.hold + '</b> hold</span></div></div>'; }).join("") + '</div>'; }
+
+  // ---------- attachments ----------
+  function fileKind(mime, name) { var n = (name || "").toLowerCase(); if (mime === "application/pdf" || /\.pdf$/.test(n)) return "pdf"; if ((mime || "").indexOf("image/") === 0 || /\.(png|jpe?g|gif|webp)$/.test(n)) return "image"; return "office"; }
+  function officeIcon(name) { var n = (name || "").toLowerCase(); if (/\.(ppt|pptx)$/.test(n)) return "\uD83D\uDCCA"; if (/\.(xls|xlsx)$/.test(n)) return "\uD83D\uDCD7"; if (/\.(docx?|rtf)$/.test(n)) return "\uD83D\uDCC4"; return "\uD83D\uDCCE"; }
+  function slideAtt(a) {
+    if (a.kind === "pdf") return '<div class="tp-att"><div class="tp-emb"><embed src="' + a.url + '#toolbar=1&navpanes=0" type="application/pdf"></div><div class="tp-afoot"><span>\uD83D\uDCC4 ' + esc(a.name) + '</span><a class="tp-chip" href="' + a.url + '" download="' + esc(a.name) + '">\u2B07 download</a></div></div>';
+    if (a.kind === "pdfpage") return '<div class="tp-att"><div class="tp-emb"><img src="' + a.url + '" alt="' + esc(a.name) + '"></div><div class="tp-afoot"><span>\uD83D\uDCC4 ' + esc(a.label || a.name) + '</span></div></div>';
+    if (a.kind === "image") return '<div class="tp-att"><div class="tp-emb"><img src="' + a.url + '" alt="' + esc(a.name) + '"></div><div class="tp-afoot"><span>\uD83D\uDDBC ' + esc(a.name) + '</span><a class="tp-chip" href="' + a.url + '" download="' + esc(a.name) + '">\u2B07 download</a></div></div>';
+    return '<div class="tp-att"><div class="tp-office"><div class="tp-oico">' + officeIcon(a.name) + '</div><div class="tp-onm">' + esc(a.name) + '</div><div class="tp-muted">File Office tidak bisa di-preview inline di browser.</div><a class="tp-dl" href="' + a.url + '" download="' + esc(a.name) + '">\u2B07 Download untuk buka</a></div></div>';
+  }
+  function ensurePdfJs() {
+    return new Promise(function (res) {
+      if (window.pdfjsLib) return res(true);
+      var sc = document.createElement("script"); sc.src = PDFJS_SRC;
+      sc.onload = function () { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; } catch (e) {} res(!!window.pdfjsLib); };
+      sc.onerror = function () { res(false); };
+      document.head.appendChild(sc);
+    });
+  }
+  function addPdfPages(f, dataUrl) {
+    return ensurePdfJs().then(function (ok) {
+      if (!ok || !window.pdfjsLib) { ATT.push({ id: "a" + Date.now(), name: f.name, mime: "application/pdf", kind: "pdf", url: dataUrl }); return; }
+      return window.pdfjsLib.getDocument({ data: atob(dataUrl.split(",")[1]) }).promise.then(function (pdf) {
+        var gid = "g" + Date.now() + Math.random().toString(36).slice(2, 5), chain = Promise.resolve();
+        var _loop = function (pn) {
+          chain = chain.then(function () {
+            return pdf.getPage(pn).then(function (page) {
+              var vp = page.getViewport({ scale: 2 }), cv = document.createElement("canvas");
+              cv.width = vp.width; cv.height = vp.height;
+              return page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise.then(function () {
+                ATT.push({ id: gid + "_" + pn, group: gid, name: f.name, mime: "application/pdf", kind: "pdfpage", page: pn, pages: pdf.numPages, label: f.name + " \u2014 Hal " + pn + "/" + pdf.numPages, url: cv.toDataURL("image/png") });
+              });
+            });
+          });
+        };
+        for (var pn = 1; pn <= pdf.numPages; pn++) _loop(pn);
+        return chain;
+      }).catch(function () { ATT.push({ id: "a" + Date.now(), name: f.name, mime: "application/pdf", kind: "pdf", url: dataUrl }); });
+    });
+  }
+  function addFiles(fileList) {
+    var files = [].slice.call(fileList); if (!files.length) return;
+    var pending = files.length;
+    files.forEach(function (f) {
+      var r = new FileReader();
+      r.onload = function () {
+        var k = fileKind(f.type, f.name);
+        var done = function () { if (--pending === 0) commitAtt(); };
+        if (k === "pdf") { addPdfPages(f, r.result).then(done); }
+        else { ATT.push({ id: "a" + Date.now() + Math.random().toString(36).slice(2, 6), name: f.name, mime: f.type, kind: k, url: r.result }); done(); }
+      };
+      r.readAsDataURL(f);
+    });
+  }
+  function removeAtt(id) { var t = ATT.filter(function (a) { return a.id === id; })[0], g = t && t.group; ATT = ATT.filter(function (a) { return g ? a.group !== g : a.id !== id; }); build(); if (idx >= slides.length) idx = slides.length - 1; applyActive(); if (document.body.classList.contains("tp-operator")) renderOperator(); broadcast(); }
+  function commitAtt() { build(); go(slides.length - 1); if (document.body.classList.contains("tp-operator")) renderOperator(); broadcast(); }
+
+  // ---------- slide model ----------
+  function build() {
+    var DATA = computeData();
+    var s = [];
+    if (mode === "all") {
+      s.push({ t: "Keseluruhan", n: "Progress", html: slideProgress(DATA.overall) });
+      s.push({ t: "Keseluruhan", n: "Statistic Task", html: slideStat(DATA.overall, false) });
+      s.push({ t: "Keseluruhan", n: "Milestone / Kategori", html: slideMs(DATA.overall.milestones) });
+    } else {
+      var us = Object.keys(DATA.users);
+      if (!us.length) s.push({ t: "Per User", n: "", html: '<div class="tp-muted" style="padding:30px">Tidak ada user dengan ≥2 task pada periode ini.</div>' });
+      us.forEach(function (u) {
+        var d = DATA.users[u];
+        s.push({ div: 1, t: u, sub: d.total + " task · " + d.pct + "% selesai" });
+        s.push({ t: u, n: "Progress", html: slideProgress(d) });
+        s.push({ t: u, n: "Statistic Task", html: slideStat(d, true) });
+        s.push({ t: u, n: "Milestone yang dipegang", html: slideMs(d.milestones) });
+      });
+    }
+    ATT.forEach(function (a) { s.push({ att: a, t: "Lampiran", n: a.label || a.name }); });
+    slides = s;
+    renderDeck();
+  }
+  function meta() { return snap.version + " · " + periodLabel(period); }
+  function periodLabel(p) { return p === "week14" ? "This + Last Week" : p === "month60" ? "This + Last Month" : "All"; }
+  function renderDeck() {
+    var deck = root.querySelector(".tp-deck"), total = slides.length;
+    deck.innerHTML = slides.map(function (sl, i) {
+      if (sl.att) return '<section class="tp-slide" data-i="' + i + '"><div class="tp-head"><div class="tp-title"><b>Lampiran</b> · ' + esc(sl.att.label || sl.att.name) + '</div><div class="tp-tmeta">' + esc(meta()) + ' · ' + (i + 1) + '/' + total + '</div></div><div class="tp-body" style="display:flex">' + slideAtt(sl.att) + '</div></section>';
+      if (sl.div) return '<section class="tp-slide tp-divider" data-i="' + i + '"><div style="text-align:center"><div class="tp-av" style="background:hsl(' + hue(sl.t) + ',55%,42%)">' + ini(sl.t) + '</div><div class="tp-eye">Per User</div><div class="tp-dvt">' + esc(sl.t) + '</div><div class="tp-dvm">' + esc(sl.sub || meta()) + '</div></div></section>';
+      return '<section class="tp-slide" data-i="' + i + '"><div class="tp-head"><div class="tp-title"><b>' + esc(sl.t) + '</b> · ' + esc(sl.n) + '</div><div class="tp-tmeta">' + esc(meta()) + ' · ' + (i + 1) + '/' + total + '</div></div><div class="tp-body">' + sl.html + '</div></section>';
+    }).join("");
+    var dots = root.querySelector(".tp-dots"); dots.innerHTML = slides.map(function (_, i) { return '<i' + (i === 0 ? ' class="on"' : '') + '></i>'; }).join("");
+    if (idx >= slides.length) idx = Math.max(0, slides.length - 1);
+    applyActive();
+  }
+  function S() { return root.querySelectorAll(".tp-slide"); }
+  function applyActive() {
+    var s = S();
+    for (var i = 0; i < s.length; i++) s[i].classList.toggle("active", i === idx);
+    var dots = root.querySelectorAll(".tp-dots i"); for (var j = 0; j < dots.length; j++) dots[j].classList.toggle("on", j === idx);
+    root.querySelector(".tp-counter").textContent = (idx + 1) + "/" + s.length;
+    root.querySelector(".tp-prev").disabled = idx === 0; root.querySelector(".tp-next").disabled = idx === s.length - 1;
+    if (document.body.classList.contains("tp-presenting")) restartBar();
+    if (document.body.classList.contains("tp-operator")) { broadcast(); renderOperator(); }
+  }
+  function restartBar() {
+    var bar = root.querySelector(".tp-bar");
+    if (bar) { bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = ""; }
+    clearTimeout(timer);
+    if (document.body.classList.contains("tp-presenting") && !document.body.classList.contains("tp-paused") && idx < S().length - 1) timer = setTimeout(function () { go(idx + 1); }, MS);
+  }
+  function go(n) { idx = Math.max(0, Math.min(S().length - 1, n)); applyActive(); }
+  function setMode(m, remote) { if (m === mode && S().length) return; mode = m; syncModeBtns(); idx = 0; build(); if (!remote && document.body.classList.contains("tp-operator")) broadcast(); }
+  function setPeriod(p, remote) { period = p; syncPeriodBtns(); idx = 0; build(); if (!remote && document.body.classList.contains("tp-operator")) broadcast(); }
+  function syncModeBtns() { root.querySelectorAll("[data-mode]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-mode") === mode); }); }
+  function syncPeriodBtns() { root.querySelectorAll("[data-period]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-period") === period); }); }
+  function togglePresent() { var on = !document.body.classList.contains("tp-presenting"); document.body.classList.toggle("tp-presenting", on); document.body.classList.remove("tp-paused"); if (on && root.requestFullscreen) root.requestFullscreen().catch(function () {}); restartBar(); }
+
+  // ---------- sync ----------
+  function broadcast() { var msg = { type: "SHOW", idx: idx, mode: mode, period: period, att: ATT }; if (bc) try { bc.postMessage(msg); } catch (e) {} try { localStorage.setItem(CH, JSON.stringify({ type: "SHOW", idx: idx, mode: mode, period: period, ts: Date.now() })); } catch (e) {} }
+
+  // ---------- operator ----------
+  function renderOperator() {
+    var onair = root.querySelector(".tp-onair"), list = root.querySelector(".tp-oplist");
+    root.querySelector(".tp-oplbl").textContent = (slides[idx] ? (slides[idx].t + (slides[idx].n ? " · " + slides[idx].n : "")) : "") + "  (" + (idx + 1) + "/" + slides.length + ")";
+    onair.innerHTML = ""; var cur = S()[idx]; if (cur) { var c = cur.cloneNode(true); c.classList.add("active"); onair.appendChild(c); }
+    list.innerHTML = slides.map(function (sl, i) {
+      var live = i === idx ? " live" : "";
+      if (sl.att) return '<div class="tp-thumb' + live + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><div class="tx"><div class="eyebrow">Lampiran</div><div class="ttl">\uD83D\uDCCE ' + esc(sl.att.label || sl.att.name) + '</div></div></div>';
+      if (sl.div) return '<div class="tp-thumb' + live + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span class="av" style="background:hsl(' + hue(sl.t) + ',55%,42%)">' + ini(sl.t) + '</span><div class="tx"><div class="eyebrow">Per User</div><div class="ttl">' + esc(sl.t) + '</div></div></div>';
+      return '<div class="tp-thumb' + live + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><div class="tx"><div class="eyebrow">' + esc(sl.t) + '</div><div class="ttl">' + esc(sl.n) + '</div></div></div>';
+    }).join("");
+    list.querySelectorAll(".tp-thumb").forEach(function (el) { el.onclick = function () { go(+el.getAttribute("data-i")); }; });
+    syncModeBtns(); syncPeriodBtns();
+    var of = root.querySelector(".tp-opfiles");
+    if (of) {
+      var seen = {}, chips = [];
+      ATT.forEach(function (a) { var key = a.group || a.id; if (seen[key]) return; seen[key] = 1; var cnt = a.group ? ATT.filter(function (x) { return x.group === a.group; }).length : 1; var sub = a.group ? ' <span style="color:var(--t3)">(' + cnt + ' hal)</span>' : ''; chips.push('<span class="tp-chip"><b>\uD83D\uDCCE ' + esc(a.name) + '</b>' + sub + ' <span class="x" data-id="' + a.id + '">\u00d7</span></span>'); });
+      of.innerHTML = chips.join("") || '<span class="tp-muted" style="font-size:11px">Belum ada lampiran</span>';
+      of.querySelectorAll(".x").forEach(function (x) { x.onclick = function () { removeAtt(x.getAttribute("data-id")); }; });
+    }
+  }
+  function enterOperator() { document.body.classList.remove("tp-viewer"); document.body.classList.add("tp-operator"); renderOperator(); broadcast(); }
+  function enterViewer() {
+    document.body.classList.add("tp-viewer");
+    function remote(m, i, p, att) {
+      if (att) { var changed = JSON.stringify(att.map(function (a) { return a.id; })) !== JSON.stringify(ATT.map(function (a) { return a.id; })); ATT = att; if (changed) { build(); } }
+      if (p && p !== period) { setPeriod(p, true); }
+      if (m && m !== mode) { setMode(m, true); }
+      go(i);
+    }
+    if (bc) bc.onmessage = function (e) { if (e.data && e.data.type === "SHOW") remote(e.data.mode, e.data.idx, e.data.period, e.data.att); };
+    window.addEventListener("storage", function (e) { if (e.key === CH && e.newValue) { try { var d = JSON.parse(e.newValue); remote(d.mode, d.idx, d.period); } catch (_) {} } });
+    try { var last = JSON.parse(localStorage.getItem(CH) || "null"); if (last) remote(last.mode, last.idx, last.period); } catch (_) {}
+  }
+
+  // ---------- overlay shell ----------
+  function css() {
+    return '#tp-root{position:fixed;inset:0;z-index:99999;background:var(--bg,#0e1116);color:var(--t1,#e6edf3);font-family:-apple-system,Segoe UI,Roboto,sans-serif;'
+      + '--bg:#0e1116;--card:#161b22;--panel:#1c2230;--bd:#2a3240;--t1:#e6edf3;--t2:#9aa7b4;--t3:#64727f;--cyan:#22b8cf;--pur:#9775fa;--grn:#35c53f;--org:#ff922b;--red:#ff6b6b;--info:#4dabf7;--accent:#2563eb;--prim:#4dabf7;--supp:#8a97a6}'
+      + '#tp-root *{box-sizing:border-box}'
+      + '.tp-deck{position:absolute;inset:0;overflow:hidden}'
+      + '.tp-slide{position:absolute;inset:0;padding:clamp(28px,2.6vw,56px) clamp(40px,3.4vw,80px) clamp(70px,5vw,96px);display:flex;flex-direction:column;gap:14px;opacity:0;pointer-events:none;transform:translateY(32px) scale(.985);transition:opacity .35s cubic-bezier(.22,.61,.36,1),transform .35s cubic-bezier(.22,.61,.36,1)}'
+      + '.tp-slide.active{opacity:1;pointer-events:auto;transform:none}'
+      + '.tp-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-bottom:10px;border-bottom:1px solid var(--bd);flex:0 0 auto}'
+      + '.tp-title{font-size:clamp(18px,1.25vw,34px)}.tp-title b{color:var(--cyan)}.tp-tmeta{font-size:clamp(11px,.72vw,20px);color:var(--t3)}'
+      + '.tp-body{flex:1 1 auto;min-height:0;overflow:auto;padding-right:4px;display:flex;flex-direction:column}'
+      + '.tp-divider{align-items:center;justify-content:center}'
+      + '.tp-eye{font-size:clamp(12px,.9vw,22px);letter-spacing:4px;text-transform:uppercase;color:var(--t3);margin-bottom:16px}'
+      + '.tp-dvt{font-size:clamp(44px,3.6vw,96px);font-weight:800;margin-bottom:14px;line-height:1.06}.tp-dvm{font-size:clamp(13px,.95vw,24px);color:var(--t3)}'
+      + '.tp-av{width:clamp(80px,6vw,150px);height:clamp(80px,6vw,150px);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(28px,2.2vw,54px);font-weight:800;color:#fff;margin:0 auto 20px}'
+      + '.tp-card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:clamp(14px,1vw,28px);display:flex;flex-direction:column}'
+      + '.tp-sec{font-size:clamp(11px,.72vw,20px);letter-spacing:1px;text-transform:uppercase;color:var(--t3);margin-bottom:12px}'
+      + '.tp-muted{font-size:clamp(11px,.7vw,18px);color:var(--t3)}'
+      + '.tp-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,.8vw,22px);height:100%;align-items:stretch}'
+      + '.tp-hero{display:grid;grid-template-columns:clamp(300px,20vw,520px) 1fr;gap:clamp(10px,.8vw,22px);height:100%;align-items:stretch}'
+      + '.tp-center{display:flex;flex-direction:column;align-items:center;justify-content:center}'
+      + '.tp-bars{display:flex;align-items:flex-end;gap:clamp(10px,.8vw,22px);flex:1;min-height:clamp(140px,11vw,280px)}'
+      + '.tp-bc{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}'
+      + '.tp-bt{width:100%;flex:1;display:flex;align-items:flex-end;min-height:0}'
+      + '.tp-bf{width:100%;border-radius:4px 4px 0 0;min-height:4px}'
+      + '.tp-bv{font-size:clamp(11px,.72vw,20px);color:var(--t2)}.tp-bk{font-size:clamp(10px,.62vw,17px);color:var(--t3);text-align:center}'
+      + '.tp-hb{display:flex;align-items:center;gap:8px;margin-bottom:8px}'
+      + '.tp-hk{width:clamp(130px,10vw,230px);font-size:clamp(11px,.68vw,19px);color:var(--t2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.tp-ht{flex:1;height:clamp(13px,1vw,24px);background:var(--bd);border-radius:4px;overflow:hidden}.tp-hf{height:100%}'
+      + '.tp-hv{width:clamp(72px,5vw,130px);font-size:clamp(11px,.68vw,19px);color:var(--t1);white-space:nowrap}'
+      + '.tp-warn{font-size:clamp(10px,.6vw,16px);color:var(--org);margin-top:6px}'
+      + '.tp-msg{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,.9vw,24px);align-content:start}'
+      + '.tp-msc{background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}'
+      + '.tp-tier{font-size:clamp(9px,.56vw,15px);letter-spacing:.7px;font-weight:700;border-radius:5px;padding:2px 7px;align-self:flex-start}'
+      + '.tp-tier.primary{background:color-mix(in srgb,var(--prim) 24%,transparent);color:var(--prim)}.tp-tier.supporting{background:color-mix(in srgb,var(--supp) 26%,transparent);color:var(--supp)}'
+      + '.tp-msn{font-size:clamp(13px,.86vw,24px);font-weight:600}.tp-msm{font-size:clamp(10.5px,.62vw,18px);color:var(--t3);display:flex;gap:8px;flex-wrap:wrap}.tp-msm b{color:var(--t1)}'
+      + '.tp-prog{display:flex;align-items:center;gap:8px}.tp-pb{flex:1;height:7px;background:var(--bd);border-radius:5px;overflow:hidden}.tp-pb i{display:block;height:100%;background:var(--cyan)}'
+      + '.tp-att{display:flex;flex-direction:column;height:100%;gap:10px;flex:1}.tp-emb{flex:1;min-height:0;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:#fff}'
+      + '.tp-emb embed,.tp-emb img{width:100%;height:100%;border:0;display:block}.tp-emb img{object-fit:contain;background:var(--bg)}'
+      + '.tp-afoot{font-size:12px;color:var(--t3);display:flex;gap:10px;align-items:center}'
+      + '.tp-office{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border:1px dashed var(--bd);border-radius:10px;background:var(--panel)}'
+      + '.tp-oico{font-size:52px}.tp-onm{font-size:16px;font-weight:600}.tp-dl{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13px;cursor:pointer;text-decoration:none}'
+      + '.tp-chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--bd);border-radius:999px;padding:3px 8px;font-size:11px;color:var(--t2);text-decoration:none}.tp-chip b{color:var(--t1)}.tp-chip .x{cursor:pointer;color:var(--red);font-weight:700}'
+      // toolbar
+      + '.tp-toolbar{position:absolute;top:12px;left:0;right:0;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;z-index:12}'
+      + '.tp-seg{display:flex;gap:4px;align-items:center;background:var(--panel);border:1px solid var(--bd);border-radius:999px;padding:4px}'
+      + '.tp-seg span.lbl{font-size:10px;color:var(--t3);padding:0 6px}'
+      + '.tp-seg button{background:transparent;border:none;color:var(--t3);font-size:12px;padding:4px 12px;border-radius:999px;cursor:pointer}.tp-seg button.on{background:var(--accent);color:#fff}'
+      + '.tp-filebtn{background:var(--panel);color:var(--t1);border:1px solid var(--bd);padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer}.tp-filebtn input{display:none}'
+      + 'body.tp-presenting .tp-toolbar,body.tp-operator .tp-toolbar,body.tp-viewer .tp-toolbar{opacity:0;pointer-events:none}'
+      // nav
+      + '.tp-nav{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:8px;align-items:center;z-index:10}'
+      + '.tp-nav button{background:var(--panel);color:var(--t1);border:1px solid var(--bd);padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer}.tp-nav button:disabled{opacity:.4;cursor:not-allowed}'
+      + '.tp-counter{font-size:12px;color:var(--t3);min-width:56px;text-align:center}'
+      + '.tp-dots{display:flex;gap:4px;flex-wrap:wrap;max-width:30vw;justify-content:center}.tp-dots i{width:6px;height:6px;border-radius:50%;background:var(--bd)}.tp-dots i.on{background:var(--accent);width:14px;border-radius:3px}'
+      + 'body.tp-presenting .tp-nav{opacity:0;pointer-events:none}'
+      + '.tp-bar{position:absolute;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:20;display:none}body.tp-presenting .tp-bar{display:block;animation:tpgrow 9s linear}body.tp-presenting.tp-paused .tp-bar{animation-play-state:paused}@keyframes tpgrow{from{width:0}to{width:100%}}'
+      // operator
+      + '.tp-op{display:none}body.tp-operator .tp-deck,body.tp-operator .tp-nav,body.tp-operator .tp-bar{display:none!important}'
+      + 'body.tp-operator .tp-op{display:grid;grid-template-columns:1fr 360px;grid-template-rows:auto 1fr auto;gap:14px 18px;position:absolute;inset:0;padding:16px 24px}'
+      + '.tp-ophead{display:flex;align-items:center;gap:12px}.tp-ophead h2{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--t3);margin:0}'
+      + '.tp-live{background:#dc2626;color:#fff;font-size:11px;font-weight:700;letter-spacing:1px;padding:3px 8px;border-radius:4px}'
+      + '.tp-opleft{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;gap:12px;min-height:0}.tp-opright{grid-column:2;grid-row:1/4;display:flex;flex-direction:column;gap:10px;min-height:0}'
+      + '.tp-onair{border:2px solid #dc2626;border-radius:10px;overflow:hidden;flex:1;position:relative;background:var(--bg)}'
+      + '.tp-onair .tp-slide{position:absolute!important;inset:0!important;opacity:1!important;transform:none!important;padding:26px 34px!important}'
+      + '.tp-opfiles{display:flex;flex-wrap:wrap;gap:6px}'
+      + '.tp-oplist{display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1;padding-right:4px}'
+      + '.tp-thumb{position:relative;border:2px solid var(--bd);border-radius:8px;cursor:pointer;min-height:60px;flex:none;background:var(--panel);display:flex;align-items:center;gap:10px;padding:8px 12px}'
+      + '.tp-thumb.live{border-color:#dc2626;background:color-mix(in srgb,#dc2626 10%,var(--panel))}'
+      + '.tp-thumb .n{font-size:13px;font-weight:800;color:var(--t3);width:22px;flex:none;text-align:center}.tp-thumb.live .n{color:#dc2626}'
+      + '.tp-thumb .tx{min-width:0}.tp-thumb .tx .eyebrow{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--t3)}.tp-thumb .tx .ttl{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.tp-thumb .av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex:none}'
+      + '.tp-opctrl{grid-column:1;grid-row:3;display:flex;justify-content:center;gap:10px;align-self:center}.tp-opctrl button{background:var(--panel);color:var(--t1);border:1px solid var(--bd);padding:7px 16px;border-radius:999px;font-size:12px;cursor:pointer}'
+      // viewer
+      + 'body.tp-viewer .tp-nav,body.tp-viewer .tp-bar,body.tp-viewer .tp-op{display:none!important}'
+      + '.tp-vbadge{display:none;position:absolute;top:12px;left:16px;z-index:12;align-items:center;gap:6px;background:color-mix(in srgb,#dc2626 20%,var(--panel));border:1px solid #dc2626;border-radius:999px;padding:4px 12px;font-size:11px;color:#fff}body.tp-viewer .tp-vbadge{display:flex}'
+      + '.tp-close{position:absolute;top:12px;right:14px;z-index:14;background:var(--panel);border:1px solid var(--bd);color:var(--t1);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}body.tp-presenting .tp-close{opacity:0;pointer-events:none}';
+  }
+  function shellHtml() {
+    return '<div class="tp-bar"></div><div class="tp-vbadge">● VIEWER · mengikuti operator</div><button class="tp-close" title="Tutup (Esc)">✕ Tutup</button>'
+      + '<div class="tp-toolbar">'
+      + '<div class="tp-seg"><span class="lbl">VIEW</span><button data-mode="all" class="on">All View</button><button data-mode="user">Per User</button></div>'
+      + '<div class="tp-seg"><span class="lbl">PERIODE</span><button data-period="all" class="on">All</button><button data-period="week14">This+Last Week</button><button data-period="month60">This+Last Month</button></div>'
+      + '<label class="tp-filebtn">+ Lampiran<input type="file" class="tp-fi" multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.ppt,.pptx,.doc,.docx,.xls,.xlsx"></label>'
+      + '</div>'
+      + '<div class="tp-deck"></div>'
+      + '<div class="tp-op">'
+      + '<div class="tp-opleft"><div class="tp-ophead"><h2>On Air</h2><span class="tp-live">LIVE</span><span class="tp-oplbl" style="font-size:13px;color:var(--t3)"></span></div><div class="tp-onair"></div></div>'
+      + '<div class="tp-opright"><div class="tp-ophead" style="justify-content:space-between"><h2>Slide List</h2><div class="tp-seg"><span class="lbl">VIEW</span><button data-mode="all" class="on">All</button><button data-mode="user">Per User</button></div></div>'
+      + '<div class="tp-seg" style="align-self:flex-start"><span class="lbl">PERIODE</span><button data-period="all" class="on">All</button><button data-period="week14">14h</button><button data-period="month60">60h</button></div>'
+      + '<label class="tp-filebtn" style="align-self:flex-start">+ Lampiran<input type="file" class="tp-fi" multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.ppt,.pptx,.doc,.docx,.xls,.xlsx"></label>'
+      + '<div class="tp-opfiles"></div><div class="tp-oplist"></div></div>'
+      + '<div class="tp-opctrl"><button class="tp-opprev">▲ Prev</button><button class="tp-opnext">Next ▼</button><button class="tp-opviewer">Buka Viewer ↗</button><button class="tp-opdeck">↩ Slideshow biasa</button></div>'
+      + '</div>'
+      + '<div class="tp-nav"><button class="tp-prev">▲</button><span class="tp-counter">1/1</span><button class="tp-next">▼</button><button class="tp-present">▶ Present</button><button class="tp-opbtn">◫ Operator</button><button class="tp-fs">⛶</button><span class="tp-dots"></span></div>';
+  }
+
+  var keyHandler = null, styleEl = null;
+  function wire() {
+    root.querySelector(".tp-prev").onclick = function () { go(idx - 1); };
+    root.querySelector(".tp-next").onclick = function () { go(idx + 1); };
+    root.querySelector(".tp-present").onclick = togglePresent;
+    root.querySelector(".tp-opbtn").onclick = enterOperator;
+    root.querySelector(".tp-fs").onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); };
+    root.querySelector(".tp-close").onclick = close;
+    root.querySelector(".tp-opprev").onclick = function () { go(idx - 1); };
+    root.querySelector(".tp-opnext").onclick = function () { go(idx + 1); };
+    root.querySelector(".tp-opdeck").onclick = function () { document.body.classList.remove("tp-operator", "tp-viewer", "tp-presenting"); go(idx); };
+    root.querySelector(".tp-opviewer").onclick = openViewerWindow;
+    root.querySelectorAll("[data-mode]").forEach(function (b) { b.onclick = function () { setMode(b.getAttribute("data-mode")); }; });
+    root.querySelectorAll("[data-period]").forEach(function (b) { b.onclick = function () { setPeriod(b.getAttribute("data-period")); }; });
+    root.querySelectorAll(".tp-fi").forEach(function (fi) { fi.onchange = function (e) { addFiles(e.target.files); e.target.value = ""; }; });
+    keyHandler = function (e) {
+      if (!root) return;
+      if (e.key === "p" || e.key === "P") { if (document.body.classList.contains("tp-presenting")) { document.body.classList.toggle("tp-paused"); restartBar(); } return; }
+      if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(idx + 1); }
+      if (e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(idx - 1); }
+      if (e.key === "Escape") { if (document.body.classList.contains("tp-presenting")) { document.body.classList.remove("tp-presenting", "tp-paused"); clearTimeout(timer); } else close(); }
+    };
+    document.addEventListener("keydown", keyHandler);
+  }
+
+  // Viewer as a separate window sharing a generated standalone doc.
+  function openViewerWindow() {
+    // Serialize current snapshot-independent view: viewer rebuilds from broadcast.
+    // Simplest robust path: open a blank window that loads the SAME page is not possible here (dashboard SPA),
+    // so we inline a minimal self-contained viewer that listens on the channel.
+    var w = window.open("", "tracker-viewer-" + Date.now(), "width=1280,height=720");
+    if (!w) { alert("Popup diblokir. Izinkan popup untuk membuka Viewer."); return; }
+    var doc = '<!doctype html><html><head><meta charset="utf-8"><title>Tracker V2 · Viewer</title><style>' + css().replace(/#tp-root/g, "body").replace(/position:fixed;inset:0;z-index:99999;/, "") + 'html,body{margin:0;height:100%}</style></head><body class="tp-viewer">'
+      + '<div class="tp-vbadge">● VIEWER · mengikuti operator</div><div class="tp-deck"></div>'
+      + '<scr' + 'ipt>' + viewerScript() + '</scr' + 'ipt></body></html>';
+    w.document.write(doc); w.document.close();
+    setTimeout(broadcast, 500); setTimeout(broadcast, 1200);
+  }
+  // Self-contained viewer: receives full slide HTML via broadcast (operator sends rendered slides).
+  function viewerScript() {
+    return '(' + function () {
+      var CH = "tracker-v2-presentation-view";
+      var deck = document.querySelector(".tp-deck"), idx = 0;
+      function apply() { var s = deck.querySelectorAll(".tp-slide"); for (var i = 0; i < s.length; i++) s[i].classList.toggle("active", i === idx); }
+      var bc = null; try { bc = new BroadcastChannel(CH); } catch (e) {}
+      function onMsg(d) { if (!d) return; if (d.html != null) { deck.innerHTML = d.html; } idx = d.idx || 0; apply(); }
+      if (bc) bc.onmessage = function (e) { onMsg(e.data); };
+      try { var last = JSON.parse(localStorage.getItem(CH) || "null"); if (last) onMsg(last); } catch (_) {}
+    }.toString() + ')()';
+  }
+
+  function close() {
+    try { document.removeEventListener("keydown", keyHandler); } catch (e) {}
+    document.body.classList.remove("tp-presenting", "tp-paused", "tp-operator", "tp-viewer");
+    clearTimeout(timer);
+    if (root && root.parentNode) root.parentNode.removeChild(root);
+    if (styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
+    root = null; ATT = []; slides = []; idx = 0;
+    if (bc) { try { bc.close(); } catch (e) {} bc = null; }
+  }
+
+  function isOpen() { return !!root; }
+  function open(snapshot) {
+    if (root) close();
+    snap = snapshot; ATT = []; mode = "all"; idx = 0;
+    period = snapshot.initialPeriod || "all";
+    styleEl = document.createElement("style"); styleEl.textContent = css(); document.head.appendChild(styleEl);
+    root = document.createElement("div"); root.id = "tp-root"; root.innerHTML = shellHtml();
+    document.body.appendChild(root);
+    try { bc = new BroadcastChannel(CH); } catch (e) { bc = null; }
+    wire();
+    // operator->viewer uses a second channel carrying rendered slide HTML
+    var viewBC = null; try { viewBC = new BroadcastChannel("tracker-v2-presentation-view"); } catch (e) {}
+    var origBroadcast = broadcast;
+    broadcast = function () {
+      origBroadcast();
+      // also push rendered slides to the dedicated viewer channel (full HTML, self-contained)
+      var payload = { idx: idx, html: root.querySelector(".tp-deck").innerHTML, ts: Date.now() };
+      if (viewBC) try { viewBC.postMessage(payload); } catch (e) {}
+      try { localStorage.setItem("tracker-v2-presentation-view", JSON.stringify(payload)); } catch (e) {}
+    };
+    syncModeBtns(); syncPeriodBtns();
+    build();
+  }
+
+  return { open: open, close: close, isOpen: isOpen };
+})();

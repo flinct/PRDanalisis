@@ -1,319 +1,245 @@
 # Assessment Report — Lincah Integration Requirements for SatuInbox
 
-> **Version:** 1.0
-> **Date:** 2026-10-07
-> **Analyst:** Dany Christian
-> **Source:** PRD Lincah untuk SatuInbox V2 (PDF, 10 requirements 1A–10A)
-> **Codebase verified:** BE v2.8.0 (`omnichannel-satuinbox-be`), FE v2.8.0 (`omnichannel-satuinbox-fe`)
-> **Decision:** Proceed with conditions
+> **Version:** 2.0
+> **Previous Version:** 1.0 (2026-10-07) — arsip di `versions/lincah-integration-qa-assessment-v1.0-2026-10-07.md`
+> **Date:** 2026-10-14
+> **Analyst / PM:** Dany Christian
+> **Engineering Lead:** Naftal Yunior
+> **Source:** `PRD Lincah V2.pdf` (restruktur penuh: 9 section + 52 Acceptance Criteria + 3 iterasi). Supersedes PRD lama (10 req 1A–10A).
+> **Codebase verified:** BE `omnichannel-satuinbox-be` branch `master` + FE `omnichannel-satuinbox-fe` branch `data-cy` (code-verified 2026-10-14)
+> **Rules Applied:** `Rules/core/analysis-and-risk.md`, `Rules/core/change-management.md`
+> **Decision:** **`PROCEED_WITH_CONDITIONS`** — mayoritas Iteration-1 reuse infra Open API/Webhook existing; **4 fitur greenfield P0** (WA Group Broadcast, Email Broadcast, Group Custom Attributes, Entity-Based Discovery) adalah schedule driver.
 
 ---
 
-## 1. Context
+## 0. Ringkasan Perubahan v1.0 → v2.0
 
-Lincah.id is a multi-carrier logistics aggregator and existing SatuInbox tenant. This document outlines 10 integration requirements (numbered 1A–10A) that extend SatuInbox's Open API, broadcast, webhook, and ticket management capabilities for Lincah's operational workflow.
+PDF `PRD Lincah V2` adalah **revisi besar** dari PRD lama (1A–10A). v2.0 assessment ini me-remap semua requirement ke struktur baru dan menambah scope yang sebelumnya tidak ada / under-scoped.
 
-All findings below are **code-verified** against the BE and FE working trees (v2.8.0 branch, verified 2026-10-07).
-
----
-
-## 2. Requirement-by-Requirement Analysis
-
-### 1A — Ticket Grouping by Custom Attribute
-
-**User decision:** Handle via existing Relation Label system.
-
-| Aspect | Status |
-|---|---|
-| BE relation label system | ✅ Exists: `bulkApplyRelationLabel`, `bulkUnlinkRelationLabel`, `relationLabels[]` on ticket schema |
-| Open API filter | ✅ `relationLabelKey` filter on `GET /open-api/ticket` |
-| FE group-by UI | ❌ No grouping UI in ticket list view |
-| **Verdict** | **FE-only work.** BE is ready. |
-
-**Gap:** Ticket list view needs a group-by dropdown that uses existing `relationLabels` to visually group tickets by label key.
-
----
-
-### 2A — Link Chat to Ticket via Open API
-
-| Aspect | Status |
-|---|---|
-| Link at creation time | ✅ `conversationId` on `BaseCreateTicketDto` → `POST /open-api/ticket` |
-| Link post-creation | ❌ No endpoint to link existing conversation to existing ticket |
-| Bubble message as ticket | ✅ `POST /open-api/ticket/:id/message` exists |
-| **Verdict** | **Small extension.** Need dedicated link endpoint for post-creation linking. |
-
-**Gap:** `POST /open-api/ticket/:id/link-conversation` or similar endpoint to associate an existing conversation with an existing ticket.
-
----
-
-### 3A — Bulk Ticket Update (Custom Properties)
-
-| Aspect | Status |
-|---|---|
-| Existing bulk operations | ✅ `bulkCreate`, `bulkMessage`, `bulkSnooze`, `bulkUnsnooze`, `bulkAddTags`, `bulkRemoveTags`, `bulkResolve` |
-| Bulk infrastructure | ✅ `bulk-job.schema`, `bulk-job-row.schema`, `TICKET_BULK_LIMIT = 100` |
-| Bulk update custom fields | ❌ Not exists — no `bulkUpdate` or `bulkUpdateTickets` |
-| Cross-type concern | ⚠️ Different `ticketTypeId` → different `customAttributes[]` schemas. Need per-ticket type validation. |
-
-**User decision:** V1 = same ticket type only. Cross-type bulk update deferred to v2.
-
-**Gap:** New `POST /open-api/ticket/bulk-update` endpoint that accepts ticket IDs + field updates, validates `customAttributes` against each ticket's type definition.
-
-**Supported field types (from PRD):** Selection (list_option), Text, Date, Image, Gallery (multiple images), File.
-
----
-
-### 4A — Broadcast Create via Open API with Media Attachment
-
-| Aspect | Status |
-|---|---|
-| `POST /open-api/broadcast` | ✅ Exists: `BroadcastOpenApiController.postOpenApiBroadcast()` |
-| DTO fields | `name`, `channel`, `teamInboxId`, `sender`, `audience[]`, `message`, `scheduleAt`, `properties[]`, `broadcastTemplateId`, `variableSamples[]` |
-| Attachment field | ❌ Not in `OpenApiBroadcastDto` |
-| Current broadcast | Text/template only — no file upload in Open API |
-
-**Gap:** Add `attachment` field (file URL or media ID) to `OpenApiBroadcastDto`. Handle media upload/download in broadcast service.
-
----
-
-### 5A — Create Broadcast via Deep Link
-
-**User decision:** Use Open API instead. No deep link needed.
-
-**Verdict:** Covered by 4A. **No additional work.**
-
----
-
-### 6A — Broadcast to WA Group via Open API
-
-| Aspect | Status |
-|---|---|
-| `BroadcastPlatformEnum` | `WHATSAPP_WEB`, `WHATSAPP_API` only |
-| `GroupEnum` | Has `WHATSAPP_WEB_GROUP` but NOT in `BroadcastPlatformEnum` |
-| Email channel | Not supported → **P2 deferred** |
-
-**Gap:** Add `WHATSAPP_GROUP` to `BroadcastPlatformEnum`. Handle group broadcast delivery semantics in broadcast service (different from 1:1 delivery).
-
----
-
-### 7A — Broadcast Status API + Retry via Open API
-
-| Aspect | Status |
-|---|---|
-| List API | ✅ `GET /open-api/broadcast/list` with status filtering |
-| Status enum | ✅ 13 statuses: RAW, TEXT_PROCESSING, TEXT_PROCESSED, SCHEDULE, PENDING, PROCESSING, SENT, DELIVERED, FAILED, RETRY, INVALID, CANCELED |
-| Retry system | ✅ Internal: `BroadcastRetryStatusEnum` (NONE, PENDING, REPLIED, EXHAUSTED), `broadcastRetryEnabled`, `BroadcastRetryProcessor` |
-| Per-recipient status API | ❌ Not exposed via Open API |
-| Retry via Open API | ❌ No external retry endpoint |
-| Broadcast detail endpoint | ❌ Only list, no `GET /open-api/broadcast/:id` |
-
-**User decision:** Retry mechanism initiated by Lincah (not auto). Lincah calls status API → identifies failed recipients → calls retry API.
-
-**Gap:**
-1. `GET /open-api/broadcast/:id/status` — per-recipient status
-2. `POST /open-api/broadcast/:id/retry` — retry failed recipients
-3. `GET /open-api/broadcast/:id` — broadcast detail (optional, list API may suffice)
-
----
-
-### 8A — Ticket Webhook Enhancement
-
-| Aspect | Status |
-|---|---|
-| Webhook service | ✅ Fully implemented in `ticket-service/src/app/services/webhook.service.ts` |
-| Events | ✅ `TICKET_CREATED`, `TICKET_UPDATED`, `TICKET_DELETED`, `MESSAGE_CREATED` |
-| Retry | ✅ 3 attempts, 5s delay, 5s timeout per attempt |
-| Logging | ✅ `ticket_webhook_logs` collection with status, errorCode, responseTimeMs |
-| HMAC signature | ✅ Via API key token |
-| Two-way sync | ✅ Lincah→SatuInbox via Open API, SatuInbox→Lincah via webhook |
-| Granular change events | ❌ `TicketUpdateContext` only has `prevStatus`, `prevStageId/Name`, `statusReason` — no field-level diff |
-| Custom property change detail | ❌ Not in webhook payload |
-| Team inbox change event | ❌ Not tracked |
-| Conversation-ticket linkage event | ❌ Not tracked |
-| RETRY_EXHAUSTED status | ❌ Uses `FAILED` after retries exhausted |
-
-**Webhook firing points (verified in code):**
-- `updateTicket()` → `emitTicketUpdatedWebhook()` (line 1439)
-- `updateTicketStage()` → `emitTicketUpdatedWebhook()` (line 1511)
-- `updateTicketStatus()` close → `emitTicketUpdatedWebhook()` (line 1588)
-- `updateTicketStatus()` reopen → `emitTicketUpdatedWebhook()` (line 1649)
-- `createTicket()` → `emitTicketCreatedWebhook()` (line 2603)
-- `deleteTicket()` → `emitTicketDeletedWebhook()` (line 1488)
-- `createMessage()` → `sendMessageCreatedWebhook()` (line 815)
-
-**Gap:** Enhance `TicketUpdateContext` to include changed field details. Add `RETRY_EXHAUSTED` to `WebhookLogStatusEnum`.
-
----
-
-### 9A — Update Team Inbox via Open API
-
-| Aspect | Status |
-|---|---|
-| `PATCH /open-api/ticket/:id/team` | ✅ Exists: `AssignTeamDto` on `TicketOpenApiController` |
-| `PATCH /open-api/ticket/:id` | ✅ `UpdateTicketDto` has `teamId` field |
-| **Verdict** | **No work needed.** Already exists. |
-
----
-
-### 10A — Integration Identifiers
-
-| Identifier | Status |
-|---|---|
-| `ticketId` | ✅ ObjectId on ticket schema |
-| `conversationId` | ✅ ObjectId on conversation schema |
-| `contactId` | ✅ Exists on conversation |
-| `broadcastId` | ✅ Exists on broadcast |
-| `teamInboxId` | ✅ Exists (team service) |
-| `seller_id` | Custom attribute value, not system ID |
-| `awb` | Custom attribute value, not system ID |
-
-**Verdict:** Documentation only. `seller_id` and `awb` are Lincah-specific custom attribute keys, not system identifiers.
-
----
-
-## 3. Broadcast Status Reference (for 7A)
-
-### BroadcastStatusEnum (existing)
-
-| Status | Description |
-|---|---|
-| `RAW` | Initial state |
-| `TEXT_PROCESSING` | Message being processed |
-| `TEXT_PROCESSED` | Message processed |
-| `SCHEDULE` | Scheduled for later |
-| `PENDING` | Queued for sending |
-| `PROCESSING` | Currently sending |
-| `SENT` | All messages sent |
-| `DELIVERED` | All messages delivered |
-| `FAILED` | All messages failed |
-| `RETRY` | Some messages being retried |
-| `INVALID` | Invalid configuration |
-| `CANCELED` | Cancelled by user |
-
-### BroadcastRetryStatusEnum (existing)
-
-| Status | Description |
-|---|---|
-| `NONE` | No retry in progress |
-| `PENDING` | Retry pending |
-| `REPLIED` | Customer replied, retry cancelled |
-| `EXHAUSTED` | All retry attempts exhausted |
-
-### Lincah expected per-recipient statuses
-
-| Lincah requirement | SatuInbox equivalent |
-|---|---|
-| Pending | `PENDING` |
-| Queued | `PROCESSING` |
-| Sent / Success | `SENT` / `DELIVERED` |
-| Failed | `FAILED` |
-| Cancelled | `CANCELED` |
-
-**Coverage:** All Lincah-required statuses map to existing `BroadcastStatusEnum`. Per-recipient status tracking exists internally but is not exposed via Open API → gap is API exposure only, not data model.
-
----
-
-## 4. Webhook Event Coverage (for 8A)
-
-### Existing events vs Lincah requirements
-
-| Lincah requirement | Event | Status |
+| Delta | v1.0 (1A–10A) | v2.0 (PDF V2) |
 |---|---|---|
-| Status berubah | `TICKET_UPDATED` | ✅ Fires on status change |
-| Assignment berubah | `TICKET_UPDATED` | ⚠️ Fires but no assignment-specific field in payload |
-| Team Inbox berubah | `TICKET_UPDATED` | ⚠️ Fires but no team-specific field in payload |
-| Custom property berubah | `TICKET_UPDATED` | ⚠️ Fires but no custom field diff in payload |
-| Ticket resolved/reopened | `TICKET_UPDATED` | ✅ Fires with `prevStatus` |
-| Ticket–conversation linkage berubah | — | ❌ No event for this |
+| **Email Broadcast** | **P2 deferred** | **P0 / Iteration 1** (keputusan PM 2026-10-14) — greenfield |
+| **Contact search by external refs** | 10A = "docs only" (seller_id/awb = custom attr) | **§2.1 P0** — search by `external_client_id`/`external_store_id` **greenfield** (search existing hanya name/phone/email) |
+| **WA Group Custom Attributes** | tidak ada | **§2.3 NEW P0** — group↔entity mapping, 0 di repo |
+| **Entity-Based Ticket/Conversation Discovery** | tidak ada | **§2.4 NEW P0** — ticket/conv findable by contact/external entity, 0 di repo |
+| **Custom Properties (read-only API-managed) vs Custom Attributes (editable)** | 3A campur "custom props" | **§4.2 dibedakan tegas** — repo punya `customAttributes` editable; **Custom Properties read-only belum ada** |
+| **Incoming Conversation Message Webhook** | 8A fokus ticket webhook | **§5.2 critical** — reply seller/3PL via Chat Inbox (WA Group + Email) → reuse `MESSAGE_INBOUND` |
+| **Bulk Ticket Update (field)** | 3A same-type-only | **§6.1 P0** — Select All Matching Filter + multi field type; masih belum ada |
+| **Seller-Facing Ticket** | — | **§8** (Iteration 1) — sebagian besar sisi Lincah, SatuInbox sediakan GET + visibility guard |
 
-**Coverage:** 6/6 events technically fire via `TICKET_UPDATED`, but only 2/6 have meaningful payload detail. The others fire but with generic payload (no field-level change tracking).
+> Temuan v1.0 yang **masih valid** (reuse-ready): Ticket Open API (create/update/bulk/team/members/stage), Webhook outbound 4 event + retry/HMAC/log, idempotency key, relation-label grouping (BE), bulk 3PL reply, team-inbox PATCH, `properties[]` di broadcast DTO. Lihat §9 referensi file.
 
 ---
 
-## 5. Revised Gap Summary
+## 1. Context & Prinsip Integrasi
 
-| # | Feature | Status | Effort | Notes |
+Lincah = logistics Smart Support (shipment monitoring, automation engine, operational decision rules, financial/claim, seller dashboard). SatuInbox = ticket + communication layer (ticket management, Contact, Conversation, Broadcast, Team Inbox, Custom Properties, webhook).
+
+**Pembagian tanggung jawab (PDF §1):**
+- Automation workflow & operational decision rules = **Lincah** (tidak dijalankan di SatuInbox).
+- Lincah **Auto Create Ticket** via SatuInbox Open API saat issue butuh follow-up.
+- Conversation = communication layer, **independen dari ticket lifecycle**.
+- Identifier domain Lincah disimpan via **Custom Properties / external references**, tanpa hardcode entity logistics di SatuInbox.
+
+**Ticket Policy:** default 1 AWB = max 1 active ticket; historical tickets boleh banyak; dedup via `external_case_id` + idempotency; Ticket ID stabil saat assignment/team/workflow berubah.
+
+---
+
+## 2. Current-State Foundation (code-verified)
+
+### 2.1 Open API — matang
+`open-api.module.ts` mendaftarkan 12 open controller: `auth`, `account-channel`, `broadcast`, `bulk-reply`, `client-contact`, `conversation`, `media`, `team`, `ticket`, `ticket-type`, `whatsapp`, `widget`. Ada `open-api-log/` (audit API). **Infra Open API = reuse-ready.**
+
+### 2.2 Ticket Open API — hampir lengkap
+`ticket.open.controller.ts`: `GET /` list, `GET /:id`, `POST /` create, `POST /bulk`, `POST /bulk/message`, `PATCH /:id`, `PATCH /:id/status`, `PATCH /:id/team`, `PATCH /:id/members`, `PUT /:id/stage`, `POST /:id/message`. Idempotency key ada di `bulk-job.schema.ts` (`companyId + idempotencyKey` index).
+
+### 2.3 Webhook outbound — lengkap
+`WebhookEventTypeEnum`: `TICKET_CREATED`, `TICKET_UPDATED`, `TICKET_DELETED`, `MESSAGE_CREATED`, `MESSAGE_INBOUND`, `MESSAGE_OUTBOUND`, `LIVECHAT_TRANSCRIPT_READY`. `ticket-service/webhook.service.ts`: retry 3x/5s, `ticket_webhook_logs`, HMAC via API key. `conversation-service/inbound-webhook.service.ts` emit `MESSAGE_INBOUND` (fondasi §5.2).
+
+### 2.4 Broadcast Open API — parsial
+`OpenApiBroadcastDto`: `name`, `channel` (`BroadcastPlatformEnum`), `teamInboxId`, `sender`, `audience[]` (divalidasi `AudienceValidator` = nomor WA), `message`, `scheduleAt`, `properties[]` (Custom Properties ✅), `broadcastTemplateId`, `variableSamples[]`. **`BroadcastPlatformEnum` = hanya `whatsapp_web` + `whatsapp_api`.** Tidak ada `attachment`. Per-recipient status + retry (`BroadcastStatusEnum` 13 nilai + `BroadcastRetryStatusEnum`) ada internal tapi belum di-expose Open API.
+
+### 2.5 Field model
+- Ticket `customAttributes` (editable, per Ticket Type) ✅ + `relationLabels[]` ✅ (grouping, ter-index `relationLabels.labelKey`). **Custom Properties read-only API-managed field = belum ada.**
+- Conversation punya `externalId` + `isGroup` ✅ (fondasi group mapping & entity, tapi bukan multi-field group custom attributes).
+- Contact search (`client-contact.service.ts` `buildSearchFilter`) = name/phone/email. **Tidak by external_client_id/external_store_id.**
+- `PlatformEnum` punya `EMAIL` (conversation channel) — tapi broadcast email ≠ ada.
+
+---
+
+## 3. Gap Analysis per Section (vs PDF V2)
+
+Legend: ✅ reuse existing · 🟡 small extension · 🔴 greenfield/new.
+
+### §2 Contact & Entity-Based History — P0
+
+| Req | Finding | Verdict |
+|---|---|---|
+| §2.1 Contact Upsert Open API | `client-contact.open.controller.ts` `POST` upsert ✅ | ✅ reuse |
+| §2.1 Search by phone/email/**external_client_id/external_store_id** | search existing hanya name/phone/email | 🔴 **new** — index + searchable custom props |
+| §2.1 Audit log mapping change | audit-service ada | 🟡 verify coverage |
+| §2.2 Multi-channel identity (no auto-merge) | contact per channel identity ada; merge optional P1 | ✅/🟡 |
+| §2.3 **WA Group Custom Attributes** (client/store/partner mapping) | **KOREKSI (breakdown §2):** `sessionDetails` `CustomAttributeCollection` CRUD **sudah shipped** (BE `/:id/session-detail/collections(/fields)` + FE `custom-attribute/` UI + `value` indexed + `readOnly` + field-history). Gap = semantics external-ref + Open API exposure | 🟡 **~2-3d** (bukan greenfield; lihat `section-breakdown/s2-*`) |
+| §2.4 **Entity-Based Ticket/Conversation Discovery** | ticket findable by conversation; **by contact_id/external entity = tidak ada** | 🔴 **new P0** |
+
+### §3 Contact/Conversation/Ticket Detail UI — P0
+| Req | Finding | Verdict |
+|---|---|---|
+| Active Tickets default + "All Related" vs "Linked to This Conversation" | related-ticket/relation-label infra ada (BE); UI pembedaan belum | 🟡 FE-heavy (depends §2.4) |
+| Pagination + existing permission | pagination infra ada | ✅ |
+
+### §4 Auto Create Ticket & Custom Properties — P0
+| Req | Finding | Verdict |
+|---|---|---|
+| §4.1 Auto Create/Update via Open API + idempotency | create/update/bulk + idempotency key ✅ | ✅ reuse |
+| §4.1 Default 1 AWB=1 active + exception | dedup by `external_case_id` butuh validasi uniqueness logic | 🟡 extension |
+| §4.2A **Custom Properties read-only API-only** | **KOREKSI (breakdown §4):** `customAttributes` punya flag `isReadonly` (schema+webhook payload) TAPI **0 enforcement** (flag kosmetik). Custom Properties sbg model TERPISAH (read-only, API-managed, external refs) belum ada | 🔴 **new** (array `properties` terpisah + hard enforcement UI/bulk/API; lihat `section-breakdown/s4-*`) |
+| §4.2B Custom Attributes editable via Ticket Type | `customAttributes` + Ticket Type config ✅ | ✅ reuse |
+| §4.3 Field ownership & 3PL feedback flow | message room + webhook ada | ✅ |
+
+### §5 Webhook — P0
+| Req | Finding | Verdict |
+|---|---|---|
+| §5.1 TICKET_CREATED/UPDATED/MESSAGE_CREATED | ✅ ada | ✅ reuse |
+| §5.1 TICKET_UPDATED cakup full Custom Properties + field-level change | payload existing tak punya field-level diff / custom-prop diff (v1.0 §8A) | 🟡 payload extension |
+| §5.2 **Incoming Conversation Message Webhook** (seller/3PL reply WA Group + Email) | `MESSAGE_INBOUND` infra ada (signature/retry/logs/SSRF) TAPI **payload kurang `conversation_id`, sender identity, attachment refs, broadcast/external metadata** (breakdown §5) | ✅ infra + 🔴 payload fields |
+| §5.4 Reliability (retry/backoff/dedup/logs, 8 attempts 24h) | retry 3x/5s existing (≠ 8/24h) | 🟡 tune retry policy + delivery logs |
+
+### §6 Bulk Ticket Operations
+| Req | Finding | Verdict |
+|---|---|---|
+| §6.1 **Bulk Ticket Update** field (Select All Matching Filter, multi field type) P0 | bulk create/message/tags/resolve/snooze ada; **bulk field update tidak ada** | 🔴 **new P0** |
+| §6.1 read-only Custom Properties tak bisa di-bulk-edit | tergantung §4.2A | 🔴 (guard) |
+| §6.2 Bulk 3PL Feedback (spreadsheet/bulk reply, row→ticket) P0 | `bulk-reply.open.controller.ts` + row validation ✅ | ✅ reuse |
+| §6.3 Configurable Ticket Grouping P1 | `relationLabels` + index ✅ (BE); group-by UI belum | 🟡 FE-only (P1) |
+
+### §7 Broadcast Open API — P0
+| Req | Finding | Verdict |
+|---|---|---|
+| §7.1 Broadcast Open API (send/status/history/Custom Props) | `POST /open-api/broadcast` + `properties[]` ✅; per-recipient status/retry internal ada, exposure API belum | ✅/🟡 |
+| §7.2 **WA Group Broadcast** NEW P0 | `BroadcastPlatformEnum` tanpa group; `GroupEnum.WHATSAPP_WEB_GROUP` ada tapi tak dipakai broadcast; audience = validator nomor WA | 🔴 **new P0** (enum + group recipient + delivery semantics + per-group status) |
+| §7.3 **Email Broadcast** NEW P0 | `BroadcastPlatformEnum` tanpa email; conversation `EMAIL` channel ada tapi broadcast email greenfield | 🔴 **new P0** (keputusan PM 2026-10-14 naikkan dari P2) |
+| §7.4 Channel mapping (Lincah yang tentukan) | SatuInbox terima request + kirim + catat | ✅ (prinsip) |
+| §7.5 Attachment (xlsx/pdf/image/doc) | DTO broadcast tak punya `attachment` | 🔴 **new** (DTO + media handling) |
+| §7.6 Custom Properties on broadcast | `properties[]` ✅ | ✅ reuse |
+| §7.7 Status/History/Retry API (per-recipient, retry failed-only) | internal `BroadcastStatusEnum`(13)+`BroadcastRetryStatusEnum` ada; exposure Open API belum | 🟡 API exposure |
+| §7.8 Broadcast Deep Link detail P0 | list API ada; `GET /open-api/broadcast/:id` belum | 🟡 add detail endpoint |
+| §7.9 Broadcast Search P1 | — | 🟡 P1 |
+
+### §8 Team Inbox Integration — P0
+| Req | Finding | Verdict |
+|---|---|---|
+| Team Inbox change via Open API (`PATCH /:id/team`) | ✅ ada | ✅ reuse |
+| Ticket ID stabil antar-team + webhook on change | ✅ + TICKET_UPDATED | ✅ |
+| Conversation Team Inbox independen dari Ticket | conversation team vs ticket team terpisah | ✅ (verify) |
+| Seller-Facing Ticket (public info, hide internal notes) | GET ticket ada; public-view visibility guard + summary = sisi Lincah | 🟡 visibility guard |
+
+---
+
+## 4. Revised Gap Summary + Effort
+
+Effort = indikatif, kapasitas acuan 2 dev + 1 QA (per velocity SatuInbox). 🔴 = schedule driver.
+
+| # | Fitur | Status | Effort (dev) | Iterasi (PDF) |
 |---|---|---|---|---|
-| **1A** | Grouping by Relation Label | FE-only (BE ready) | 3-4d dev, 2d QA | Fastest win |
-| **2A** | Link Chat↔Ticket API | Small extension | 2-3d dev, 1-2d QA | Need post-creation link endpoint |
-| **3A** | Bulk Update Custom Props | New endpoint | 5-7d dev, 3d QA | V1: same type only |
-| **4A** | Broadcast + Attachment | DTO extension | 3-4d dev, 2d QA | Add attachment to OpenApiBroadcastDto |
-| **5A** | Deep Link → Open API | Done | 0 | Covered by 4A |
-| **6A** | WA Group Broadcast | Enum + flow | 4-5d dev, 2-3d QA | Add WHATSAPP_GROUP to BroadcastPlatformEnum |
-| **7A** | Broadcast Status/Retry API | New endpoints | 4-5d dev, 2-3d QA | Wires existing internal retry to Open API |
-| **8A** | Webhook Enhancement | Payload extension | 3-4d dev, 2d QA | Add field-level change tracking |
-| **9A** | Team Inbox PATCH | Done | 0 | `PATCH /ticket/:id/team` exists |
-| **10A** | Identifiers | Docs only | 1d | seller_id/awb are custom attrs |
+| §4.1 | Auto Create/Update Ticket + idempotency | ✅ reuse | ~1-2d (dedup logic) | 1 |
+| §5.1/5.4 | Ticket Webhook full props + field diff + retry 8/24h | 🟡 payload+policy | 3-4d | 1 |
+| §7.2 | **WA Group Broadcast** | 🔴 new | 5-7d | 1 |
+| §7.3 | **Email Broadcast** | 🔴 new | 6-8d | 1 |
+| §7.5 | Broadcast Attachment | 🔴 new | 3-4d | 1 |
+| §7.7/7.8 | Broadcast Status/Retry/Deep Link Open API | 🟡 exposure | 4-5d | 1 |
+| §5.2 | Incoming Conversation Webhook (verify group/email) | ✅/🟡 | 2-3d | 1 |
+| §8 | Team Inbox API + seller-facing guard | ✅/🟡 | 2-3d | 1 |
+| §2.1 | Contact search by external refs (indexed) | 🔴 new | 4-5d | 2 |
+| §2.3 | WA Group Custom Attributes | 🔴 new | 5-6d | 2 |
+| §2.4 | Entity-Based Ticket/Conversation Discovery | 🔴 new | 6-8d | 2 |
+| §3 | Contact/Conv/Ticket Detail views | 🟡 FE (dep §2.4) | 5-7d | 2 |
+| §4.2A | Custom Properties read-only field + guards | 🔴 new | 4-5d | 2 |
+| §6.1 | Bulk Ticket Update (Select All Filter + field types) | 🔴 new | 6-8d | 2 |
+| §6.2 | Bulk 3PL Feedback | ✅ reuse | ~1-2d | 2 |
+| §6.3 | Configurable Grouping (FE group-by) | 🟡 FE | 3-4d | 3 (P1) |
+| §2.2 | Contact Merge (verified) | 🟡 | P1 | 3 |
 
-**Total new work:** ~24-32 dev days, ~14-17 QA days
+**Iterasi 1 (P0 core First Mile):** ~25-35 dev-day. Didominasi **3 greenfield broadcast** (§7.2/7.3/7.5) + webhook enhancement.
+**Iterasi 2 (P0 contact/entity/bulk):** ~30-40 dev-day. Didominasi **4 greenfield entity/custom-property/bulk** (§2.1/2.3/2.4/4.2A/6.1).
+**Iterasi 3 (P1):** supporting, ~8-12 dev-day.
 
 ---
 
-## 6. Timeline — Accelerated (1 month 3 weeks)
+## 5. Decision & Sprint Consideration
 
-**Resources:** 1 dev (BE+FE), 2 QA
-**Strategy:** Drop existing backlog clearance to parallel track. Overlap QA with dev.
+**Decision: `PROCEED_WITH_CONDITIONS`.**
 
-| Sprint | Features | Dev | QA | Deps | Notes |
-|---|---|---|---|---|---|
-| **Week 1** | **1A** Grouping by Relation Label (FE) | 4d | 2d | — | BE ready, fastest win |
-| **Week 2** | **2A** Link API (2d) + **8A** Webhook Enhancement (3d) | 5d | 4d | — | QA tests 1A while dev builds |
-| **Week 3** | **3A** Bulk Update — same type only | 5d | 3d | — | Cross-type deferred to v2 |
-| **Week 4** | **4A** Broadcast + Attachment (3d) + start **6A** WA Group (2d) | 5d | 2d | — | 4A+6A share broadcast service changes |
-| **Week 5** | **6A** finish (3d) + start **7A** Status API (2d) | 5d | 3d | 4A | |
-| **Week 6** | **7A** finish — per-recipient status + retry | 3d | 3d | 4A+6A | |
-| **Week 6.5** | Buffer + regression | 0.5d | 2d | — | |
+1. **Iteration 1 bukan "reuse ringan".** Auto-create/webhook/team-inbox memang reuse, tapi **3 deliverable Iteration-1 adalah greenfield P0** (WA Group Broadcast, Email Broadcast, Broadcast Attachment). Ini schedule driver utama — jangan dijadwalkan sebagai "DTO tweak".
+2. **Email Broadcast = channel baru di domain broadcast** (keputusan PM 2026-10-14 naikkan ke P0). `BroadcastPlatformEnum` + audience validator + delivery + per-recipient status semua perlu jalur email. Treat sebagai fitur, bukan flag.
+3. **WA Group Broadcast** butuh delivery semantics berbeda (1 group = 1 recipient, bukan per-member) + per-group status + partial-failure isolation. Test dengan WA Group nyata lebih awal (risk tinggi).
+4. **Zero-tolerance perf (standing constraint):** group/entity discovery query (§2.4) wajib indexed + paginated; backfill contact mapping (§2.1 Lincah backfill) async + tidak degradasi people-service.
+5. **Iteration 2 = berat setara Iteration 1** (4 greenfield). Jangan asumsikan "contact/entity = CRUD ringan" — discovery lintas contact/conversation + custom-property read-only + bulk field update semua baru.
+6. **Jaga non-bypassable:** Phase 0 brief wajib sebelum implementasi; reviewer gate + package freeze per iterasi.
 
-**Total: ~6.5 weeks (1 bulan 3 minggu). Dev 27.5d, QA 19d.**
+**Realistis capacity (2 dev + 1 QA, ~2-minggu/cycle, versi sekuensial):** Iteration 1 ≈ 3-4 release cycle; Iteration 2 ≈ 3-4 cycle; Iteration 3 ≈ 1-2 cycle. Paralelisasi penuh tidak feasible — broadcast greenfield (§7) dan entity greenfield (§2) berbagi 0 kode tapi berbagi 2 dev yang sama. (Catatan: timeline akselerasi 6.5 minggu di v1.0 **tidak lagi valid** untuk scope V2 — basisnya 1 dev untuk 10 item lebih kecil dan email=P2; scope V2 lebih besar.)
 
-### Trade-offs for acceleration
+---
 
-| Item | Full version | Accelerated | Impact |
-|---|---|---|---|
-| Existing backlog | 2 weeks clearance | Parallel track | Risk: context switch if dev handles bugs |
-| 3A Bulk Update | Cross-type validation | Same type only v1 | Lincah can bulk per type, not mixed |
-| 4A+6A | Separate sprints | Combined | Tight but feasible — shared broadcast service |
-| 7A | Full detail + per-recipient + retry | Per-recipient + retry only | Detail page via existing list API |
+## 6. Pre-Dev Locks (sebelum PRD/implementasi)
+
+| OQ | Lock | Area |
+|---|---|---|
+| OQ-1 | Custom Properties read-only: field baru di ticket schema vs reuse `relationLabels`/metadata? Source-of-truth = Lincah API only | §4.2A |
+| OQ-2 | Email Broadcast: provider/sender config, HTML vs plain, attachment limit, delivery ≠ read semantics | §7.3 |
+| OQ-3 | WA Group Broadcast: Group ID source, 1-group-1-recipient counting, quota/anti-ban interaction (lihat WA anti-ban assessment) | §7.2 |
+| OQ-4 | Entity discovery: definisi "entity" (contact_id vs external_client_id vs external_store_id), scope RBAC, index strategy | §2.4 |
+| OQ-5 | Webhook retry policy: naikkan 3x/5s → 8/24h + backoff; backward-compat payload (add-only) | §5.4 |
+| OQ-6 | Group Custom Attributes: storage di conversation group context, siapa authorized edit, audit | §2.3 |
+| OQ-7 | Bulk Update: same-type vs cross-type (v1.0 batasi same-type), Select-All-Matching-Filter volume cap | §6.1 |
 
 ---
 
 ## 7. Risks
 
-| Risk | Likelihood | Impact | Mitigation |
-|---|---|---|---|
-| 3A cross-type custom field edge cases | Medium | +2-3d | V1 scope limited to same type |
-| WA Group delivery semantics differ from 1:1 | Medium | +1-2d | Test with real WA Group early |
-| Webhook payload backward compatibility | Low | Breaking change for existing consumers | Add new fields only, don't remove existing |
-| 4A media attachment upload flow | Low | +1-2d | Reuse existing media service if available |
-| Dev context switch (existing backlog) | Medium | -1-2d velocity | Dedicated Lincah sprint focus |
+| ID | Risk | Likelihood | Impact | Mitigasi |
+|---|---|---|---|---|
+| RK-1 | Email + WA Group broadcast di-under-estimate sebagai "reuse" | High | High | Tandai greenfield P0 eksplisit (§4); test WA Group/email delivery awal |
+| RK-2 | WA Group broadcast kena anti-ban / quota (lihat `Assessments/whatsapp-web/wa-outbound-anti-ban-guard`) | Medium | High | Koordinasi dengan outbound anti-ban guard; 1 group = 1 recipient |
+| RK-3 | Entity discovery query degradasi people/ticket/conversation service (zero-tolerance perf) | Medium | High | Index + pagination; backfill async secondary-read |
+| RK-4 | Custom Properties read-only bocor editable via UI/bulk | Medium | High | Guard tolak edit di UI + bulk; enforce API-only |
+| RK-5 | Webhook payload backward-compat break untuk consumer existing | Low | High | Add-only field, versioning |
+| RK-6 | Iteration 2 di-asumsikan ringan → timeline meleset | High | Medium | 4 greenfield P0; jadwalkan setara Iteration 1 |
 
 ---
 
-## 8. Decision
+## 8. Next Steps
 
-**Proceed with conditions:**
-1. Phase 0 Change Intake Brief required before implementation starts
-2. V1 scope = accelerated plan (6.5 weeks, same-type bulk update only)
-3. Cross-type bulk update, email broadcast, broadcast detail endpoint = V2
-4. Existing backlog runs on parallel track, not blocking Lincah timeline
+1. Phase 0 Change Intake Brief (atau update brief Lincah existing) mencerminkan PDF V2 + keputusan Email P0.
+2. Lock OQ-1..OQ-7 (§6) — gate PRD per iterasi.
+3. Tulis PRD per cluster (broadcast greenfield §7; entity/contact §2; webhook §5; bulk §6) — jangan monolitik.
+4. QA pre-impl: regression scope = broadcast pipeline (anti-ban interaction), ticket webhook consumer compat, people/ticket query perf, read-state/permission.
+5. Koordinasi anti-ban guard untuk §7.2 sebelum WA Group broadcast GO.
 
 ---
 
-## 9. Files Referenced
+## 9. Files Referenced (code-verified 2026-10-14)
 
 | File | What was checked |
 |---|---|
-| `apps/ticket-service/src/app/services/webhook.service.ts` | Full webhook implementation (4 events, retry, logging) |
-| `apps/ticket-service/src/app/schemas/ticket-webhook-log.schema.ts` | Webhook log schema |
-| `apps/api-gateway/src/app/ticket/ticket.open.controller.ts` | Open API ticket endpoints (GET, POST, PATCH, DELETE, bulk, team) |
-| `apps/api-gateway/src/app/ticket/dtos/update-ticket.dto.ts` | PATCH ticket fields (status, teamId, memberIds, priority, title, description) |
-| `apps/api-gateway/src/app/ticket/dtos/base-create-ticket.dto.ts` | Create ticket fields (conversationId, messageIds, teamId, memberIds) |
-| `apps/api-gateway/src/app/broadcast/broadcast.open.controller.ts` | Open API broadcast (create, list, team-inboxes) |
-| `apps/api-gateway/src/app/broadcast/dto/post-open-api-broadcast.dto.ts` | Broadcast create DTO (no attachment) |
-| `libs/common/src/lib/enums/index.ts` | BroadcastPlatformEnum, BroadcastStatusEnum, WebhookEventTypeEnum, WebhookLogStatusEnum |
-| `libs/common/src/lib/constants/webhook.constant.ts` | Webhook config (retry=3, delay=5s, timeout=5s) |
-| `libs/common/src/lib/constants/base.constant.ts` | TICKET_BULK_LIMIT = 100 |
-| `apps/api-gateway/src/app/open-api/open-api.module.ts` | Open API module registration (all controllers) |
-| `apps/api-gateway/src/app/conversation/dto/updateConversation.dto.ts` | Conversation PATCH DTO (no teamId) |
-| `apps/ticket-service/src/app/services/ticket.service.ts` | Bulk operations, webhook emission points |
+| `apps/api-gateway/src/app/open-api/open-api.module.ts` | 12 open controller registration |
+| `apps/api-gateway/src/app/ticket/ticket.open.controller.ts` | Ticket Open API endpoints (GET/POST/PATCH/bulk/team/members/stage/message) |
+| `apps/api-gateway/src/app/ticket/dtos/create-ticket-open-api.dto.ts` | `CustomAttributeValueDto` (editable), no read-only Custom Properties field |
+| `apps/api-gateway/src/app/broadcast/dto/post-open-api-broadcast.dto.ts` | `OpenApiBroadcastDto` (channel enum, `properties[]`, `AudienceValidator`=WA number, no attachment) |
+| `apps/api-gateway/src/app/client-contact/client-contact.open.controller.ts` | Contact upsert Open API |
+| `apps/people-service/src/app/services/client-contact.service.ts` | `buildSearchFilter` = name/phone/email only |
+| `apps/conversation-service/src/app/schemas/conversation.schema.ts` | `externalId`, `isGroup` (fondasi), no group custom attributes |
+| `apps/ticket-service/src/app/schemas/ticket.schema.ts` | `customAttributes`, `relationLabels[]` + index; no read-only properties |
+| `apps/ticket-service/src/app/schemas/bulk-job.schema.ts` | idempotency key index |
+| `apps/ticket-service/src/app/services/webhook.service.ts` | 4-event webhook + retry 3x/5s + HMAC + logs (v1.0) |
+| `apps/conversation-service/src/app/services/inbound-webhook.service.ts` | `MESSAGE_INBOUND` emit (§5.2 fondasi) |
+| `libs/common/src/lib/enums/index.ts` | `WebhookEventTypeEnum`, `BroadcastPlatformEnum` (WA web/api only), `PlatformEnum` (EMAIL exists), `GroupEnum` |
+
+---
+
+## 10. Change Log
+
+| Date | Change | Author |
+|------|--------|--------|
+| 2026-10-07 | v1.0 — 10 req (1A–10A) code-verified v2.8.0; decision proceed-with-conditions; email broadcast = P2 deferred; timeline akselerasi 6.5 minggu (1 dev). | Dany Christian |
+| 2026-10-14 | **v2.0 — remap penuh ke PDF `PRD Lincah V2` (9 section, 52 AC, 3 iterasi).** Re-verify BE `master` + FE `data-cy`. Email Broadcast naik P0 (keputusan PM). Tambah 3 fitur P0 baru (Contact search by external-ref, WA Group Custom Attributes, Entity-Based Discovery) + Custom Properties read-only field + Bulk Ticket Update. Gap per-section + effort per-iterasi + 7 OQ + risk register. Decision tetap PROCEED_WITH_CONDITIONS; 4 greenfield P0/iterasi = schedule driver. v1.0 timeline 6.5-minggu dinyatakan tak-lagi-valid untuk scope V2. | Dany Christian (PM) |
