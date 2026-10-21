@@ -2221,11 +2221,15 @@ function RoadmapPage() {
       const opFlat = [opChip(v.assigneeId), ...((v.qa || []).map(opChip)), opChip(v.responsibleId)].filter(Boolean);
       return (
         <React.Fragment key={wp.id}>
-        <div className="rm-row" onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
-          {!estDoneIds.has(String(wp.id)) && (
-            <input type="checkbox" className={"rm-estcb" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-estcb-on" : "")} checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
-          )}
-          <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
+        <div onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
+          {(opBucketOf(wp) === "done" || estDoneIds.has(String(wp.id)))
+            ? <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
+            : (
+              <div className={"rm-idcell" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-idcell-on" : "")} style={txt(COLW.num, "#475569", 10, false)}>
+                <span className="rm-idtext">{oOpen ? "▾" : "▸"} {wp.id}</span>
+                <input type="checkbox" className="rm-estcb" checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
+              </div>
+            )}
           <div style={txt(COLW.task, "#f1f5f9", 11, true, { flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{v.subject || wp.typeName || "—"}</div>
           {relBadge(wp.id)}
           <div style={txt(COLW.area, "#94a3b8", 10, false)}>{wp.typeName || "—"}</div>
@@ -2468,10 +2472,12 @@ function RoadmapPage() {
                 <div key={"bucket-" + bkey} style={{ display: "flex", flexDirection: "column" }}>
                   {/* group section header (sticky): pinned under the toolbar block, pushed out by the next section */}
                   <div data-sec={bkey} style={{ position: "sticky", top: rmHdrH, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px" }}>
-                    <input type="checkbox" title={`${estActiveSecs.has(bkey) ? "Sembunyikan" : "Tampilkan"} checkbox per-task di ${blabel} untuk pilih yang mau diestimasi`}
-                      checked={estActiveSecs.has(bkey)}
-                      onChange={() => toggleSectionSelect(bkey, flatRows)}
-                      style={{ flexShrink: 0, width: 13, height: 13, cursor: "pointer", accentColor: bcolor }} />
+                    {bkey !== "done" && (
+                      <input type="checkbox" title={`${estActiveSecs.has(bkey) ? "Sembunyikan" : "Tampilkan"} checkbox per-task di ${blabel} untuk pilih yang mau diestimasi`}
+                        checked={estActiveSecs.has(bkey)}
+                        onChange={() => toggleSectionSelect(bkey, flatRows)}
+                        style={{ flexShrink: 0, width: 13, height: 13, cursor: "pointer", accentColor: bcolor }} />
+                    )}
                     <div style={{ width: 4, height: 14, background: bcolor, borderRadius: 2 }} />
                     <span style={{ fontSize: 11, fontWeight: 700, color: bcolor, letterSpacing: 0.4 }}>{blabel}</span>
                     <span style={{ fontSize: 10, color: "#64748b" }}>{gTotal}</span>
@@ -2542,11 +2548,15 @@ function RoadmapPage() {
     const opFlat = [opChip(v.assigneeId), ...((v.qa || []).map(opChip)), opChip(v.responsibleId)].filter(Boolean);
     return (
       <React.Fragment key={wp.id}>
-        <div className="rm-row" onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
-          {!estDoneIds.has(String(wp.id)) && (
-            <input type="checkbox" className={"rm-estcb" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-estcb-on" : "")} checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
-          )}
-          <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
+        <div onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
+          {(opBucketOf(wp) === "done" || estDoneIds.has(String(wp.id)))
+            ? <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
+            : (
+              <div className={"rm-idcell" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-idcell-on" : "")} style={txt(COLW.num, "#475569", 10, false)}>
+                <span className="rm-idtext">{oOpen ? "▾" : "▸"} {wp.id}</span>
+                <input type="checkbox" className="rm-estcb" checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
+              </div>
+            )}
           <div style={txt(COLW.task, "#f1f5f9", 11, true, { flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{v.subject || wp.typeName || "—"}</div>
           {relBadge(wp.id)}
           <div style={txt(COLW.area, "#94a3b8", 10, false)}>{wp.typeName || "—"}</div>
