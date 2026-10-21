@@ -92,6 +92,91 @@ function rmWpToSchedTask(wp, v, estEntry) {
     devHours: devH, qaHours: qaH, dependency: null,
   };
 }
+// ── Multi-month gantt helpers + component (2026-10-21) — standalone, dipakai panel bawah Month View. ──
+const RMG_MON = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+function rmgParseISO(s){ return new Date(s + "T00:00:00Z"); }
+function rmgFmtD(s){ const d = rmgParseISO(s); return d.getUTCDate() + " " + RMG_MON[d.getUTCMonth()]; }
+function rmgWeeksInMonth(y,m){ return Math.ceil(new Date(Date.UTC(y, m+1, 0)).getUTCDate() / 7); }
+function rmgMonthsSpan(fromISO,toISO){ const f = rmgParseISO(fromISO); let y = f.getUTCFullYear(), m = f.getUTCMonth(); const t = rmgParseISO(toISO), ey = t.getUTCFullYear(), em = t.getUTCMonth(), out = []; let g = 0; while ((y < ey || (y === ey && m <= em)) && g++ < 60){ out.push({ y, m }); m++; if (m > 11){ m = 0; y++; } } return out; }
+function rmgDateToX(months,s,WK){ const d = rmgParseISO(s), dy = d.getUTCFullYear(), dm = d.getUTCMonth(), dd = d.getUTCDate(); let x = 0; for (let i = 0; i < months.length; i++){ const mw = rmgWeeksInMonth(months[i].y, months[i].m); if (months[i].y === dy && months[i].m === dm) return x + ((dd - 1) / 7) * WK; x += mw * WK; } return x; }
+// Props: rows (opRowView objects w/ id+subject+startDate/dueDate), autoResult {wpId→{devStart..qaEnd}},
+// dropped Set, showGhost bool, anchorISO. Precedence: manual (startDate/dueDate) solid > auto hatched.
+function RmAutoGantt({ rows, autoResult, dropped, showGhost, anchorISO }) {
+  const WK = 44, MINM = 4, MAXM = 36; // hard ceiling 36 bulan — cukup utk schedule nyata, blok tanggal test ngawur (2040+)
+  const scrollRef = React.useRef(null);
+  // window: [anchor .. anchor+MAXM]. Tanggal manual DI LUAR window (test data 2040–2064) diabaikan.
+  const winStart = anchorISO.slice(0, 8) + "01";
+  const wEnd = new Date(rmgParseISO(winStart)); wEnd.setUTCMonth(wEnd.getUTCMonth() + MAXM);
+  const winEnd = wEnd.toISOString().slice(0, 10);
+  const inWin = (iso) => iso && iso >= winStart && iso <= winEnd;
+  // time window: min devStart/startDate → max qaEnd/dueDate, DIBATASI window.
+  let minISO = anchorISO, maxEnd = anchorISO, any = false;
+  rows.forEach((t) => {
+    const r = (!dropped.has(String(t.id))) ? autoResult[String(t.id)] : null;
+    const manualInWin = inWin(t.startDate) && inWin(t.dueDate);
+    const s = manualInWin ? t.startDate : (r && inWin(r.devStart) ? r.devStart : null);
+    const e = manualInWin ? t.dueDate : (r && inWin(r.qaEnd) ? r.qaEnd : null);
+    if (inWin(s)){ any = true; if (s < minISO) minISO = s; }
+    if (inWin(e)){ any = true; if (e > maxEnd) maxEnd = e; }
+  });
+  if (!any){ const d = new Date(rmgParseISO(anchorISO).getTime() + 75 * 86400000); maxEnd = d.toISOString().slice(0, 10); }
+  if (maxEnd > winEnd) maxEnd = winEnd;
+  let months = rmgMonthsSpan(minISO.slice(0, 8) + "01", maxEnd);
+  if (months.length < MINM){ let last = months[months.length - 1] || { y: 2026, m: 9 }, y = last.y, m = last.m; while (months.length < MINM){ m++; if (m > 11){ m = 0; y++; } months.push({ y, m }); } }
+  if (months.length > MAXM) months = months.slice(0, MAXM);
+  const tlW = months.reduce((a, mo) => a + rmgWeeksInMonth(mo.y, mo.m) * WK, 0);
+  const ax = rmgDateToX(months, anchorISO, WK);
+  const todayISO = new Date().toISOString().slice(0, 10);
+  const todayX = rmgDateToX(months, todayISO, WK);
+  const L = 300; // fixed task-name column width
+  const bar = (cls, x1, x2, label, title, extra) => { const w = Math.max(12, x2 - x1 + WK * 0.5); return React.createElement("div", { title, style: Object.assign({ position: "absolute", left: x1, width: w, borderRadius: 5, display: "flex", alignItems: "center", overflow: "hidden" }, extra) }, label ? React.createElement("b", { style: { fontSize: 7, color: "#fff", padding: "0 3px", fontWeight: 700, whiteSpace: "nowrap" } }, label) : null); };
+  const gridBg = { backgroundImage: "linear-gradient(to right,#121c29 1px,transparent 1px)", backgroundSize: WK + "px 100%", backgroundRepeat: "repeat-x" };
+  const vlines = [React.createElement("div", { key: "a", style: { position: "absolute", left: ax, top: 0, bottom: 0, width: 2, background: "#f59e0b", zIndex: 4, pointerEvents: "none" } }), (todayX >= 0 && todayX <= tlW) ? React.createElement("div", { key: "t", style: { position: "absolute", left: todayX, top: 0, bottom: 0, width: 2, background: "#ef4444", zIndex: 5, pointerEvents: "none" } }) : null];
+  const rowEls = [];
+  rows.forEach((t) => {
+    const wpId = String(t.id);
+    const r = (!dropped.has(wpId)) ? autoResult[wpId] : null;
+    const hasManual = !!(t.startDate && t.dueDate && inWin(t.startDate) && inWin(t.dueDate)); // manual di luar window → treat as no-manual (tampil auto)
+    const hasAuto = !!r;
+    // main row: manual solid wins, else auto hatched
+    const cells = [];
+    cells.push(React.createElement("div", { style: Object.assign({ position: "relative", width: tlW, height: 26, flex: "0 0 auto", borderLeft: "1px solid #1e293b" }, gridBg) },
+      hasManual ? bar("m", rmgDateToX(months, t.startDate, WK), rmgDateToX(months, t.dueDate, WK), "✋ " + rmgFmtD(t.startDate), "MANUAL " + rmgFmtD(t.startDate) + "→" + rmgFmtD(t.dueDate), { background: "#3b82f6", height: 10, top: 4 })
+        : hasAuto ? bar("a", rmgDateToX(months, r.devStart, WK), rmgDateToX(months, r.devEnd, WK), "⚡ " + rmgFmtD(r.devStart), "AUTO " + rmgFmtD(r.devStart) + "→" + rmgFmtD(r.qaEnd), { background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 3px,transparent 3px,transparent 7px)", border: "1px solid #60a5fa", height: 10, top: 4 }) : null,
+      (hasAuto && !hasManual && r.qaEnd && (t.qaHours > 0)) ? bar("aq", rmgDateToX(months, r.qaStart, WK), rmgDateToX(months, r.qaEnd, WK), "QA", "AUTO qa", { background: "#14532d", backgroundImage: "repeating-linear-gradient(45deg,#4ade80 0,#4ade80 3px,transparent 3px,transparent 7px)", border: "1px solid #4ade80", height: 8, top: 15 }) : null,
+      vlines));
+    rowEls.push(React.createElement("div", { key: wpId, style: { display: "flex", alignItems: "stretch", borderBottom: "1px solid #0f172a" } },
+      React.createElement("div", { title: t.subject, style: { width: L, flex: "0 0 " + L + "px", padding: "5px 10px", fontSize: 11, color: "#e2e8f0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", position: "sticky", left: 0, background: "#0B0F15", zIndex: 2, borderRight: "1px solid #1e293b" } }, "#" + t.id + " " + t.subject),
+      cells));
+    // ghost sub-row: override (manual + auto), toggle-gated
+    if (hasManual && hasAuto && showGhost){
+      const delta = Math.round((rmgParseISO(r.qaEnd) - rmgParseISO(t.dueDate)) / 86400000);
+      const dtxt = delta !== 0 ? "(" + (delta > 0 ? "+" : "") + delta + "h vs manual)" : "(sama)";
+      rowEls.push(React.createElement("div", { key: wpId + "g", style: { display: "flex", alignItems: "stretch", borderBottom: "1px solid #0f172a" } },
+        React.createElement("div", { style: { width: L, flex: "0 0 " + L + "px", padding: "2px 10px 4px 24px", fontSize: 8, color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", position: "sticky", left: 0, background: "#0B0F15", zIndex: 2, borderRight: "1px solid #1e293b" } }, "↳ usulan auto: " + rmgFmtD(r.devStart) + " → " + rmgFmtD(r.qaEnd) + " ", React.createElement("span", { style: { color: delta !== 0 ? "#fbbf24" : "#22c55e" } }, dtxt)),
+        React.createElement("div", { style: Object.assign({ position: "relative", width: tlW, height: 20, flex: "0 0 auto", borderLeft: "1px solid #1e293b" }, gridBg) },
+          bar("a", rmgDateToX(months, r.devStart, WK), rmgDateToX(months, r.devEnd, WK), "⚡ " + rmgFmtD(r.devStart), "USULAN AUTO dev", { background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 3px,transparent 3px,transparent 7px)", border: "1px solid #60a5fa", height: 9, top: 3 }),
+          (r.qaEnd && (t.qaHours > 0)) ? bar("aq", rmgDateToX(months, r.qaStart, WK), rmgDateToX(months, r.qaEnd, WK), "QA", "USULAN AUTO qa", { background: "#14532d", backgroundImage: "repeating-linear-gradient(45deg,#4ade80 0,#4ade80 3px,transparent 3px,transparent 7px)", border: "1px solid #4ade80", height: 8, top: 11 }) : null,
+          vlines)));
+    }
+  });
+  // month+week header
+  const mhead = months.map((mo, i) => React.createElement("div", { key: i, style: { width: rmgWeeksInMonth(mo.y, mo.m) * WK, flex: "0 0 auto", borderLeft: "1px solid #1e293b" } },
+    React.createElement("div", { style: { fontSize: 9, fontWeight: 800, color: "#94a3b8", padding: "2px 0 3px", borderBottom: "1px solid #1e293b", textAlign: "center" } }, RMG_MON[mo.m] + " " + mo.y),
+    React.createElement("div", { style: { display: "flex" } }, Array.from({ length: rmgWeeksInMonth(mo.y, mo.m) }, (_, k) => React.createElement("div", { key: k, style: { width: WK, fontSize: 8, color: "#475569", textAlign: "center", borderLeft: "1px solid #16202e", padding: "2px 0" } }, "W" + (k + 1))))));
+  return React.createElement("div", { style: { margin: "10px 24px 4px", border: "1px solid #1e293b", borderRadius: 10, overflow: "hidden", background: "#0B0F15" } },
+    React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 14, padding: "7px 12px", background: "#111827", fontSize: 11, color: "#94a3b8", flexWrap: "wrap" } },
+      React.createElement("b", { style: { color: "#e2e8f0" } }, "Timeline multi-bulan"),
+      React.createElement("span", null, "↔ scroll horizontal · " + months.length + " bulan (" + RMG_MON[months[0].m] + " " + months[0].y + " – " + RMG_MON[months[months.length - 1].m] + " " + months[months.length - 1].y + ")"),
+      React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 4 } }, React.createElement("i", { style: { display: "inline-block", width: 16, height: 9, borderRadius: 4, background: "#3b82f6" } }), "manual"),
+      React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 4 } }, React.createElement("i", { style: { display: "inline-block", width: 16, height: 9, borderRadius: 4, background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 2px,transparent 2px,transparent 4px)", border: "1px solid #60a5fa" } }), "auto")),
+    React.createElement("div", { ref: scrollRef, style: { overflowX: "auto", overflowY: "hidden", maxHeight: "40vh" } },
+      React.createElement("div", { style: { display: "inline-block", minWidth: "100%" } },
+        React.createElement("div", { style: { display: "flex", alignItems: "stretch", position: "sticky", top: 0, zIndex: 3, background: "#0B0F15", borderBottom: "1px solid #1e293b" } },
+          React.createElement("div", { style: { width: L, flex: "0 0 " + L + "px", padding: "4px 10px", fontSize: 10, fontWeight: 700, color: "#e5e7eb", position: "sticky", left: 0, background: "#0B0F15", zIndex: 4, borderRight: "1px solid #1e293b", display: "flex", alignItems: "flex-end" } }, "Task"),
+          React.createElement("div", { style: { display: "flex" } }, mhead)),
+        rowEls)));
+}
 // ═══════════════════════════════════════════════════════════════════════════
 // KATEGORI MILESTONE (Fase 1+2) — vocab dinamis + auto-suggest engine.
 // Prinsip: objek menentukan kategori, bukan jenis aktivitas. ops = last-resort.
@@ -2655,6 +2740,16 @@ function RoadmapPage() {
             </>
           )}
         </div>
+        {/* ── Multi-month gantt panel (flag-gated) — di bawah tabel W1–W4; tabel existing tetap utuh. ── */}
+        {rmAutoOn && (() => {
+          const gRows = monthOpRows.map((wp) => {
+            const v = opRowView(wp);
+            const t = rmWpToSchedTask(wp, v, rmAutoEst[wp.id]);
+            return { id: wp.id, subject: v.subject || wp.subject || wp.typeName || ("#" + wp.id), startDate: v.startDate, dueDate: v.dueDate, qaHours: t.qaHours };
+          });
+          const anchorISO = rmAnchors[mvVerIds.join(",")] || (window.PlannerEngine ? window.PlannerEngine.computeAnchor() : new Date().toISOString().slice(0, 10));
+          return <RmAutoGantt rows={gRows} autoResult={rmAutoResult} dropped={rmDroppedAuto} showGhost={rmShowGhost} anchorISO={anchorISO} />;
+        })()}
         {qPopupEl}
         {tipEl}
         {roleTaskEl}
