@@ -4603,6 +4603,10 @@
       "startDate": "2029-04-11",
       "dueDate": "2029-05-23"
     },
+    "3973": {
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
+    },
     "4046": {
       "startDate": "2027-07-21",
       "dueDate": "2027-09-01"
@@ -4660,6 +4664,41 @@
     },
     "4446": {
       "desc": "<!-- ROADMAP-META:START -->\nImpact/Effort/Testing: M / M / H\n<!-- ROADMAP-META:END -->\n\n\n**Area:** Broadcast\n**Priority:** P1\n**Source:** Brief Lincah §7A\nExpose broadcast status per-recipient dan retry mechanism via Open API. Lincah perlu: check status → identify failed → retry only failed recipients. Deep link per broadcast ke detail page.\n**Effort:** 2d dev, 1d QA\n**Gap:** `GET /open-api/broadcast/:id/status` — per-recipient status (Pending/Queued/Sent/Failed/Cancelled) + failure reason + timestamp. Response: overall status + per-recipient breakdown.\n**Effort:** 1d dev, 1d QA\n**Gap:** `GET /open-api/broadcast/:id` — broadcast detail. Tiap broadcast punya deep link ke SatuInbox detail page.\n**Effort:** 2d dev, 1d QA\n**Gap:** `POST /open-api/broadcast/:id/retry` — retry all atau failed only. Result linked ke original broadcast. Internal `BroadcastRetryProcessor` sudah ada, gap = API exposure.\n---"
+    }
+  },
+  "roadmap_op_estimate_v1": {
+    "3973": {
+      "category": "new",
+      "confidence": "medium",
+      "devHours": 120,
+      "qaHours": 72,
+      "evidence": [
+        "omnichannel-satuinbox-be/apps/whatsapp/src/app/services/baileys.service.ts",
+        "omnichannel-satuinbox-be/apps/whatsapp/src/app/services/baileys.factory.ts",
+        "omnichannel-satuinbox-be/apps/whatsapp/src/app/utils/structured-payload.util.ts",
+        "omnichannel-satuinbox-be/proto/whatsapp.proto",
+        "omnichannel-satuinbox-be/proto/channel.proto",
+        "omnichannel-satuinbox-be/libs/common/src/lib/interfaces/index.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/factories/channel-adapter.factory.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/adapters/whatsapp-web.adapter.ts",
+        "omnichannel-satuinbox-be/apps/broadcast-service/src/app/factories/broadcast-adapter.factory.ts",
+        "omnichannel-satuinbox-be/apps/channel-service/src/app/schemas/account-channel.schema.ts",
+        "omnichannel-satuinbox-be/apps/channel-service/src/app/services/account-channel.service.ts",
+        "omnichannel-satuinbox-be/devops/k8s/08.whatsapp.yaml",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/settings/whatsapp-web/modal/WhatsappWebConnectModal.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/services/accountChannel.service.ts"
+      ],
+      "analogs": [
+        "apps/whatsapp (Baileys service: 35 file prod, ~9.2K LOC, 11 spec) = template implementasi connector service lengkap",
+        "conversation-service & broadcast-service adapter factory (channel-adapter.factory.ts 96 LOC + ~640 LOC adapters) = pola ConnectorAdapter/factory",
+        "apps/whatsapp-api = connector runtime kedua yang sudah terbukti di repo",
+        "devops/k8s/08.whatsapp.yaml + docker/ = template deploy service baru"
+      ],
+      "reasoning": "Klasifikasi 'new': grep BE+FE menunjukkan whatsmeow, ConnectorAdapter, dan connectorType TIDAK ADA sama sekali di repo (0 match), dan repo BE belum punya kode Go — ini service runtime baru. Namun analog kuat ada: apps/whatsapp (Baileys) sebagai referensi implementasi (~9.2K LOC dengan event mapping kompleks seperti structured-payload.util 620 LOC), pola adapter factory di conversation/broadcast, dan 14 file import WHATSAPP_PACKAGE_NAME yang jadi blast radius routing. Estimasi dev ~120h (15 hari): proto contract 8h, Go whatsapp-mew core 48h, event/message parity 16h, ConnectorAdapter interface+refactor 16h, connectorType schema+CRUD 12h, routing gateway/adapter 12h, FE admin switch 12h, deploy k8s+observability 8h — lebih besar dari scope table (3-5d untuk Go service) karena parity event ke conversation-service terbukti berat di implementasi Baileys. QA ~72h (9 hari): test culture repo kuat (20+ spec files di area terdampak), cross-connector regression Baileys wajib, e2e cold-switch QR rescan lambat, dan e2e event parity multi-service.",
+      "assumptions": [],
+      "researchCited": [],
+      "ts": 1792553155063,
+      "override": {}
     }
   }
 }

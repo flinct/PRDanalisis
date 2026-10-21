@@ -1012,6 +1012,8 @@ app.patch("/api/dashboard/openproject/work-package/:id", async (req, res) => {
     if (priorityId) links.priority = { href: `/api/v3/priorities/${priorityId}` };
     const statusId = toIntOrNull(req.body.statusId);
     if (statusId) links.status = { href: `/api/v3/statuses/${statusId}` };
+    const typeId = toIntOrNull(req.body.typeId);
+    if (typeId) links.type = { href: `/api/v3/types/${typeId}` };
     // assignee / responsible: id or explicit null to clear. ("" / undefined = leave unchanged)
     if (req.body.assigneeId !== undefined)
       links.assignee = toIntOrNull(req.body.assigneeId) ? { href: `/api/v3/users/${toIntOrNull(req.body.assigneeId)}` } : { href: null };
@@ -1307,6 +1309,86 @@ app.post("/api/hermes", (req, res) => {
   child.stdin.end(prompt);
 });
 // ponytail: buffered oneshot; add SSE streaming when reviews get long enough to watch live.
+
+// ─── API: ESTIMATE (roadmap WP effort — Hermes grep BE+FE repo, classify, estimate hours) ──
+// POST /api/dashboard/estimate {id, subject, description, area, category, typeName}
+//   → runs hermes oneshot that: (1) classifies update-existing vs fitur-baru by grepping the
+//     real BE+FE repos, (2) measures blast radius OR finds analogs + researches, (3) returns
+//     jam-orang dev/qa + confidence + evidence file paths. Output = structured JSON draft.
+// Localhost-only. Draft is advisory — the UI stores it as an overridable overlay.
+// Repo paths are resolved relative to BASE (PRDanalisis). BE/FE are sibling desktop repos.
+const EST_BE_REPO = path.resolve(BASE, "..", "BE satuinbox", "omnichannel-satuinbox-be");
+const EST_FE_REPO = path.resolve(BASE, "..", "FE satuinbox", "omnichannel-satuinbox-fe");
+function buildEstimatePrompt(t) {
+  const beOk = fs.existsSync(EST_BE_REPO), feOk = fs.existsSync(EST_FE_REPO);
+  return [
+    "Kamu estimator engineering SatuInbox. Hitung estimasi effort sebuah work package berbasis DATA REAL dari repo, bukan tebakan.",
+    "",
+    "## Work package",
+    `- OP id: ${t.id || "-"}`,
+    `- Type: ${t.typeName || "-"}`,
+    `- Subject: ${t.subject || "-"}`,
+    `- Area/Category: ${[t.area, t.category].filter(Boolean).join(" / ") || "-"}`,
+    `- Description:\n${(t.description || "-").slice(0, 4000)}`,
+    "",
+    "## Repo yang BOLEH kamu baca (grep/read, JANGAN tulis apapun)",
+    beOk ? `- BE (NestJS, 20 microservices): ${EST_BE_REPO}` : "- BE: TIDAK ADA di disk (lewati, catat di assumptions)",
+    feOk ? `- FE (Next.js/React): ${EST_FE_REPO}  (SCOPE ke apps/ + packages/*/src, EXCLUDE node_modules)` : "- FE: TIDAK ADA di disk (lewati, catat di assumptions)",
+    "",
+    "## Langkah WAJIB",
+    "1. KLASIFIKASI update-existing vs fitur-baru: grep BE+FE pakai keyword dari subject/area/description (nama service, module, component, endpoint).",
+    "   - match kuat (file/service/component ketemu) → 'update' . no/lemah match → 'new'. Beri confidence low|medium|high + alasan.",
+    "2a. Jika 'update': ukur blast radius REAL — daftar file tersentuh, jumlah call-site, ada/tidak test existing. Turunkan jam dev + jam QA dari ukuran nyata itu.",
+    "2b. Jika 'new': cari fitur ANALOG yang sudah ada di repo sbagai baseline. Jika benar-benar baru, boleh web research pola implementasi (WAJIB sitasi URL). Turunkan jam dev + jam QA + asumsi.",
+    "3. Unit = JAM-ORANG (OP workday 8 jam). dev & qa TERPISAH. JANGAN pakai rumus LOC→jam mentah; LOC hanya sinyal blast-radius.",
+    "4. evidence[] WAJIB berisi path file repo yang jadi dasar (relatif ke repo). Tanpa evidence, confidence=low.",
+    "",
+    "## Output — HANYA satu blok JSON, tanpa teks lain, format persis:",
+    '{"category":"update|new","confidence":"low|medium|high","devHours":<number>,"qaHours":<number>,',
+    '"evidence":["repo/path/file.ts", "..."],"analogs":["..."],"reasoning":"<2-4 kalimat ringkas Indonesia>",',
+    '"assumptions":["..."],"researchCited":["https://..."]}',
+    "Jika tak bisa estimasi, isi devHours/qaHours null dan jelaskan di reasoning. Bahasa Indonesia, ringkas.",
+  ].join("\n");
+}
+app.post("/api/dashboard/estimate", (req, res) => {
+  const ip = (req.ip || req.connection?.remoteAddress || "").replace("::ffff:", "");
+  const loopback = ip === "127.0.0.1" || ip === "::1" || ip.startsWith("127.");
+  if (!loopback) return res.status(403).json({ ok: false, error: "estimate hanya dari localhost", ip });
+  const t = req.body || {};
+  if (!String(t.subject || "").trim() && !String(t.description || "").trim())
+    return res.status(400).json({ ok: false, error: "subject/description kosong — tak bisa estimasi" });
+  // in-flight lock: estimate spawns a FULL hermes agent that greps the 2.1G FE repo — heavy.
+  // concurrent runs (double-click / multi-tab) pile up agents → RAM/CPU spike → browser tab crash.
+  // Serialize: reject a second request while one is running.
+  if (app.locals._estimateRunning)
+    return res.status(429).json({ ok: false, error: "estimasi lain sedang berjalan — tunggu selesai" });
+  app.locals._estimateRunning = true;
+  const done = () => { app.locals._estimateRunning = false; };
+  const prompt = buildEstimatePrompt(t);
+  // run-budget caps wall-clock; max-turns caps tool iterations. Both guard latency on big repos.
+  const args = ["chat", "--query-file", "-", "--oneshot", "-Q", "--max-turns", "40", "--run-budget", "240"];
+  const child = spawn("hermes", args, { cwd: BASE, shell: false });
+  // hard kill guard: if the agent overruns run-budget + grace, kill it so the lock always releases.
+  const killTimer = setTimeout(() => { try { child.kill("SIGKILL"); } catch (_) {} }, 300000);
+  let out = "", err = "";
+  child.stdout.on("data", (d) => (out += d));
+  child.stderr.on("data", (d) => (err += d));
+  child.on("error", (e) => { clearTimeout(killTimer); done(); if (!res.headersSent) res.status(500).json({ ok: false, error: e.message }); });
+  child.on("close", (code) => {
+    clearTimeout(killTimer); done();
+    if (res.headersSent) return;
+    const clean = out.replace(/^session_id:[^\n]*\n/, "");
+    // extract the last JSON object from the agent's output (it may wrap prose despite instructions).
+    let parsed = null;
+    const m = clean.match(/\{[\s\S]*\}/);
+    if (m) { try { parsed = JSON.parse(m[0]); } catch (_) {} }
+    // On success send ONLY the parsed estimate — never the full raw stdout (tens of KB of agent
+    // trace bloats the response and the React render, a factor in the earlier tab crash).
+    if (parsed) return res.json({ ok: true, estimate: parsed });
+    res.json({ ok: false, code, estimate: null, raw: clean.slice(-2000), stderr: err.slice(-1000), error: "output bukan JSON valid" });
+  });
+  child.stdin.end(prompt);
+});
 
 // ─── API: GOOGLE (OAuth login) + DOCS + MIRROR ───────────────────────────────
 const gdocs = require("./scripts/gdocs.js");

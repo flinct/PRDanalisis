@@ -337,6 +337,9 @@ function renderFilterBar(){
   const bar=document.getElementById('leadsFilterBar');
   bar.innerHTML=`<span class="filter-chip ${leadFilter==='all'?'active':''}" onclick="filterLeads(this,'all')">Semua</span>`+
     (leadFilter==='__followup'?`<span class="filter-chip active" onclick="toggleFollowupFilter()" style="border-color:var(--warn)">📅 Butuh Follow-up ✕</span>`:'')+
+    (leadFilter==='__noplan'?`<span class="filter-chip active" onclick="toggleNoPlanFilter()" style="border-color:var(--danger)">⚠️ Tanpa Plan ✕</span>`:'')+
+    (leadFilter==='__overdue'?`<span class="filter-chip active" onclick="toggleOverdueFilter()" style="border-color:var(--danger)">⏰ Overdue ✕</span>`:'')+
+    (leadFilter==='__unknown'?`<span class="filter-chip active" onclick="toggleUnknownFilter()" style="border-color:var(--accent)">🆓 PIC Unknown ✕</span>`:'')+
     stages.map(s=>`<span class="filter-chip ${leadFilter===s.key?'active':''}" onclick="filterLeads(this,'${s.key}')">${s.icon} ${s.label}</span>`).join('');
 }
 
@@ -344,9 +347,55 @@ function renderFilterBar(){
 // ponytail: satu ambang follow-up dipakai KPI + filter (hindari 2 angka yang bisa beda).
 var FOLLOWUP_DAYS=3;
 function isFollowup(l){return l.nextActionAt&&new Date(l.nextActionAt)<=new Date(Date.now()+FOLLOWUP_DAYS*864e5)}
+// BD-3: lead non-terminal tanpa rencana follow-up (Next Action kosong)
+function needsPlan(l){return !getTerminal().includes(l.status)&&!l.nextAction}
+// BD-1: skor prioritas komposit (bobot transparan + tunable). Derivasi dari field existing + stageEnteredAt.
+var PRI_W={value:40,overdue:30,bottleneck:20,segment:10}; // bobot relatif; ubah di sini untuk kalibrasi
+var PRI_MAXVAL=200000000; // normalisasi value (cap Rp 200jt = skor penuh)
+function _daysSince(iso){return iso?Math.max(0,(Date.now()-new Date(iso))/864e5):0}
+function _daysOverdue(l){return l.nextActionAt?Math.max(0,(Date.now()-new Date(l.nextActionAt))/864e5):0}
+function _isHotSegment(l){var s=(l.segment||'').toLowerCase();var t=(l.tags||[]).join(' ').toLowerCase();return s==='vip'||s==='enterprise'||t.includes('hot')}
+function priorityScore(l){
+  var v=Math.min((l.value||0)/PRI_MAXVAL,1)*PRI_W.value;
+  var o=Math.min(_daysOverdue(l)/14,1)*PRI_W.overdue;          // cap 14 hari telat
+  var b=Math.min(_daysSince(l.stageEnteredAt)/30,1)*PRI_W.bottleneck; // cap 30 hari stuck
+  var s=_isHotSegment(l)?PRI_W.segment:0;
+  return v+o+b+s;
+}
+function priorityReason(l){
+  var parts=[];
+  if((l.value||0)>=PRI_MAXVAL*0.5)parts.push('💰 value tinggi');
+  var od=_daysOverdue(l);if(od>=1)parts.push('⏰ telat '+Math.round(od)+'h');
+  var st=_daysSince(l.stageEnteredAt);if(st>=7)parts.push('🐢 stuck '+Math.round(st)+'h');
+  if(_isHotSegment(l))parts.push('🔥 '+(l.segment||'Hot'));
+  return parts.slice(0,2).join(' · ');
+}
+// queue mode = follow-up / tanpa-plan → sort by priority; selain itu by tanggal
+function isQueueMode(){return leadFilter==='__followup'||leadFilter==='__noplan'||leadFilter==='__overdue'}
+// BD-2: aging / overdue. Overdue bila Next Action lewat ATAU stuck di stage > ambang SLA.
+function slaOverdueDays(){return (DB.settings&&DB.settings.leadSla&&DB.settings.leadSla.overdueDays)||7}
+function isOverdue(l){
+  if(getTerminal().includes(l.status))return false;
+  var nextLate=l.nextActionAt&&new Date(l.nextActionAt)<new Date();
+  var stuck=_daysSince(l.stageEnteredAt)>slaOverdueDays();
+  return !!(nextLate||stuck);
+}
+function overdueBadge(l){
+  if(!isOverdue(l))return '';
+  var d=Math.round(Math.max(_daysOverdue(l),_daysSince(l.stageEnteredAt)-slaOverdueDays()));
+  var color=d>=slaOverdueDays()?'var(--danger)':'var(--warn)'; // eskalasi: ≥1× ambang lagi = merah
+  return `<div class="bc-next" style="color:${color};font-weight:600">⏰ overdue ${d}h</div>`;
+}
+function sortLeads(leads){
+  if(isQueueMode())return leads.slice().sort((a,b)=>priorityScore(b)-priorityScore(a));
+  return leads.slice().sort((a,b)=>sortDir==='desc'?new Date(b.createdAt)-new Date(a.createdAt):new Date(a.createdAt)-new Date(b.createdAt));
+}
 function matchLeadFilter(l){
   if(leadFilter==='all')return true;
   if(leadFilter==='__followup')return isFollowup(l);
+  if(leadFilter==='__noplan')return needsPlan(l);
+  if(leadFilter==='__overdue')return isOverdue(l);
+  if(leadFilter==='__unknown')return l.assignee==='unknown';
   return l.status===leadFilter;
 }
 function renderLeads(){
@@ -364,6 +413,9 @@ function renderSummary(){
   const stages=getStages();
   const pipeline=leads.filter(l=>!terminal.includes(l.status)).reduce((s,l)=>s+(l.value||0),0);
   const followup=leads.filter(isFollowup).length;
+  const noplan=leads.filter(needsPlan).length;
+  const overdue=leads.filter(isOverdue).length;
+  const unknownCnt=leads.filter(l=>l.assignee==='unknown').length;
   // ponytail: satu kartu clickable per stage terminal (Won/Lost/Closed) — preset-agnostic.
   var termCards=stages.filter(s=>terminal.includes(s.key)).map(function(s){
     var col=leads.filter(l=>l.status===s.key);
@@ -386,6 +438,9 @@ function renderSummary(){
     <div class="stat"><div class="val">${leads.length}</div><div class="lbl">Total Leads</div></div>
     <div class="stat clickable" onclick="togglePvBreakdown()"><div class="val" style="color:var(--ok)">${fmtRupiah(pipeline)}<span class="caret">${pvOpen?'▲':'▼'}</span></div><div class="lbl">Pipeline Value</div></div>
     <div class="stat clickable${leadFilter==='__followup'?' active':''}" onclick="toggleFollowupFilter()"><div class="val" style="color:var(--warn)">${followup}</div><div class="lbl">Butuh Follow-up${leadFilter==='__followup'?' · aktif ✕':''}</div></div>
+    <div class="stat clickable${leadFilter==='__noplan'?' active':''}" onclick="toggleNoPlanFilter()"><div class="val" style="color:var(--danger)">${noplan}</div><div class="lbl">Tanpa Plan${leadFilter==='__noplan'?' · aktif ✕':''}</div></div>
+    <div class="stat clickable${leadFilter==='__overdue'?' active':''}" onclick="toggleOverdueFilter()"><div class="val" style="color:var(--danger)">${overdue}</div><div class="lbl">Overdue${leadFilter==='__overdue'?' · aktif ✕':''}</div></div>
+    ${unknownCnt>0?`<div class="stat clickable${leadFilter==='__unknown'?' active':''}" onclick="toggleUnknownFilter()"><div class="val" style="color:var(--accent)">${unknownCnt}</div><div class="lbl">🆓 PIC Unknown${leadFilter==='__unknown'?' · aktif ✕':''}</div></div>`:''}
     ${termCards.map(s=>`<div class="stat clickable${leadFilter===s.key?' active':''}" onclick="filterStage('${s.key}')"><div class="val" style="color:${s.color}">${fmtRupiah(s.val)}</div><div class="lbl">${s.icon} ${s.label} · ${s.count}${leadFilter===s.key?' ✕':''}</div></div>`).join('')}
     ${bd}
   `;
@@ -393,13 +448,16 @@ function renderSummary(){
 function togglePvBreakdown(){pvOpen=!pvOpen;renderSummary()}
 function filterStage(key){leadFilter=(leadFilter===key)?'all':key;renderLeads()}
 function toggleFollowupFilter(){leadFilter=(leadFilter==='__followup')?'all':'__followup';renderLeads()}
+function toggleNoPlanFilter(){leadFilter=(leadFilter==='__noplan')?'all':'__noplan';renderLeads()}
+function toggleOverdueFilter(){leadFilter=(leadFilter==='__overdue')?'all':'__overdue';renderLeads()}
+function toggleUnknownFilter(){leadFilter=(leadFilter==='__unknown')?'all':'__unknown';renderLeads()}
 
 function renderBoard(){
   const wrap=document.getElementById('leadsBoard');
   wrap.classList.remove('hide');
   document.getElementById('leadsTableWrap').classList.add('hide');
   const stages=getStages();
-  const leads=(DB.leads||[]).filter(matchLeadFilter).sort((a,b)=>sortDir==='desc'?new Date(b.createdAt)-new Date(a.createdAt):new Date(a.createdAt)-new Date(b.createdAt));
+  const leads=sortLeads((DB.leads||[]).filter(matchLeadFilter));
   wrap.innerHTML=stages.map(s=>{
     const col=leads.filter(l=>l.status===s.key);
     return `<div class="board-col">
@@ -419,6 +477,11 @@ function renderBoardCard(l,stageObj){
   // ponytail: visit belum-selesai (on_plan/waiting_review) -> badge di card. data dari DB.visits.
   const vs=(DB.visits||[]).find(v=>v.leadId===l.id&&(v.status==='on_plan'||v.status==='waiting_review'));
   const visitHtml=vs?`<div class="bc-visit">📍 Visit ${vs.status==='waiting_review'?'menunggu review':fmtDate(vs.plannedAt)}</div>`:'';
+  const noPlanHtml=needsPlan(l)?`<div class="bc-next" style="color:var(--danger)">⚠️ Tanpa rencana follow-up</div>`:'';
+  const reason=isQueueMode()?priorityReason(l):'';
+  const priHtml=reason?`<div class="bc-next" style="color:var(--accent);font-weight:600">⭐ ${reason}</div>`:'';
+  const agingHtml=overdueBadge(l);
+  const unknownHtml=l.assignee==='unknown'?`<div class="bc-next" style="color:var(--accent);font-weight:600">🆓 Bisa diambil</div>`:'';
   return `<div class="board-card${l.contact?'':' no-contact'}" style="border-left-color:${stageObj?.color||'var(--accent)'}" draggable="true" data-id="${l.id}" ondragstart="boardDragStart(event,'${l.id}')" ondragend="boardDragEnd(event)" onclick="openLeadDetail('${l.id}')">
     <div class="bc-title">${l.company}</div>
     <div class="bc-contact">${l.contact?'👤 '+l.contact:'⚠️ Tanpa kontak'}</div>
@@ -426,7 +489,7 @@ function renderBoardCard(l,stageObj){
       <span class="bc-amount">${fmtRupiah(l.value||0)}</span>
       <div class="bc-avatar">${a?a.initials:'?'}</div>
     </div>
-    ${seg}${nextHtml}${visitHtml}
+    ${priHtml}${agingHtml}${unknownHtml}${seg}${nextHtml}${noPlanHtml}${visitHtml}
   </div>`;
 }
 
@@ -434,7 +497,7 @@ function renderTable(){
   document.getElementById('leadsBoard').classList.add('hide');
   document.getElementById('leadsTableWrap').classList.remove('hide');
   const stages=getStages();
-  const leads=(DB.leads||[]).filter(matchLeadFilter).sort((a,b)=>sortDir==='desc'?new Date(b.createdAt)-new Date(a.createdAt):new Date(a.createdAt)-new Date(b.createdAt));
+  const leads=sortLeads((DB.leads||[]).filter(matchLeadFilter));
   document.getElementById('leadsTableBody').innerHTML=leads.map(l=>{
     const a=DB.agents.find(x=>x.id===l.assignee);
     const sObj=stageByKey(l.status);
@@ -467,7 +530,7 @@ function boardDrop(e,newStatus){
   const terminal=getTerminal();
   if(terminal.includes(newStatus)){openTransition(leadId);return}
   const oldLabel=stageByKey(l.status)?.label;const newLabel=stageByKey(newStatus)?.label;
-  dbUpdate('leads',leadId,{status:newStatus});
+  dbUpdate('leads',leadId,{status:newStatus,stageEnteredAt:new Date().toISOString()});
   dbAdd('leadActivities',{id:genId('la'),leadId,type:'status',actor:DB.currentUser?.id||'u1',text:`Status: ${oldLabel} → ${newLabel}`,detail:'Drag & drop',at:new Date().toISOString()});
   renderLeads();showToast(`Status: ${l.company} → ${newLabel}`);
 }
@@ -543,6 +606,7 @@ function openLeadDetail(id){
       <div class="ld-sidebar">
         <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;margin-bottom:10px">⚡ Quick Actions</div>
         <button class="qa-btn" onclick="openTransition('${l.id}')">🔄 Ubah Status</button>
+        ${l.assignee==='unknown'?`<button class="qa-btn" style="border-color:var(--accent);color:var(--accent)" onclick="claimLead('${l.id}')">🙋 Ambil Lead</button>`:(canDelete()?`<button class="qa-btn" onclick="throwToUnknown('${l.id}')">🆓 Lempar ke PIC Unknown</button>`:'')}
         <button class="qa-btn" onclick="toggleQaForm('qaActivity')">📅 Jadwalkan Aktivitas</button>
         <div class="qa-form" id="qaActivity">
           <label>Jenis</label>
@@ -570,7 +634,7 @@ function openLeadDetail(id){
         <div style="clear:both;border-top:1px solid var(--border);margin:16px 0"></div>
         <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;margin-bottom:8px">📊 Ringkasan</div>
         <div style="font-size:13px;color:var(--muted);line-height:1.8">
-          <div>Days in stage: <strong style="color:var(--ink)">${Math.max(1,Math.floor((Date.now()-new Date(l.createdAt))/864e5))} hari</strong></div>
+          <div>Days in stage: <strong style="color:var(--ink)">${Math.max(1,Math.floor((Date.now()-new Date(l.stageEnteredAt||l.createdAt))/864e5))} hari</strong></div>
           ${terminal.includes(l.status)?`<div style="color:var(--ok);margin-top:4px">🏆 ${sObj?.label||'Closed'} · ${fmtDate(l.wonAt||l.lostAt||l.closedAt)}</div>`:''}
           ${l.lostReason?`<div style="color:var(--danger);margin-top:4px">❌ ${l.lostReason}</div>`:''}
         </div>
@@ -660,7 +724,7 @@ function confirmTerminal(id,newStatus){
   const reason=document.getElementById('tpReason').value;
   if(!reason){showToast('Alasan wajib diisi');return}
   const oldStatus=dbFind('leads',id)?.status;
-  const patch_={status:newStatus};
+  const patch_={status:newStatus,stageEnteredAt:new Date().toISOString()};
   if(newStatus==='won'){patch_.wonReason=reason;patch_.wonAt=new Date().toISOString()}
   if(newStatus==='lost'){patch_.lostReason=reason;patch_.lostAt=new Date().toISOString()}
   dbUpdate('leads',id,patch_);
@@ -670,9 +734,12 @@ function confirmTerminal(id,newStatus){
 
 function doTransition(id,newStatus){
   const oldStatus=dbFind('leads',id)?.status;
-  dbUpdate('leads',id,{status:newStatus});
+  dbUpdate('leads',id,{status:newStatus,stageEnteredAt:new Date().toISOString()});
   dbAdd('leadActivities',{id:genId('la'),leadId:id,type:'status',actor:DB.currentUser?.id||'u1',text:`Status: ${stageByKey(oldStatus)?.label||oldStatus} → ${stageByKey(newStatus)?.label||newStatus}`,detail:null,at:new Date().toISOString()});
   closeTransition();closeLeadDetail();renderLeads();showToast(`Status: ${stageByKey(newStatus)?.label||newStatus}`);
+  // BD-3 soft-nudge: setelah pindah stage, ingatkan jika belum ada rencana follow-up
+  var _l=dbFind('leads',id);
+  if(_l&&needsPlan(_l))setTimeout(function(){showToast('💡 Lead ini belum punya rencana follow-up')},1600);
 }
 
 function closeTransition(){document.getElementById('transitionPopover').classList.remove('open')}
@@ -888,12 +955,14 @@ function saveCreateLead(){
   if(!status||getTerminal().includes(status))status=clFirstStage(); // guard: lead baru tak boleh lahir terminal (won/lost butuh reason di detail)
   var c=contact?findContact(contact):null; // tautkan bila kontak sudah ada
   var newId=genId('ld');
-  dbAdd('leads',{id:newId,company:company,contact:contact,phone:phone,email:email,contactId:c?c.id:null,value:value,source:source,description:'',assignee:agentId,teamId:'t2',tags:[],segment:segment,status:status,nextAction:null,nextActionAt:null,createdAt:new Date().toISOString()});
+  dbAdd('leads',{id:newId,company:company,contact:contact,phone:phone,email:email,contactId:c?c.id:null,value:value,source:source,description:'',assignee:agentId,teamId:'t2',tags:[],segment:segment,status:status,nextAction:null,nextActionAt:null,createdAt:new Date().toISOString(),stageEnteredAt:new Date().toISOString()});
   dbAdd('leadActivities',{id:genId('la'),leadId:newId,type:'created',actor:'system',text:'Lead dibuat',detail:'Assignee: '+(DB.agents.find(a=>a.id===agentId)?.name||'-'),at:new Date().toISOString()});
   closeCreateLead();
   renderLeads();
   openLeadDetail(newId);
   showToast('Prospek "'+company+'" dibuat');
+  // BD-3 soft-nudge: lead baru belum punya rencana follow-up
+  setTimeout(function(){showToast('💡 Tambahkan rencana follow-up (Next Action) untuk lead ini')},1600);
 }
 
 // === DELETE LEAD (spv + admin) ===
@@ -910,6 +979,26 @@ function deleteLead(id){
   closeLeadDetail();
   renderLeads();
   showToast('Prospek "'+l.company+'" dihapus');
+}
+
+// === BD-2: Aging / PIC Unknown ===
+// Lempar lead ke pool "PIC Unknown" (manual, spv/admin). Bisa diambil BD lain via claimLead.
+function throwToUnknown(id){
+  if(!canDelete()){showToast('Hanya Supervisor/Admin yang bisa melempar ke PIC Unknown');return;}
+  var l=dbFind('leads',id);if(!l)return;
+  if(l.assignee==='unknown'){showToast('Lead sudah di pool PIC Unknown');return;}
+  var prev=DB.agents.find(a=>a.id===l.assignee);
+  dbUpdate('leads',id,{assignee:'unknown'});
+  dbAdd('leadActivities',{id:genId('la'),leadId:id,type:'status',actor:DB.currentUser?.id||'u1',text:'Dilempar ke PIC Unknown',detail:'Dari: '+(prev?prev.name:'-'),at:new Date().toISOString()});
+  renderLeads();openLeadDetail(id);showToast('Lead dilempar ke pool PIC Unknown');
+}
+// Ambil lead dari pool Unknown → jadi milik user aktif (stage di-reset waktu masuknya).
+function claimLead(id){
+  var l=dbFind('leads',id);if(!l||l.assignee!=='unknown')return;
+  var me=DB.currentUser?.id||'u1';
+  dbUpdate('leads',id,{assignee:me,stageEnteredAt:new Date().toISOString()});
+  dbAdd('leadActivities',{id:genId('la'),leadId:id,type:'status',actor:me,text:'Lead diambil dari pool',detail:'Oleh: '+(DB.agents.find(a=>a.id===me)?.name||'-'),at:new Date().toISOString()});
+  renderLeads();openLeadDetail(id);showToast('Lead diambil — sekarang milik Anda');
 }
 
 // Init

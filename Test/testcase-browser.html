@@ -1834,7 +1834,7 @@
       // Push ALL roadmap state to the shared seed file (the "DB").
       // IndexedDB = local cache; seed file = shared persist. No-change → skip network.
       const RM_SEED_SAVE_PATH = "Assessments/audit/00-Timeline/.roadmap-seed.json";
-      const RM_SERVER_KEYS = ["roadmap_v1","roadmap_quarters_v1","roadmap_q_link_v1","roadmap_assignees_v1","roadmap_weeks_v1","roadmap_cfg_v1","roadmap_op_edits_v1"];
+      const RM_SERVER_KEYS = ["roadmap_v1","roadmap_quarters_v1","roadmap_q_link_v1","roadmap_assignees_v1","roadmap_weeks_v1","roadmap_cfg_v1","roadmap_op_edits_v1","roadmap_op_estimate_v1"];
       let _rmSeedLastJSON = null;   // last body confirmed written (dedup guard)
       let _rmSeedTimer = null;      // debounce burst edits into one PUT
       let _rmSeedUnpacked = false;  // one-time seed→IDB hydration flag

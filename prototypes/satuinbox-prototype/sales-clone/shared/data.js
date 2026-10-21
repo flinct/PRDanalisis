@@ -2,7 +2,7 @@
 // ponytail: flat object, localStorage-backed for CRUD persistence. Reset = clear localStorage.
 
 const STORE_KEY='satui_proto_data_saclone';
-const SEED_VERSION='2026-09-24-01'; // bump to force-refresh cached seed after data changes
+const SEED_VERSION='2026-10-16-01'; // bump to force-refresh cached seed after data changes
 window.SEED_VERSION=SEED_VERSION;
 
 function loadStore(){
@@ -34,6 +34,7 @@ const SEED={
     {id:'u3',name:'Sari Dewi',initials:'SD',role:'spv',teamId:'t2',currentConv:25,maxConv:25,status:'busy'},
     {id:'u4',name:'Agung Darmawan',initials:'AD',role:'agent',teamId:'t1',currentConv:12,maxConv:20,status:'online'},
     {id:'u5',name:'Lisa Permata',initials:'LP',role:'agent',teamId:'t2',currentConv:8,maxConv:15,status:'offline'},
+    {id:'unknown',name:'PIC Unknown',initials:'?',role:'pool',teamId:null,currentConv:0,maxConv:0,status:'offline'},
   ],
 
   // Contacts
@@ -724,6 +725,14 @@ leads:[
       {key:'lost',label:'Lost',color:'#ef4444',icon:'❌',isTerminal:true},
     ],
     leadSegments:['Enterprise','SMB','Startup','VIP'],
+    // Metrik pipeline konfigurable (produk general multi-perusahaan) — BD-5
+    leadMetrics:{
+      value:{enabled:true,label:'Pipeline Value',currency:'Rp'},
+      count:{enabled:true,label:'Jumlah Lead'},
+      quantity:{enabled:false,label:'Volume',unitLabel:'unit'},
+    },
+    // SLA aging lead (ambang overdue global) — BD-2
+    leadSla:{overdueDays:7},
   },
 
   // Statistics (dummy chart data)
@@ -747,6 +756,18 @@ if(localStorage.getItem(VER_KEY)!==SEED_VERSION){
 }
 let DB = loadStore() || JSON.parse(JSON.stringify(SEED));
 if(!loadStore()) saveStore();
+
+// Fase 0 foundation — backfill field turunan + merge settings baru ke DB cached (idempotent)
+(function migrateLeadFoundation(){
+  var changed=false;
+  (DB.leads||[]).forEach(function(l){ if(!l.stageEnteredAt){l.stageEnteredAt=l.createdAt;changed=true;} });
+  if(DB.settings){
+    if(!DB.settings.leadMetrics){DB.settings.leadMetrics=JSON.parse(JSON.stringify(SEED.settings.leadMetrics));changed=true;}
+    if(!DB.settings.leadSla){DB.settings.leadSla=JSON.parse(JSON.stringify(SEED.settings.leadSla));changed=true;}
+  }
+  if(!(DB.agents||[]).some(function(a){return a.id==='unknown';})){ (DB.agents||[]).push(JSON.parse(JSON.stringify(SEED.agents.find(function(a){return a.id==='unknown';})))); changed=true; }
+  if(changed)saveStore();
+})();
 
 // Helpers
 function dbGet(table){return DB[table]||[]}
