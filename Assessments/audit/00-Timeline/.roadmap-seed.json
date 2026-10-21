@@ -4335,6 +4335,12 @@
       "startDate": "2031-03-12",
       "dueDate": "2031-04-23"
     },
+    "1836": {
+      "impact": "L",
+      "effort": "L",
+      "testing": "L",
+      "status": "backlog"
+    },
     "1866": {
       "startDate": "2061-06-22",
       "dueDate": "2061-08-03"
@@ -4395,9 +4401,21 @@
       "startDate": "2031-01-01",
       "dueDate": "2031-02-12"
     },
+    "2076": {
+      "impact": "H",
+      "effort": "M",
+      "testing": "M",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
+    },
     "2124": {
       "startDate": "2063-02-07",
       "dueDate": "2063-03-21"
+    },
+    "2135": {
+      "prio": "P3",
+      "impact": "H",
+      "effort": "H"
     },
     "2159": {
       "startDate": "2046-11-28",
@@ -4483,6 +4501,12 @@
       "startDate": "2045-11-08",
       "dueDate": "2045-12-20"
     },
+    "2331": {
+      "impact": "M",
+      "effort": "H",
+      "testing": "M",
+      "status": "backlog"
+    },
     "2332": {
       "startDate": "2048-02-26",
       "dueDate": "2048-04-08"
@@ -4539,6 +4563,14 @@
       "startDate": "2045-03-08",
       "dueDate": "2045-04-19"
     },
+    "2541": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "H",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31",
+      "prio": "P1"
+    },
     "2560": {
       "startDate": "2044-09-14",
       "dueDate": "2044-10-26"
@@ -4559,13 +4591,40 @@
       "startDate": "2044-12-28",
       "dueDate": "2045-02-08"
     },
+    "2697": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "H",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
+    },
     "2830": {
       "startDate": "2044-08-10",
       "dueDate": "2044-09-21"
     },
+    "2908": {
+      "impact": "M",
+      "effort": "M",
+      "testing": "M",
+      "prio": "P1"
+    },
     "2910": {
       "startDate": "2042-03-19",
       "dueDate": "2042-04-30"
+    },
+    "2965": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "L",
+      "prio": "P3",
+      "status": "next"
+    },
+    "2970": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "H",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
     },
     "2974": {
       "startDate": "2063-05-23",
@@ -4575,13 +4634,43 @@
       "startDate": "2030-08-14",
       "dueDate": "2030-09-25"
     },
+    "3161": {
+      "status": "now"
+    },
     "3162": {
       "startDate": "2042-12-24",
       "dueDate": "2043-02-04"
     },
+    "3199": {
+      "impact": "H",
+      "effort": "M",
+      "testing": "M",
+      "prio": "P3",
+      "status": "next"
+    },
+    "3200": {
+      "status": "backlog"
+    },
+    "3201": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "M"
+    },
     "3252": {
       "startDate": "2030-03-27",
       "dueDate": "2030-05-08"
+    },
+    "3281": {
+      "prio": "P3"
+    },
+    "3305": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "H",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31",
+      "devEffortHours": 80,
+      "qaTestingHours": 40
     },
     "3412": {
       "startDate": "2037-10-21",
@@ -4591,6 +4680,12 @@
       "startDate": "2044-04-27",
       "dueDate": "2044-06-08"
     },
+    "3520": {
+      "prio": "P3",
+      "impact": "M",
+      "effort": "M",
+      "testing": "L"
+    },
     "3523": {
       "startDate": "2044-03-23",
       "dueDate": "2044-05-04"
@@ -4599,13 +4694,66 @@
       "startDate": "2037-09-16",
       "dueDate": "2037-10-28"
     },
+    "3727": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "M"
+    },
+    "3732": {
+      "impact": "H",
+      "effort": "M",
+      "testing": "L",
+      "status": "now",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31",
+      "devEffortHours": 40
+    },
+    "3733": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "H"
+    },
+    "3774": {
+      "prio": "P3",
+      "impact": "H",
+      "effort": "H",
+      "testing": "M"
+    },
+    "3830": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "H",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
+    },
     "3937": {
       "startDate": "2029-04-11",
       "dueDate": "2029-05-23"
     },
+    "3973": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "H",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-24"
+    },
     "4046": {
       "startDate": "2027-07-21",
       "dueDate": "2027-09-01"
+    },
+    "4128": {
+      "impact": "H",
+      "effort": "M",
+      "testing": "M",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-17"
+    },
+    "4154": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "L",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-17"
     },
     "4171": {
       "startDate": "2029-01-31",
@@ -4657,6 +4805,125 @@
     "4439": {
       "startDate": "2036-12-10",
       "dueDate": "2037-01-21"
+    },
+    "4440": {
+      "startDate": "2036-11-05",
+      "dueDate": "2036-12-17",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4441": {
+      "startDate": "2036-10-01",
+      "dueDate": "2036-11-12",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4442": {
+      "startDate": "2036-08-27",
+      "dueDate": "2036-10-08",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4443": {
+      "startDate": "2036-07-23",
+      "dueDate": "2036-09-03",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4444": {
+      "startDate": "2036-06-18",
+      "dueDate": "2036-07-30",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4445": {
+      "startDate": "2036-05-14",
+      "dueDate": "2036-06-25",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4446": {
+      "startDate": "2036-04-09",
+      "dueDate": "2036-05-21",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4451": {
+      "impact": "M",
+      "effort": "M",
+      "testing": "L"
+    },
+    "4455": {
+      "prio": "P1",
+      "impact": "M",
+      "testing": "H",
+      "effort": "M"
+    },
+    "4456": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "H"
+    },
+    "4457": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "H"
+    },
+    "4458": {
+      "impact": "M",
+      "prio": "P1",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4459": {
+      "prio": "P1",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4517": {
+      "status": "now",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
+    },
+    "4528": {
+      "impact": "M",
+      "effort": "M",
+      "testing": "H",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31",
+      "responsibleId": 25
+    },
+    "4529": {
+      "status": "now",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
+    },
+    "4557": {
+      "impact": "H",
+      "effort": "M",
+      "testing": "M"
+    },
+    "4625": {
+      "responsibleId": 14,
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31",
+      "impact": "M",
+      "effort": "H",
+      "testing": "H"
     }
   },
   "roadmap_op_estimate_v1": {
@@ -4957,6 +5224,44 @@
       ],
       "researchCited": [],
       "ts": 1792556421519,
+      "override": {}
+    },
+    "3732": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 44,
+      "qaHours": 14,
+      "evidence": [
+        "apps/analytics-service/src/app/services/aggregation-scheduler.service.ts",
+        "apps/analytics-service/src/app/schemas/conversation-daily-metrics.schema.ts",
+        "apps/analytics-service/src/app/services/metrics/conversation-metrics.service.ts",
+        "apps/analytics-service/src/app/repositories/conversation-daily-metrics.repository.ts",
+        "apps/analytics-service/src/app/controllers/conversation.controller.ts",
+        "apps/analytics-service/src/app/processors/export-report-job.processor.ts",
+        "apps/analytics-service/src/app/services/analytics-metadata.service.ts",
+        "libs/proto-types/src/lib/analytics.ts",
+        "apps/api-gateway/src/app/analytics/analytics.controller.ts",
+        "libs/security/src/lib/encryption/hashing.service.ts",
+        "apps/omnichannel/services/statistic/conversationsStatisticByChannel.service.ts",
+        "apps/omnichannel/components/molecules/statistic/conversations/ConversationsSection.tsx",
+        "apps/omnichannel/hooks/useStatisticApi.ts",
+        "apps/omnichannel/types/statistic.ts"
+      ],
+      "analogs": [
+        "apps/analytics-service/src/app/schemas/conversation-daily-metrics.schema.ts (PlatformMetricEmbed = breakdown per platform/channel existing)",
+        "apps/omnichannel/services/statistic/conversationsStatisticByChannel.service.ts (chart by-channel FE)",
+        "apps/analytics-service/src/app/processors/export-report-job.processor.ts (pola consumer @EventPattern untuk ingest event-driven)",
+        "apps/analytics-service/src/app/utils/jakarta-reporting-day.ts (util timezone/batas hari)"
+      ],
+      "reasoning": "Subsystem analytics sudah ada lengkap (apps/analytics-service + api-gateway/analytics + FE statistic module), jadi ini update: menambah metrik baru ke stack existing, dengan analog kuat PlatformMetricEmbed (per-channel) dan conversationsStatisticByChannel. Namun metrik unique-count berbasis hashed identity + ingest event-driven adalah jalur baru di dalam subsystem (arsitektur existing = cron agregasi harian), plus API proto/gRPC, metadata, dan section FE baru. Estimasi dev 44 jam: schema+repo+consumer event-driven (12), rollup bulanan + edge case month-boundary/timezone/widget anonymous (8), API BE + proto + api-gateway (10), FE section/service/types (8), unit test sesuai konvensi spec-per-file (6). QA 14 jam: test design 48 requirement, validasi timezone/batas bulan, isolasi company-scoped, dan verifikasi no-PII.",
+      "assumptions": [
+        "OQ-01 (definisi 'inbound client' + daftar channel scope) dan OQ-Widget (identity key anonymous) sudah di-PM-kan sebelum eksekusi; perubahan definisi bisa menambah ~4-8 jam dev",
+        "Ada event inbound message yang bisa di-subscribe dari conversation-service; jika belum ada, perlu tambah publisher hook di conversation-service (sudah dicakup buffer di jam dev)",
+        "Harian dulu di-agregate ke unique-set per hari (hashed key), monthly = union; tanpa HLL penuh agar akurat di volume company-scoped",
+        "Label 'Unique Inbound Clients' mengikuti keputusan label baru, bukan MUV"
+      ],
+      "researchCited": [],
+      "ts": 1792626318544,
       "override": {}
     },
     "3799": {
@@ -5344,6 +5649,37 @@
       ],
       "researchCited": [],
       "ts": 1792562227912,
+      "override": {}
+    },
+    "4529": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 38,
+      "qaHours": 20,
+      "evidence": [
+        "apps/ticket-service/src/app/controllers/ticket.controller.ts",
+        "apps/ticket-service/src/app/controllers/message.controller.ts",
+        "apps/api-gateway/src/app/ticket/ticket.controller.ts",
+        "apps/api-gateway/src/app/ticket/dtos/get-ticket-message.dto.ts",
+        "apps/api-gateway/src/app/ticket/dtos/update-ticket-status.dto.ts",
+        "apps/omnichannel/components/pages/ticketing",
+        "apps/omnichannel/hooks/ticket",
+        "apps/omnichannel/services/ticket"
+      ],
+      "analogs": [
+        "mobile: src/features/chat/ (list+detail+realtime, 54 file — pola screen/hook/mapper yang dipakai ulang)",
+        "mobile: feat/ticketing branch a1b8e76 (11 file, +454 baris — ticket list read-only, belum merge)",
+        "FE web: apps/omnichannel ticketing (drawer detail + SLA + stage/assign sebagai acuan UX)"
+      ],
+      "reasoning": "Match kuat: ticketService/useTicketStore sudah ada di mobile dev dan branch feat/ticketing (list-only, 11 file) sudah committed walau belum merge, jadi ini update/lanjutan implementasi, bukan dari nol. Sisa scope nyata: ticket detail screen (timeline pesan via GET /ticket message endpoint), aksi status/stage/assign (endpoint sudah siap di ticket-service), perbaikan flag isLoading store, dan QA lintas iOS+Android. Estimasi dev 38 jam (finalisasi list ~6j, detail screen ~16j, aksi+integrasi endpoint ~12j, polish/error-empty state ~4j) dan QA 20 jam (regresi dual-platform list+detail+aksi, edge status open/close, pull-to-refresh & infinite scroll) — sejalan dengan meta M/M/H.",
+      "assumptions": [
+        "Scope = merge finalisasi ticket list + ticket detail + aksi inti (status/stage/assign); SLA display, bulk reply, snooze, dan ticket socket namespace di-luar scope (ikuti capaian branch saat ini)",
+        "Backend ticket-service dianggap stabil — tidak ada perubahan BE signifikan, mobile hanya konsumen API",
+        "Belum ada screen ticket detail di mobile, tapi pola chat detail di platform yang sama bisa diadaptasi",
+        "QA mencakup device iOS + Android manual; automation belum dihitung"
+      ],
+      "researchCited": [],
+      "ts": 1792626565242,
       "override": {}
     },
     "4625": {

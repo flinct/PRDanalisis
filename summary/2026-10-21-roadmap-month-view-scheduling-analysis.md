@@ -78,3 +78,44 @@ Checklist must-not-break, test di browser session terpisah:
 
 ### Urutan eksekusi aman
 Phase 0: git checkpoint + backup file + export IDB. → Phase 1: anchor per-version (state baru, IDB baru, zero sentuh existing). → Phase 2: wire engine ke overlay TERPISAH + render preview (flag OFF default). → Phase 3: multi-month grid additive (toggle). → Setiap phase: jalankan checklist regresi 8-poin sebelum lanjut. Gagal di satu poin → stop, rollback phase itu.
+
+---
+
+## ✅ IMPLEMENTED (2026-10-21) — `ui-roadmap.js` auto-schedule
+
+Checkpoint sebelum: git `45f58dc` + `ui-roadmap.js.bak-20261021`. Hasil: commit `6ee832f` (155+/3-, additive).
+
+**Yang ditambah (semua flag-gated `rmAutoOn`, default OFF):**
+- Module-scope: `RM_AUTO_KEY=roadmap_autoschedule_v1`, `RM_ANCHOR_KEY=roadmap_version_anchor_v1`, `rmWpToSchedTask()` (dev/qa hours: override→AI→preset effort).
+- State RoadmapPage: `rmAutoOn, rmAnchors, rmAutoResult, rmDroppedAuto, rmAutoEst, rmShowGhost` + IDB load/save effects + listener `rm-estimate-updated`.
+- Actions: `rmComputeSchedule` (reuse `window.PlannerEngine.computeSchedule`, anchor per-version), `rmApplyAuto`/`rmApplyAllAuto` (commit ke opEdits, auto-only; override di-skip), `rmDropAuto`/`rmResetAuto` (buang auto, manual utuh), `rmAdoptAuto` (override manual per-task + confirm).
+- UI Month View: toolbar (checkbox Auto-schedule, anchor date, ⚡ Schedule, ✓ Apply semua, ✕ Reset auto, ghost toggle) + kolom Source (tag ✋/⚡/✋+⚡/— + tombol ✓/✕/adopt) + auto bar hatched di grid W1–W4 existing (saat no-manual).
+
+**Verifikasi runtime (dashboard asli localhost:3001, Month View prod-2.8.3, 92 WP):**
+- Schedule: 22 override / 18 auto-only / 2 manual / 50 no-est. Apply semua: 18 auto-only committed, 22 override di-skip. Reset auto: semua auto hilang, manual utuh (42 ✋, autoHatched=0). **Zero manual lost.**
+- Regresi 8-poin flag OFF: Source/toolbar hilang, bulk estimate + 53 checkbox + push OP + group modes + milestone + 460 week-drag segment semua intact.
+- Test opEdits mutation di-restore dari seed backup (374 edits) → state dashboard bersih.
+
+**Belum (opsional, bukan blocker):** grid multi-month real-date + ghost sub-row (prototype punya; produk pakai overlay hatched di grid W1–W4 existing — lebih aman, non-breaking). Bisa ditambah nanti kalau perlu.
+
+---
+
+## ✅ MULTI-MONTH GANTT PANEL (2026-10-21, lanjutan) — commit `ab6e221`
+
+User minta "lanjut" → bentuk: **panel gantt multi-bulan TERPISAH di bawah tabel Month View** (tabel W1–W4 tetap utuh). Backup: `ui-roadmap.js.bak-20261021b`.
+
+**Yang ditambah (95+/0-, additive murni, flag-gated `rmAutoOn`):**
+- Komponen standalone `RmAutoGantt` (pakai `React.createElement`, tanpa JSX) + helper date module-scope (`rmgParseISO/rmgFmtD/rmgWeeksInMonth/rmgMonthsSpan/rmgDateToX`).
+- Render di bawah container tabel Month View (sebelum `qPopupEl`), props dari `monthOpRows`+`opRowView`+`rmWpToSchedTask`.
+- Real-date timeline: bulan + minggu header, WK=44px, scroll horizontal, sticky task-name column + sticky header.
+- Precedence identik: manual solid biru > auto hatched biru (dev) + hijau (qa). Override → ghost sub-row bawah dengan delta jam vs manual (toggle `rmShowGhost`).
+- Garis anchor (amber) + today (merah).
+- **Guard data test ngawur:** seed `opEdits` punya tanggal 2028–2064 (test garbage). Window dibatasi `[anchor .. anchor+36 bulan]`; tanggal manual di luar window diabaikan (treat as no-manual → tampil auto). Cegah span meledak.
+
+**Verifikasi runtime (dashboard asli, Month View prod-2.8.3, anchor 2026-10-05):**
+- Panel muncul: "Timeline multi-bulan • 14 bulan (Okt 2026 – Nov 2027)", bulan kontigu tanpa gap, scroll 3336px > 1203px.
+- Bars: **16 manual solid biru + 79 hatched auto (dev+qa) + 30 ghost sub-row** dengan delta (`↳ usulan auto: 5 Okt → 12 Okt (-19h vs manual)`). Vision-confirmed, no misalignment.
+- Tabel W1–W4 + Bulk Estimate di atasnya tetap intact.
+- State test di-clear (auto+anchor overlay) → dashboard bersih. opEdits tak tersentuh (hanya Schedule, tanpa Apply).
+
+**Catatan debug:** awalnya `autoHatched=0` di measurement — ternyata false negative (regex cari `60a5fa` tapi browser serialize gradient jadi `rgb(96,165,250)`); DOM audit buktikan 79 hatched bar memang render.
