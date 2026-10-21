@@ -3,12 +3,12 @@
 - **Domain:** Sales (Prospek / Lead Pipeline) — prototype
 - **Author / Owner:** Dany Christian (Analyst)
 - **Engineering Lead:** Naftal Yunior
-- **Version:** 1.1
+- **Version:** 1.2
 - **Date:** 2026-10-16
-- **Status:** ANALYSIS_ONLY — belum ada implementasi (sesuai permintaan "review dan analisa, list dan planning dulu")
-- **Source:** Input stakeholder Tim BD atas prototype Sales terakhir (4 butir feedback) + input lanjutan metric "volume" (BD-5)
-- **Scope:** `prototypes/satuinbox-prototype/pages/leads.html` + `shared/data.js` (dan clone `sales-clone/`)
-- **Changelog:** v1.1 (2026-10-16) tambah §3.5 BD-5 Metric General (Value/Count/Quantity konfigurable) — leads dijual sebagai fitur produk general, definisi "volume" tak boleh di-hardcode.
+- **Status:** PARTIALLY_IMPLEMENTED (BD-1..5 sudah di induk) + ANALYSIS untuk BD-6 (Metric Mode Money/Volume/Both — belum code)
+- **Source:** Input stakeholder Tim BD atas prototype Sales (4 butir) + metric "volume" (BD-5) + metric mode Money/Volume/Both (BD-6)
+- **Scope:** `prototypes/satuinbox-prototype/pages/leads.html` + `shared/data.js` + `pages/settings-lead-pipeline.html` (dan clone `sales-clone/`)
+- **Changelog:** v1.1 tambah §3.5 BD-5. v1.2 (2026-10-16) tambah §3.6 BD-6 Metric Display Mode (Money/Volume/Both) + status BD-1..5 implemented.
 
 ---
 
@@ -133,6 +133,56 @@ Butuh:
 > **Lazy note:** Count = `array.length`, nol field baru. Quantity = 1 field opsional + 1 config object. Metric rendering diparametrik (`fmtMetric(axis, leads)`) supaya KPI/board/funnel pakai satu fungsi, tak duplikat per sumbu.
 
 > **OQ BD-5:** (a) Quantity apakah perlu agregasi **value-per-unit** (Rp ÷ qty) juga, atau cukup qty mentah? (b) Weighted value (value × win-probability per stage) termasuk scope atau tidak?
+
+---
+
+### BD-6 — Metric Display Mode: Money / Volume / Both
+
+**Permintaan:** metric saat ini berbasis money (Rp). Buat bisa dipilih mode tampilan: **Money**, **Volume**, atau **Both**.
+
+**Status saat ini (hasil implementasi BD-5):**
+- `DB.settings.leadMetrics` sudah punya 3 metric independen: `value` (Rp), `count`, `quantity` — masing-masing bisa `enabled` + label.
+- `fmtMetric(axis, leads)` sudah ada (format agregat per sumbu).
+- **TAPI** itu = *enable per-metric terpisah*, **bukan "mode tampilan terpadu"**. Dan banyak titik render **masih hardcode `fmtRupiah`**, belum lewat `fmtMetric`:
+  - `renderBoardCard` amount (leads.html:569) → selalu Rp
+  - `renderTable` amount (:590) → selalu Rp
+  - pv-breakdown bar + legend (:512-513) → selalu Rp
+  - terminal Won/Lost cards (:524) → selalu Rp
+
+**Beda konsep (penting):**
+| Konsep | Status | Makna |
+|--------|--------|-------|
+| **Enable per-metric** (BD-5) | ADA | metric mana yang *tersedia* |
+| **Display Mode** (BD-6) | BELUM | dari yang tersedia, mana jadi **fokus utama** yang dipakai board/table/breakdown/funnel/terminal cards |
+
+Jadi BD-6 = **satu switch mode global** yang menentukan sumbu utama tampilan, + **konsolidasi semua titik render ke `fmtMetric`** (hilangkan hardcode Rp).
+
+**Opsi makna "Volume":** sesuai BD-5, Volume bisa = **Count** (jumlah lead, universal) ATAU **Quantity** (unit/seat, bila enabled). Perlu dilock: saat mode=Volume, tampilkan Count atau Quantity? Rekomendasi: **Quantity bila enabled, else Count** (fallback universal).
+
+**Desain diusulkan:**
+1. Field baru `DB.settings.leadMetrics.mode` = `'money' | 'volume' | 'both'` (default `'money'` — tak ubah perilaku existing).
+2. Resolver `primaryAxis()` → `mode==='money'?'value' : mode==='volume'?(quantity.enabled?'quantity':'count') : null(both)`.
+3. `metricCardHTML(leads)` / `cardAmountHTML(lead)` parametrik:
+   - mode=money → Rp
+   - mode=volume → count/qty
+   - mode=both → dua baris (Rp + count/qty)
+4. **Refactor semua titik hardcode** (`:569`, `:590`, `:512-513`, `:524`) → pakai resolver. Ini inti kerja — biar mode benar-benar mengubah seluruh tampilan, bukan cuma KPI summary.
+5. **Switcher UI:** di toolbar leads (dekat view-toggle Board/Table) → segmented `💰 Money | 📦 Volume | ⚖️ Both`. Atau di Settings pipeline. Rekomendasi: **toolbar** (sering diganti, cepat) + default tersimpan di Settings.
+
+**Dampak data model:** cuma +1 field `mode` (enum). SEED bump. Nol field lead baru.
+
+**Dampak render:** semua surface metric lewat satu resolver → mode konsisten di board card, table, pv-breakdown, terminal cards, funnel (funnel sudah multi-sumbu, tinggal ikut mode untuk emphasis). **Ini membereskan inkonsistensi existing** (hardcode Rp) sekalian.
+
+**Risk:**
+| Risk | Mitigasi |
+|------|----------|
+| Mode=Volume tapi quantity semua 0 (belum diisi) → board terlihat kosong angka | Fallback ke Count bila quantity disabled; bila enabled tapi 0 → tampil "0 unit" jujur |
+| Both bikin card padat di mobile | Mode Both dua baris ringkas; di `@media 768` boleh collapse ke primary saja |
+| pv-breakdown (bar proporsional by value) tak masuk akal untuk count | Saat mode≠money, bar breakdown proporsional by axis aktif (count/qty), bukan Rp |
+
+> **Lazy note:** inti BD-6 = 1 field enum + 1 resolver + refactor ~6 titik hardcode ke `fmtMetric`. Switcher = segmented kecil (pola sama view-toggle). Tak ada field lead baru.
+
+> **OQ BD-6:** (a) Switcher di **toolbar** (cepat ganti) atau **Settings** (persist per-perusahaan) — atau dua-duanya (toolbar override, Settings default)? (b) Mode=Volume → **Count** atau **Quantity** (bila enabled)? (c) Mode default produk = **money** (aman) atau **both**?
 
 ---
 

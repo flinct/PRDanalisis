@@ -4660,6 +4660,111 @@
     }
   },
   "roadmap_op_estimate_v1": {
+    "2076": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 16,
+      "qaHours": 8,
+      "evidence": [
+        "apps/omnichannel/components/molecules/notification/NotificationItem.tsx",
+        "apps/omnichannel/components/molecules/notification/NotificationList.tsx",
+        "apps/omnichannel/components/molecules/notification/NotificationFilters.tsx",
+        "apps/omnichannel/components/pages/notification/ManageNotificationPage.tsx",
+        "apps/omnichannel/hooks/notification/use-notification-filters.ts",
+        "apps/omnichannel/services/notification/use-get-notifications.service.ts",
+        "apps/notification-service/src/app/controllers/notification.controller.ts",
+        "apps/api-gateway/src/app/notification/notification.controller.ts"
+      ],
+      "analogs": [
+        "FE apps/omnichannel/components/molecules/notification (modul notification existing, 22 file, ~2.356 LOC)",
+        "BE apps/notification-service + api-gateway notification.controller (surface API/ws notification)",
+        "Assessments/audit/detail-uiux/uiux-impact-assessment.md (pemetaan 33 finding audit ke FE, 6-phase rollout)"
+      ],
+      "reasoning": "WP ini konsolidasi findings & recommendations dari dokumen UI/UX Audit Sabrina (33 temuan heuristik) yang diturunkan ke kode existing — keyword 'notification' match kuat di FE (module notification: 9 komponen + 6 hooks + 4 services + 2 stores, ~2.356 LOC) dan BE (notification-service, api-gateway notification controller, websocket notification gateway), jadi sifatnya update atas surface yang sudah ada, bukan fitur baru. Scope kerja: verifikasi tiap finding terhadap komponen nyata + susun rekomendasi berprioritas (severity 2-3 mayoritas), dengan sebagian temuan menyentuh area lain (Inbox/Ticket/Broadcast/Settings) yang juga sudah punya komponen existing. Dev 16 jam untuk pemetaan lintas area + penulisan rekomendasi repo-backed; QA 8 jam untuk review konsistensi rekomendasi vs perilaku UI aktual dan regresi ringan area notification (FE belum punya test notification sama sekali, hanya spec processor di BE).",
+      "assumptions": [
+        "Deliverable WP = artefak findings & recommendations (analisis + rencana perbaikan terprioritas), bukan implementasi penuh semua 33 temuan",
+        "Scope 'notification-2' menandakan stream/kategori OP; temuan audit yang relevan dengan notification + temuan lintas-area yang direkomendasikan ikut dipetakan",
+        "Effort M (meta roadmap) dikonversi ke ~2 hari kerja dev + 1 hari QA pada surface existing",
+        "Tidak ada test FE untuk notification; QA lebih banyak manual walkthrough + smoke regresi"
+      ],
+      "researchCited": [
+        "https://docs.google.com/document/d/1eVQpN0NoMN3WHFcKtW8UcN49GSTCC-lDA-c2vDkOCqg/edit?usp=sharing"
+      ],
+      "ts": 1792561117527,
+      "override": {}
+    },
+    "2331": {
+      "category": "new",
+      "confidence": "high",
+      "devHours": 64,
+      "qaHours": 24,
+      "evidence": [
+        "apps/api-gateway/src/app/system/template-pricing/system-template-pricing.controller.ts",
+        "apps/api-gateway/src/main.ts",
+        "apps/api-gateway/src/app/company/company.controller.ts",
+        "proto/company.proto",
+        "apps/company-service/src/app/repositories/company.repository.ts",
+        "apps/company-service/src/app/services/company.service.ts",
+        "proto/audit.proto",
+        "apps/audit-service/src/app/processors/open-api-log.processor.ts",
+        "apps/auth-service/src/app/seeders/role.seed.ts",
+        "apps/omnichannel-satuinbox-fe:apps/widget/next.config.ts",
+        "apps/omnichannel-satuinbox-fe:packages/constants/src/roles.ts",
+        "apps/omnichannel-satuinbox-fe:apps/omnichannel/app/[locale]/(main)/contact"
+      ],
+      "analogs": [
+        "BE: apps/api-gateway/src/app/system/template-pricing (lane /system + @AdminOnly/RolesGuard + Swagger @ApiTags('system'))",
+        "BE: company.controller.ts POST /company/:id/approve|reject + company.service approve/reject + event emit (COMPANY_UPDATED/COMPANY_APPROVE)",
+        "BE: api-gateway/src/main.ts dual Swagger setup (docs + open-api/docs) sebagai pola /system/docs ketiga",
+        "BE: audit open-api-log pipeline (schema+processor) sebagai pola implementasi LogEvent audit.proto",
+        "FE: apps/widget sebagai analog scaffold app Next.js sibling + packages/ui,react-query,helpers",
+        "FE: apps/omnichannel/app/[locale]/(main)/contact (list+search+pagination table, 21 tsx) sebagai analog halaman company list"
+      ],
+      "reasoning": "Klasifikasi new: FE tidak punya apps/system (hanya omnichannel+widget) dan tidak ada lane /system/company maupun SuperAdmin global access; namun reuse berat — RPC ListCompanies/ApproveCompany/RejectCompany sudah ada di company-service. Pekerjaan nyata: search/filter (ListCompaniesRequest hanya pagination+metadata dan repository.getPaginatedCompanies filter {}), implementasi LogEvent audit-service (proto ada tapi tak diimplementasi), Swagger /system/docs ketiga, dan scaffold Next.js apps/system. Dev ~64 jam (BE ~29 + FE ~34 + integrasi) dari blast radius nyata; QA ~24 jam (test design + manual regression 2 surface + negative role-guard + audit verification).",
+      "assumptions": [
+        "Penambahan field search/statusFilter di company.proto bersifat additive; RPC approve/reject existing tidak berubah (sesuai constraint no-change tenant runtime)",
+        "SUPER_ADMIN memakai JWT + RolesGuard/@AdminOnly yang sudah ada (role.seed sudah punya SUPER_ADMIN)",
+        "Audit trail Phase 1 = tulis event approve/reject via LogEvent ke audit-service; UI audit viewer di luar scope",
+        "Deployment system.satuinbox.com + infra/domain di luar jam dev (asumsi hanya config dasar app + devops template reuse)",
+        "QA = test design + manual regression; automation Playwright dihitung terpisah",
+        "QA regression mencakup smoke endpoint /company/:id/approve|reject existing yang tidak boleh berubah"
+      ],
+      "researchCited": [],
+      "ts": 1792562575590,
+      "override": {}
+    },
+    "2541": {
+      "category": "new",
+      "confidence": "medium",
+      "devHours": 64,
+      "qaHours": 24,
+      "evidence": [
+        "proto/conversation.proto",
+        "proto/ticket.proto",
+        "proto/whatsapp.proto",
+        "proto/notification.proto",
+        "apps/notification-service/src",
+        "apps/omnichannel/services",
+        "apps/omnichannel/app",
+        "packages/ui"
+      ],
+      "analogs": [
+        "docs/CONVERSATION_SLA_FRT_TTC.md",
+        "docs/contact-area-context-rbac-spec.md",
+        "docs/PER_CHANNEL_SLA_IMPLEMENTATION_PLAN.md"
+      ],
+      "reasoning": "Grep BE+FE untuk 'FeatureDependencyFlow/relationship-matrix/dependency flow' = 0 match, jadi ini deliverable dokumentasi/analisis baru (mapping + Figma), bukan update kode. Skala nyata dari repo: 20 microservice, 23 proto contract, 164 controller, 92 file RabbitMQ (dependensi event-driven) + FE omnichannel ribuan komponen — matrix relasi antar-modul harus cover luas ini, wajar H/H/H. Sisa kerja: finalisasi Phase 2 (30%) + build Figma data table + 2 ronde validasi PM + Phase 3 journey deep-dive (~8 flow inti) = dev ±64 jam (8 workday), QA/validasi silang matrix-vs-kode + review Figma ±24 jam (3 workday).",
+      "assumptions": [
+        "Estimasi = SISA kerja (Phase 1 100% sudah sunk cost, tidak dihitung)",
+        "Scope: penyelesaian Phase 2 + Phase 3; Phase 4 (living doc maintenance ongoing) di-exclude karena unbounded",
+        "'dev' = jam produksi artefak (analisis dependency mapping + layout Figma), bukan coding; tidak ada perubahan kode BE/FE",
+        "Asumsi 2 ronde iterasi validasi PM; ronde tambahan menambah ±6 jam/ronde",
+        "Unit jam-orang, workday 8 jam"
+      ],
+      "researchCited": [],
+      "ts": 1792560748067,
+      "override": {}
+    },
     "2697": {
       "category": "update",
       "confidence": "high",
@@ -4704,6 +4809,217 @@
       "ts": 1792554728054,
       "override": {}
     },
+    "2965": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 72,
+      "qaHours": 16,
+      "evidence": [
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/controllers/conversation.controller.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/controllers/message.controller.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/controllers/conversation-aggregation.controller.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/controllers/sla-setting.controller.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service-e2e/src/conversation-service/conversation-service.spec.ts",
+        "omnichannel-satuinbox-be/apps/auth-service/src/app/app.controller.ts",
+        "omnichannel-satuinbox-be/apps/auth-service/src/app/controller/role.controller.ts",
+        "omnichannel-satuinbox-fe/apps/omnichannel/app/[locale]/(main)/conversation/[convoSection]/page.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/conversations/chat-detail/ConversationChatDetailsContent.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/app/[locale]/(auth)/login/page.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/hooks/auth/useLoginForm.ts"
+      ],
+      "analogs": [
+        "omnichannel-satuinbox-be/apps/conversation-service-e2e/src/conversation-service/conversation-service.spec.ts",
+        "omnichannel-satuinbox-be/apps/auth-service-e2e/src/",
+        "omnichannel-satuinbox-be/apps/conversation-service/src (31 file spec unit existing)"
+      ],
+      "reasoning": "Update (bukan fitur baru): auth dan conversation sudah built kuat — conversation-service 180 file/15 controller/51 handler gRPC-Rabbit, auth-service 2 controller, FE 305 file conversation + 9 halaman auth — jadi kerjaan utamanya adjust script automation existing + konversi skenario ke script, bukan bangun behavior baru. Blast radius nyata: ~20 klaster skenario conversation (20 panel chat-detail FE: assignee, tag, note, custom/dynamic attribute, history, pinned, linked tickets, SLA, CSAT, search, message inbound/outbound) yang harus dimapping data cy lalu dikonversi. Estimasi dev 72 jam (9 workday): mapping data cy 12j, adjust auth 8j, adjust conversation 12j, konversi semua skenario conversation 32j, stabilisasi/flaky 8j; QA 16 jam (2 workday) untuk traceability coverage vs skenario manual + review run, sesuai meta Testing=L.",
+      "assumptions": [
+        "Repo automation (Cypress) di luar scope baca sesuai constraint — hanya BE+FE yang diukur; penulisan script dihitung dari surface BE/FE sebagai proxy jumlah skenario",
+        "Jumlah skenario conversation diasumsikan ~20 klaster berbasis panel chat-detail FE + controller BE (conversation, message, SLA, CSAT, search, note, screenshot, template)",
+        "Data cy (seed/fixture akun & conversation) dan environment test tersedia, tidak termasuk provisioning infra",
+        "Tidak ada perubahan product code BE/FE — murni mapping data + penyesuaian/penulisan script automation"
+      ],
+      "researchCited": [],
+      "ts": 1792563952413,
+      "override": {}
+    },
+    "2970": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 64,
+      "qaHours": 24,
+      "evidence": [
+        "BE/apps/sales-service/src/app/schemas/lead.schema.ts",
+        "BE/apps/sales-service/src/app/schemas/visit.schema.ts",
+        "BE/apps/sales-service/src/app/services/lead.service.ts",
+        "BE/libs/common/src/lib/enums/index.ts",
+        "BE/apps/api-gateway/src/app/sales/dtos/lead.dto.ts",
+        "BE/apps/auth-service/src/app/seeders/role.seed.ts",
+        "BE/apps/analytics-service/src/app/services/responsiveness-analytics.service.ts",
+        "FE/apps/omnichannel/components/pages/leads/ManageLeadsPage.tsx",
+        "FE/apps/omnichannel/components/molecules/sales/table/LeadTableColumns.tsx",
+        "FE/apps/omnichannel/components/molecules/sales/table/LeadPipelineStatusCell.tsx",
+        "FE/apps/omnichannel/components/molecules/sales/table/LeadAssigneeCell.tsx",
+        "FE/apps/omnichannel/services/sales/use-action-approve-visit.service.ts",
+        "FE/apps/omnichannel/services/statistic/ticketStatistic.service.ts",
+        "FE/apps/omnichannel/types/setting/member/member-api.ts"
+      ],
+      "analogs": [
+        "Visit approval (VisitApprovalStatusEnum + approve/reject visit service) sebagai pola approval status/tab",
+        "TicketStatistic.service + memberPerformanceStatistic.service + TicketSummaryCard sebagai baseline Statistik Leads",
+        "TicketParticipant snapshot pattern (ticket-service) untuk perubahan assignee fullname",
+        "role.seed.ts SUPERVISOR SALES vs SALES/AGENT untuk perubahan role member"
+      ],
+      "reasoning": "Modul Sales/Leads sudah ada lengkap (sales-service: lead/visit/comment, FE ManageLeadsPage + LeadTableColumns/Assignee/PipelineStatusCell), jadi mayoritas = update. Titik baru hanya 'statistic leads' (belum ada, tapi analog kuat: ticket/member-performance statistic) dan taxonomy status baru (Pending/Cold/Hot/Closed/Scale up/Akuisisi/Reaktivasi) yang menggantikan LeadPipelineStatusEnum 7 nilai lama di BE (5 call-site) + FE (tabs/filter/badge) plus migrasi data lead eksisting. Assignee fullname kecil (lead.service.ts:367,1187 simpan username, FE sudah tampilkan fullName) dan approval status/tab memakai pola approval visit yang sudah ada. Estimasi dev 64 jam (taxonomy+migrasi ~14j, statistic leads ~22j, tabel+approval ~16j, fullname ~6j, role member ~6j) dan QA 24 jam (regresi lead CRUD, RBAC role, validasi migrasi data).",
+      "assumptions": [
+        "Approval status/tab mengikuti pola approval visit yang sudah ada (approve/reject), bukan workflow approval entitas baru",
+        "Perubahan role supervisor>agent hanya untuk sebagian member (data/assignment role), bukan redesign seluruh RBAC",
+        "Taxonomy status baru (Pending/Cold/Hot/Closed/Scale up/Akuisisi/Reaktivasi) menggantikan enum pipeline lama dan butuh migrasi nilai data lead eksisting",
+        "'Contact tabel leads dari mas bayu' = aktivitas perbandingan/alignment tampilan, effort kecil tanpa perubahan schema",
+        "Test existing sangat minim (hanya db-connection.spec + permission.util.spec di sales-service), QA lebih banyak manual/regression"
+      ],
+      "researchCited": [],
+      "ts": 1792561865071,
+      "override": {}
+    },
+    "3199": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 8,
+      "qaHours": 6,
+      "evidence": [
+        "apps/broadcast-service/src/app/processors/spin-text.processor.ts",
+        "apps/broadcast-service/src/app/constants/base.constant.ts",
+        "apps/company-service/src/app/services/shift.service.ts",
+        "apps/company-service/src/app/schemas/shift.schema.ts",
+        "apps/company-service/src/app/constants/default-broadcast-hours.constant.ts",
+        "proto/company.proto",
+        "tools/scripts/db/backfill-3252-missing-defaults.js"
+      ],
+      "analogs": [
+        "tools/scripts/db/backfill-3252-missing-defaults.js",
+        "apps/broadcast-service/src/app/services/broadcast.service.spec.ts",
+        "apps/broadcast-service/src/app/services/broadcast-batch.service.spec.ts"
+      ],
+      "reasoning": "Bug terverifikasi di kode yang sudah ada: getShiftForBatch() (spin-text.processor.ts L759-788) hanya mencari isBroadcast lewat listShifts page-1 (limit 25, sort createdAt:desc) yang difilter isDefault:$ne:true di shift.service.ts L179-186, sehingga shift Broadcast Hours milik tenant lama tidak pernah ketemu dan jatuh diam-diam ke window hardcoded 06:00-21:00 — broadcast 22:00 lalu di-push jadi scheduled. Blast radius kecil: 1 processor inti + jalur lookup shift di company-service + backfill DB (analog backfill-3252), tanpa perubahan FE (grep FE tidak menemukan isBroadcast/broadcast hour yang terkait). Dev 8 jam mencakup perbaikan lookup (query langsung shift isBroadcast + warning log saat fallback), backfill script, dan unit test baru untuk spin-text.processor (belum ada spec sama sekali); QA 6 jam untuk verifikasi tenant legacy pre-6ea8eaea, send-now 22:00 WAPI, reschedule lintas hari, dan regresi broadcast normal.",
+      "assumptions": [
+        "Perbaikan cukup di BE + backfill DB; UI FE tidak berubah",
+        "Backfill jalan sekali via tools/scripts/db dengan dry-run + rollback, akses staging/production DB tersedia",
+        "Unit test spin-text.processor ditulis dari nol (belum ada spec file untuk processor ini)",
+        "Tidak perlu perubahan proto — lookup shift bisa pakai filter/query repository yang ada"
+      ],
+      "researchCited": [],
+      "ts": 1792563696503,
+      "override": {}
+    },
+    "3305": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 110,
+      "qaHours": 30,
+      "evidence": [
+        "apps/ticket-service/src/app/services/ticket.service.ts",
+        "apps/ticket-service/src/app/repositories/ticket-aggregation.repository.ts",
+        "apps/ticket-service/src/app/repositories/ticket-search.repository.ts",
+        "libs/common/src/lib/utils/global-search-cache.utils.ts",
+        "libs/common/src/lib/utils/atlas-search-query.utils.ts",
+        "libs/proto-types/src/lib/conversation.ts",
+        "apps/conversation-service/src/app/utils/formatter.util.ts",
+        "apps/people-service/src/app/services/member.service.ts",
+        "apps/whatsapp-api/src/app/services/template-sync.service.ts",
+        "apps/api-gateway/src/websocket/services/channel.service.ts",
+        "apps/channel-service/src/app/constants/success.constant.ts",
+        "apps/whatsapp/src/app/services/baileys.service.spec.ts",
+        "libs/proto-types/src/lib/sales.ts",
+        "apps/omnichannel/hooks/conversation/useAgentConversationLimit.ts",
+        "apps/omnichannel/components/molecules/conversations/chat-room/chat-room-content/ExpiredConversationWindow.tsx",
+        "apps/omnichannel/constants/conversation/messaging-window.ts",
+        "apps/omnichannel/stores/setting/sla-setting/sla-setting.store.ts",
+        "apps/omnichannel/validations/settings/general-sla/update-general-sla.schema.ts",
+        "apps/omnichannel/components/molecules/ticketing/drawer/TicketSLASection.tsx",
+        "apps/omnichannel/helpers/screenshot-helper.ts",
+        "apps/omnichannel/components/pages/leads/ManageLeadsPage.tsx",
+        "apps/widget/hooks/livechat/socket/use-on-socket-reconnect.ts"
+      ],
+      "analogs": [
+        "apps/omnichannel/components/molecules/conversations/chat-room/chat-room-content/ExpiredConversationWindow.tsx (modal cepat 24h window)",
+        "apps/omnichannel/components/molecules/conversations/chat-detail/modal/AssignMemberMultipleModal.tsx (pola quick modal)",
+        "apps/omnichannel/hooks/conversation/useAgentConversationLimit.ts (limit agent existing)",
+        "apps/omnichannel/helpers/screenshot-helper.ts (fitur screenshot existing)"
+      ],
+      "reasoning": "Semua 5 area audit match nyata di repo (SLA di ticket-service + sla-setting.store, global search di global-search-cache/atlas-search-query, ticketing 101 file BE + modul ticketing FE, widget 158 file FE + apps/widget BE, sales di sales-service + modul leads/sales) sehingga kategori update dengan confidence high. Estimasi = 24 jam riset strategi/pain point/benchmark 7 kompetitor + 46 jam audit 5 area (10+10+10+8+8, sepadan blast radius api-gateway 505 file & conversation-service 180 file) + 24 jam spek perbaikan 8 temuan termasuk auth/subs audit dan pemindahan tombol create ticket/screenshot + 16 jam prototyping halaman conversation; QA 30 jam untuk verifikasi temuan, review prototype, dan pemetaan regresi. Catatan: 'autotag' tidak ditemukan implementasinya di BE/FE (0 match) — bagiannya baru/desain ulang, sudah termasuk asumsi audit di atas.",
+      "assumptions": [
+        "Deliverable WP = dokumen riset+audit+spek perbaikan+prototype HTML/Figma, bukan implementasi kode (implementasi dihitung WP terpisah per temuan)",
+        "Audit 5 area read-only profiling + code tracing; unit jam-orang 8 jam kerja",
+        "Autotag belum ada di codebase sehingga bagian autotag diperlakukan sebagai desain baru (pattern search/tagging existing dipakai baseline)",
+        "Benchmark kompetitor (Zendesk, Intercom, Gorgias, respond.io, SleekFlow, Barantum, Mekari Qontak) + positioning JNE/SAPX/Lion Parcel/Lincah via secondary research publik",
+        "Testing H diterjemahkan sebagai QA validasi artefak audit/prototype + test plan perbaikan, bukan eksekusi regresi penuh"
+      ],
+      "researchCited": [],
+      "ts": 1792556421519,
+      "override": {}
+    },
+    "3799": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 3,
+      "qaHours": 2,
+      "evidence": [
+        "omnichannel-satuinbox-be/.gitlab-ci.yml",
+        "omnichannel-situinbox-fe/.gitlab-ci.yml",
+        "omnichannel-satuinbox-be/docs/deployment.md"
+      ],
+      "analogs": [
+        "omnichannel-satuinbox-be: branch v2.7.0 + tag prod-2.7.0",
+        "omnichannel-satuinbox-fe: branch v2.7.0/v2.7.1 + tag prod-2.7.0"
+      ],
+      "reasoning": "Task ini murni release-engineering (align git state + bikin branch v2.8.3 di BE & FE), bukan ubah kode — pola branch v2.x.y dan tag prod-2.x.y sudah ada konsisten di kedua repo, jadi 'update' atas workflow release existing. Blast radius nyata: 2 repo; BE punya 35 commit unpushed di atas origin/v2.7.0 + working tree kotor (analytics-service), FE di branch data-cy dengan perubahan lokal — effort terbesar ada di rekonsiliasi 'align' ini, bukan pembuatan branch. CI membangun image per BRANCH_TAG (CI_COMMIT_REF_NAME), jadi verifikasi QA = pipeline hijau + image tag v2.8.3 terbentuk.",
+      "assumptions": [
+        "Scope hanya repo BE + FE; repo mobile/automation ikut di-align di luar estimasi ini",
+        "Penomoran v2.8.3 (skip v2.8.0-2.8.2) sudah dikonfirmasi tim release; branch dibuat dari base main/v2.7.1 sesuai konvensi v2.7.1",
+        "Perubahan lokal yang menggantung di kedua repo sudah disetujui pemiliknya untuk di-stash/merge saat align",
+        "Push ke origin dan trigger CI pipeline termasuk scope kerja"
+      ],
+      "researchCited": [],
+      "ts": 1792563527100,
+      "override": {}
+    },
+    "3830": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 88,
+      "qaHours": 32,
+      "evidence": [
+        "apps/omnichannel/components/molecules/conversations/nav-lists/ConversationNav.tsx",
+        "apps/omnichannel/components/molecules/conversations/chat-lists",
+        "apps/omnichannel/components/molecules/conversations/chat-room",
+        "apps/omnichannel/components/molecules/conversations/chat-detail",
+        "apps/omnichannel/hooks/conversation/use-conversation-room-detail.ts",
+        "apps/omnichannel/stores/conversation/conversationLayout.store.ts",
+        "apps/conversation-service/src/app/services/conversation.service.ts",
+        "apps/conversation-service/src/app/services/conversation.service.spec.ts",
+        "apps/conversation-service-e2e/src/conversation-service/conversation-service.spec.ts",
+        "apps/api-gateway/src/app/conversation/conversation.controller.ts",
+        "apps/api-gateway/src/websocket/gateways/conversation.gateway.ts",
+        "proto/conversation.proto"
+      ],
+      "analogs": [
+        "apps/conversation-service/src/app/services/conversation.service.spec.ts",
+        "apps/conversation-service-e2e/src/conversation-service/conversation-service.spec.ts",
+        "apps/omnichannel/components/molecules/ticketing/chat-room"
+      ],
+      "reasoning": "Match kuat 'update': modul Conversation eksis masif di kedua repo — FE 173 file/±24.400 LOC pada 5 surface nyata (nav-lists 10 file/953 LOC, chat-lists 36/5.607, chat-room 66/9.511, chat-detail 60/8.340) dan BE conversation-service 180 file/±50.600 LOC + api-gateway conversation controllers + proto. WP ini dokumentasi breakdown state: ±59 state (PS-11+SS-08+CL-15 terdokumentasi + ±25 Room/Detail in-progress) × 5 surface, tiap state perlu pemetaan kode aktual + verdict Figma MATCH/DIFFERENT/UNKNOWN + penulisan deliverable. Asumsi ±1,5 jam-orang/state → dev ±88 jam; QA (validasi aktual-vs-Figma, spot-check, reviewer gate) ±32 jam sesuai meta Testing H.",
+      "assumptions": [
+        "Estimasi = total WP (Phase 1-3); sisa Phase 3 (50%) sekitar 45-50 jam-orang dari asumsi 2 QA engineer paralel",
+        "Jumlah state Room & Detail belum final di checklist, diasumsikan ±25 state",
+        "Validasi 'actual product' butuh akses environment dev + akun QA dan file Figma design",
+        "Tidak ada perubahan kode produk; jam dev = jam produksi artefak breakdown di TaskQA/ConversationBreakdown/",
+        "TaskQA/ConversationBreakdown/ belum ada di repo yang diizinkan dibaca, sehingga progres 50% diambil dari deskripsi OP"
+      ],
+      "researchCited": [],
+      "ts": 1792561621815,
+      "override": {}
+    },
     "3973": {
       "category": "new",
       "confidence": "medium",
@@ -4735,6 +5051,224 @@
       "assumptions": [],
       "researchCited": [],
       "ts": 1792553155063,
+      "override": {}
+    },
+    "4128": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 32,
+      "qaHours": 18,
+      "evidence": [
+        "apps/whatsapp/src/app/services/baileys.service.ts",
+        "apps/whatsapp/src/app/services/whatsapp-message.service.ts",
+        "apps/whatsapp/src/app/services/whatsapp-connection.service.ts",
+        "apps/whatsapp/src/app/services/history-sync-drain.service.ts",
+        "apps/whatsapp/src/app/utils/history-sync-filter.util.ts",
+        "apps/whatsapp/src/app/repositories/history-sync-message.repository.ts",
+        "apps/whatsapp/src/app/constant/error.constant.ts",
+        "apps/conversation-service/src/app/services/message.service.ts",
+        "apps/conversation-service/src/app/processors/inbound-message.processor.ts",
+        "apps/conversation-service/src/app/processors/outbound-message.processor.ts",
+        "apps/conversation-service/src/app/repositories/message.repository.ts",
+        "apps/omnichannel/services/conversation/use-message.service.ts",
+        "apps/omnichannel/hooks/conversation/message-handler/use-chat-room-message.ts",
+        "apps/omnichannel/helpers/message-status.ts",
+        "apps/omnichannel/helpers/message-utils.ts"
+      ],
+      "analogs": [
+        "apps/whatsapp/src/app/services/history-sync-drain.service.ts",
+        "apps/whatsapp/src/app/services/baileys.service.spec.ts",
+        "apps/whatsapp/src/app/services/history-sync-drain.service.spec.ts"
+      ],
+      "reasoning": "Semua sub-issue match kuat ke kode existing: remoteJID (139 hit di apps/whatsapp), externalMessageId (42 hit di conversation-service message.service), bad decrypt sudah diklasifikasi di whatsapp-connection.service.ts:314 + error.constant.ts, dan pipeline history-sync (drain/filter/repository) sudah ada — murni update bug bundle lintas 2 repo. Estimasi dibagi per sub-issue: mapping kontak remoteJID ~4j, guard status delivered tanpa externalMessageId ~5j, riset+fix bad decrypt dan 3 kasus outbound (tidak terkirim/stuck pending/delay 5-10 menit = race queue) ~12j, sort pasca history-sync ~3j, FE pagination 5 page sekaligus ~3j, integrasi+regresi ~5j. QA menuntut device WhatsApp asli, group chat, replay history-sync, dan simulasi decrypt failure.",
+      "assumptions": [
+        "Bad decrypt root cause belum pasti (App State key mismatch vs SenderKey hilang pasca re-login) — slot riset 12j mencakup 2 skenario; jika ternyata perlu regenerasi session, effort bisa naik",
+        "Perbaikan dominan di BE (apps/whatsapp + conversation-service); FE hanya sentuh pagination dan render status",
+        "Tidak ada perubahan schema/proto besar yang menggugurkan microservice lain",
+        "Bug timing 5-10 menit diasumsikan race di outbound-message.processor/RabbitMQ ack, bukan masalah infra"
+      ],
+      "researchCited": [],
+      "ts": 1792560274706,
+      "override": {}
+    },
+    "4154": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 40,
+      "qaHours": 20,
+      "evidence": [
+        "apps/whatsapp/src/app/services/baileys.service.ts",
+        "apps/whatsapp/src/app/utils/baileys-mentions.util.spec.ts",
+        "apps/conversation-service/src/app/schemas/message.schema.ts",
+        "apps/conversation-service/src/app/dto/create-message.dto.ts",
+        "libs/common/src/lib/dto/index.ts",
+        "libs/common/src/lib/enums/index.ts",
+        "libs/common/src/lib/config/configurations/shipping.config.ts",
+        "apps/company-service/src/app/schemas/shipping-vendor.schema.ts",
+        "apps/company-service/src/app/schemas/shipping-credential.schema.ts",
+        "apps/api-gateway/src/app/ticket/tracking.controller.ts",
+        "apps/analytics-service/src/app/services/metrics/ticket-metrics.service.ts",
+        "apps/analytics-service/src/app/services/metrics/conversation-metrics.service.ts",
+        "apps/analytics-service/src/app/services/aggregation-scheduler.service.ts",
+        "apps/omnichannel/components/molecules/conversations/chat-room/input/ChatRoomInputBase.tsx",
+        "apps/omnichannel/components/molecules/tracking/TrackingTimeline.tsx",
+        "apps/omnichannel/types/tracking.ts",
+        "apps/omnichannel/services/ticket/use-get-tracking.service.ts",
+        "apps/omnichannel/services/statistic/ticketStatisticChartPerWeek.service.ts"
+      ],
+      "analogs": [
+        "apps/whatsapp/src/app/utils/baileys-mentions.util.ts (pipeline group mention existing)",
+        "apps/analytics-service/src/app/services/metrics/ (6 metrics service + spec sbagai template metric baru)",
+        "apps/omnichannel/components/molecules/tracking/ (TrackingTimeline sbagai baseline timeline estimation)"
+      ],
+      "reasoning": "Keempat sub-item match ke fitur yang sudah ada: WA group mention (BE dto/schema/baileys + FE ChatRoomInputBase), vendor Lincah (enum LINCAH, shipping config/credential, tracking.controller by AWB), tracking timeline (FE TrackingTimeline/TrackingEvent), dan dashboard metric (analytics-service metrics pipeline + FE statistic charts) — semua 'update', bukan fitur baru. Blast radius ~25-30 file lintas api-gateway/whatsapp/conversation-service/company-service/analytics-service + FE, dengan test existing di baileys-mentions.util.spec.ts dan analytics metrics spec, jadi dev 40 jam (5 hari) dan QA 20 jam (2,5 hari) untuk 4 area adjustment + regresi lintas area. Scope 'task from requirement lincah' paling tidak pasti — diasumsikan penyesuaian integrasi shipping/tracking Lincah.",
+      "assumptions": [
+        "'timeline estimation' = estimasi/ETA pada tracking timeline kiriman (bukan timeline planning PM)",
+        "'task from requirement lincah' = penyesuaian fitur shipping/tracking vendor Lincah (api.lincah.com) yang sudah terintegrasi",
+        "'dashboard metric' = penambahan/penyesuaian metric di analytics-service + chart statistic FE",
+        "'realign task v2.8.3' diestimasi sebagai pekerjaan implementasi 4 sub-item, bukan hanya koordinasi roadmap",
+        "QA mencakup regresi lintas 4 area (messaging group, shipping, tracking, analytics) termasuk uji group chat WhatsApp Web asli"
+      ],
+      "researchCited": [],
+      "ts": 1792560558235,
+      "override": {}
+    },
+    "4523": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 16,
+      "qaHours": 8,
+      "evidence": [
+        "apps/conversation-service/src/app/schemas/message.schema.ts",
+        "apps/conversation-service/src/app/schemas/conversation.schema.ts",
+        "apps/conversation-service/src/app/utils/mention.util.ts",
+        "libs/common/src/lib/dto/index.ts",
+        "apps/api-gateway/src/app/conversation/dto/getConversationMessages.dto.ts",
+        "apps/omnichannel/components/molecules/conversations/chat-room/ConversationChatroomBuble.tsx",
+        "apps/omnichannel/hooks/conversation/use-group-participants.ts",
+        "apps/omnichannel/hooks/conversation/use-messages-api.ts",
+        "apps/omnichannel/hooks/conversation/message-handler/use-scroll-to-pinned-message.ts",
+        "apps/omnichannel/hooks/conversation/message-handler/use-scroll-to-reply-message.ts",
+        "apps/omnichannel/components/molecules/conversations/chat-detail/content/ConversationPinnedMessagesContent.tsx"
+      ],
+      "analogs": [
+        "fitur Pinned Messages: filter isPinned di GetConversationMessagesDto + panel ConversationPinnedMessagesContent + scroll+highlight via use-scroll-to-pinned-message",
+        "jump ke reply bubble: use-scroll-to-reply-message (handleScrollToElement + setHighlitedMessageId + load-more fallback)",
+        "mention pipeline sudah ada: Message.mentions[] (jid/phone/resolvedJid/LID) + mentionAll + unreadMentionCount di Conversation + render mention di ConversationChatroomBuble"
+      ],
+      "reasoning": "Pipeline mention sudah ada end-to-end di BE (mentions[] terpersist di message.schema.ts, unreadMentionCount di conversation.schema.ts, ekstraksi LID→PN) dan FE sudah render mention di bubble serta kenali nomor terhubung via accountChannel.phoneNumber (use-group-participants.ts). Yang benar-benar baru hanya: filter query mention (meniru isPinned di getConversationMessages.dto.ts), indikator+daftar mention di room (meniru panel pinned messages), dan navigasi prev/next dengan scroll+highlight (meniru use-scroll-to-pinned/reply-message). Dev 16 jam (BE filter query ~4j, FE indicator+panel+navigasi+highlight ~10j, i18n+regression polish ~2j); QA 8 jam (grup multi-mention, LID unresolved, pagination fallback, personal chat no-regression).",
+      "assumptions": [
+        "FE mencocokkan mention dengan nomor terhubung via accountChannel.phoneNumber (sudah tersedia di activeConversation)",
+        "Filter mention cukup query MongoDB 'mentions.phone'/'mentions.resolvedJid' tanpa index collection baru (volume message per conversation moderat)",
+        "Scroll+highlight reuse penuh dari hook pinned/reply yang sudah ada, termasuk fallback load-more",
+        "Scope grup WA saja; channel lain dan personal chat tidak berubah"
+      ],
+      "researchCited": [],
+      "ts": 1792562978935,
+      "override": {}
+    },
+    "4524": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 16,
+      "qaHours": 8,
+      "evidence": [
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/message-renderer/ReplyMessage.tsx",
+        "omnichannel-satuinbox-fe/packages/ui/src/components/molecules/buble-contents/ReplyContent.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/conversations/chat-room/ConversationChatRoomMessage.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/hooks/conversation/message-handler/use-scroll-to-reply-message.ts",
+        "omnichannel-satuinbox-fe/apps/omnichannel/hooks/ticket/use-scroll-to-ticket-message.ts",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/pages/ManageConversationPage.tsx",
+        "omnichannel-satuinbox-fe/packages/types/src/messages.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/processors/inbound-message.processor.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/schemas/message.schema.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/controllers/message.controller.ts",
+        "omnichannel-satuinbox-be/apps/whatsapp/src/app/utils/baileys.util.ts",
+        "omnichannel-satuinbox-be/libs/common/src/lib/utils/formatter.utils.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/processors/inbound-message.processor.spec.ts"
+      ],
+      "analogs": [
+        "omnichannel-satuinbox-fe/apps/omnichannel/hooks/conversation/message-handler/use-scroll-to-reply-message.ts (scroll+highlight sesama room, load-more fallback)",
+        "omnichannel-satuinbox-fe/apps/omnichannel/hooks/ticket/use-scroll-to-ticket-message.ts (toast 'sourceBubbleNotFound' saat target tidak ada)",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/pages/ManageConversationPage.tsx (buka conversation via URL ?id=)",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/processors/inbound-message.processor.ts::resolveReplyMessageId (link reply via findByExternalMessageId global)"
+      ],
+      "reasoning": "Fitur quoted-bubble reply sudah ada penuh (ReplyMessage/ReplyContent, link replyFromMessage di BE via resolveReplyMessageId lookup global by externalMessageId, Message type sudah bawa conversationId + replyFromMessage nested), jadi ini update: tambah cabang cross-conversation di handOnReplyClick (bandingkan replyFromMessage.conversationId vs activeConversation), navigasi ke grup via router ?id= dengan pending-scroll-target di useMessagesStore, lalu reuse pola scroll+highlight+toast dari use-scroll-to-ticket-message. Pekerjaan BE kecil: verifikasi/pastikan conversationId ikut terkirim di payload replyFromMessage (formatter & message.controller memodifikasi replyFromMessage) dan kasus pesan/grup sudah dihapus. Sisa ketidakpastian di payload BE dan apakah reply-privately WA benar-benar terlink cross-conversation sehingga confidence medium.",
+      "assumptions": [
+        "Quoted 'reply privately' WA membawa stanzaId pesan grup sehingga resolveReplyMessageId menemukan pesan grup (findByExternalMessageId tidak di-scope per conversation) — perlu diverifikasi saat implementasi",
+        "Pesan sumber berada di conversation grup yang masih bisa dibuka agent dengan izin yang sama",
+        "Highlight + scroll memakai mekanisme bubleRefs + handleScrollToElement yang sudah ada, termasuk auto load-more bila pesan belum termuat",
+        "Tidak ada automated test FE (apps/omnichannel tanpa spec) — QA didominasi manual/regression WhatsApp group nyata + skenario pesan sumber terhapus",
+        "Estimasi jam-orang OP (8 jam/hari), dev dan QA terpisah"
+      ],
+      "researchCited": [],
+      "ts": 1792563374230,
+      "override": {}
+    },
+    "4528": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 36,
+      "qaHours": 24,
+      "evidence": [
+        "apps/ticket-service/src/app/controllers/ticket.controller.ts",
+        "apps/api-gateway/src/app/ticket/ticket.controller.ts",
+        "apps/api-gateway/src/app/conversation/conversation.controller.ts",
+        "apps/conversation-service/src/app/schemas/conversation.schema.ts",
+        "apps/whatsapp/src/app/utils/baileys.util.ts",
+        "apps/omnichannel/services/ticket/use-get-ticket-detail.service.ts",
+        "apps/omnichannel/components/molecules/conversations/nav-lists/GroupChatSection.tsx"
+      ],
+      "analogs": [
+        "mobile feat/ticketing branch (read-only list, 11 file +454 baris)",
+        "FE apps/omnichannel/components/pages/ticketing + hooks/ticket (22 hook, 22 service)",
+        "FE chat-detail module (analog screen detail + timeline pesan)"
+      ],
+      "reasoning": "Ticket = update: BE ticket-service sudah matang (101 file, 12 spec, 30+ endpoint REST termasuk detail/status/stage/assign/messages) dan mobile sudah punya list read-only di branch feat/ticketing — improvement tinggal menambah detail screen + aksi dasar memakai endpoint existing. Groupchat = update ringan ke arah new: BE sudah punya isGroup di schema conversation, endpoint GET group/participants/group-participants/refresh, dan penanganan @g.us di whatsapp service, tapi UI group chat masih placeholder (GroupChatSection count hardcoded 0) — di mobile belum ada surface sama sekali, jadi membangun render grup + peserta + label pengirim. Estimasi dev 36 jam (ticket detail+actions ~20j, groupchat ~16j, mengonsumsi API existing tanpa ubah BE) dan QA 24 jam (manual, repo mobile tanpa test script, uji 2 fitur x iOS/Android + edge case LID/participant sync + regresi chat).",
+      "assumptions": [
+        "Scope 'improvement' = ticket detail + aksi status/stage/assign di mobile, dan tampilan conversation grup (list, peserta, label pengirim) — bukan revamp besar",
+        "BE tidak berubah signifikan karena endpoint ticket dan group sudah tersedia",
+        "Repo mobile tidak bisa dibaca (di luar daftar repo yang diizinkan); ukuran blast radius mobile diturunkan dari analog feat/ticketing + surface API BE/FE",
+        "QA murni manual lintas platform karena repo mobile tidak punya test/lint script"
+      ],
+      "researchCited": [],
+      "ts": 1792562227912,
+      "override": {}
+    },
+    "4625": {
+      "category": "new",
+      "confidence": "medium",
+      "devHours": 56,
+      "qaHours": 32,
+      "evidence": [
+        "BE: apps/ticket-service/src/app/adapters/lincah.adapter.ts",
+        "BE: apps/ticket-service/src/app/services/tracking.service.ts",
+        "BE: apps/ticket-service/src/app/controllers/tracking.controller.ts",
+        "BE: apps/ticket-service/src/app/adapters/tracking.factory.ts",
+        "BE: apps/company-service/src/app/controllers/shipping-credential.controller.ts",
+        "BE: apps/company-service/src/app/schemas/shipping-vendor.schema.ts",
+        "BE: libs/common/src/lib/config/configurations/shipping.config.ts",
+        "FE: apps/omnichannel/components/molecules/tracking/TrackingTicketSection.tsx",
+        "FE: apps/omnichannel/components/molecules/ticketing/drawer/TicketDetailsDrawer.tsx",
+        "FE: apps/omnichannel/services/ticket/use-get-tracking.service.ts",
+        "FE: apps/omnichannel/types/tracking.ts",
+        "FE: apps/omnichannel/components/molecules/ChatboxApiKurirWidget.tsx"
+      ],
+      "analogs": [
+        "BE: integrasi Lincah tracking existing (lincah.adapter.ts 101 LOC + tracking.service.ts 265 LOC + tracking.controller.ts) di ticket-service",
+        "BE: CRUD shipping-credential/vendor di company-service (schema+repo+service+controller)",
+        "FE: komponen tracking (7 file, ~258 LOC) yang dipakai di TicketDetailsDrawer + ConversationChatDetailsContent",
+        "FE: ChatboxApiKurirWidget (embed widget Lincah di layout utama)"
+      ],
+      "reasoning": "Grep BE+FE untuk 'lincah' hanya menemukan integrasi shipment tracking (LincahAdapter, tracking service/controller, shipping credential) — tidak ada fitur 'ticket request' dari Lincah, sehingga ini fitur baru (new) yang akan dibangun di atas surface ticket-service + FE ticket yang sudah ada. Baseline analog: fitur tracking Lincah yang sudah shipped butuh ~470 LOC BE + ~330 LOC FE; req baru (Impact M, Effort H, Testing H) diasumsikan setara-sedikit-lebih-besar karena menambah alur ticket baru + integrasi API eksternal. Estimasi dev 56 jam (BE module baru ~28h, FE UI ticket ~20h, wiring/RBAC/config/联调 ~8h) dan QA 32 jam (tanpa .spec existing di jalur tracking/lincah, test design baru + regresi ticket + uji sandbox Lincah).",
+      "assumptions": [
+        "Deskripsi WP hilang ([object Object]) — asumsi req = fitur ticket baru hasil integrasi Lincah (di luar shipment tracking yang sudah ada), mengikuti pola LincahAdapter/TrackingService + TrackingSection",
+        "API contract & sandbox Lincah tersedia saat dev; jika contract berubah estimasi perlu revisi",
+        "QA menulis test baru dari nol untuk jalur integrasi (tidak ada spec existing untuk tracking.service/lincah.adapter, hanya sla/ticket.controller/aggregation)",
+        "QA mencakup regresi TicketDetailsDrawer + conversation detail karena tracking section dipakai di dua surface itu"
+      ],
+      "researchCited": [],
+      "ts": 1792562760941,
       "override": {}
     }
   }

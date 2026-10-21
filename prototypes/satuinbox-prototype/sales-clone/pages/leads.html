@@ -370,6 +370,9 @@ function fmtMetric(axis,leads){
 }
 // daftar axis yang aktif (enabled) — dipakai KPI/funnel multi-sumbu
 function activeMetricAxes(){var m=leadMetricsCfg();var a=[];if(m.value.enabled)a.push('value');if(m.count.enabled)a.push('count');if(m.quantity.enabled)a.push('quantity');return a;}
+// shortcut: metric value (Rp) aktif?
+function valueOn(){return leadMetricsCfg().value.enabled!==false;}
+function qtyOn(){return leadMetricsCfg().quantity.enabled===true;}
 
 // === RENDER ===
 // ponytail: satu ambang follow-up dipakai KPI + filter (hindari 2 angka yang bisa beda).
@@ -427,6 +430,8 @@ function matchLeadFilter(l){
   return l.status===leadFilter;
 }
 function renderLeads(){
+  // BD-6 safety net: kalau metric quantity aktif tapi masih ada lead qty 0 (cache lama), isi dummy sekali.
+  if(leadMetricsCfg().quantity.enabled&&(DB.leads||[]).some(l=>!(+l.quantity>0))&&typeof seedDummyQuantity==='function')seedDummyQuantity();
   renderFilterBar();
   renderSummary();
   renderFunnel();
@@ -521,7 +526,7 @@ function renderSummary(){
     <div class="stat clickable${leadFilter==='__noplan'?' active':''}" onclick="toggleNoPlanFilter()"><div class="val" style="color:var(--danger)">${noplan}</div><div class="lbl">Tanpa Plan${leadFilter==='__noplan'?' · aktif ✕':''}</div></div>
     <div class="stat clickable${leadFilter==='__overdue'?' active':''}" onclick="toggleOverdueFilter()"><div class="val" style="color:var(--danger)">${overdue}</div><div class="lbl">Overdue${leadFilter==='__overdue'?' · aktif ✕':''}</div></div>
     ${unknownCnt>0?`<div class="stat clickable${leadFilter==='__unknown'?' active':''}" onclick="toggleUnknownFilter()"><div class="val" style="color:var(--accent)">${unknownCnt}</div><div class="lbl">🆓 PIC Unknown${leadFilter==='__unknown'?' · aktif ✕':''}</div></div>`:''}
-    ${termCards.map(s=>`<div class="stat clickable${leadFilter===s.key?' active':''}" onclick="filterStage('${s.key}')"><div class="val" style="color:${s.color}">${fmtRupiah(s.val)}</div><div class="lbl">${s.icon} ${s.label} · ${s.count}${leadFilter===s.key?' ✕':''}</div></div>`).join('')}
+    ${termCards.map(s=>`<div class="stat clickable${leadFilter===s.key?' active':''}" onclick="filterStage('${s.key}')"><div class="val" style="color:${s.color}">${valueOn()?fmtRupiah(s.val):(qtyOn()?(sumQty((DB.leads||[]).filter(l=>l.status===s.key)).toLocaleString('id-ID')+' '+(leadMetricsCfg().quantity.unitLabel||'unit')):s.count)}</div><div class="lbl">${s.icon} ${s.label} · ${s.count}${leadFilter===s.key?' ✕':''}</div></div>`).join('')}
     ${bd}
   `;
 }
@@ -566,10 +571,10 @@ function renderBoardCard(l,stageObj){
     <div class="bc-title">${l.company}</div>
     <div class="bc-contact">${l.contact?'👤 '+l.contact:'⚠️ Tanpa kontak'}</div>
     <div class="bc-meta">
-      <span class="bc-amount">${fmtRupiah(l.value||0)}</span>
+      ${valueOn()?`<span class="bc-amount">${fmtRupiah(l.value||0)}</span>`:(qtyOn()?`<span class="bc-amount" style="background:#ede9fe;color:var(--accent)">${(+l.quantity||0).toLocaleString('id-ID')} ${leadMetricsCfg().quantity.unitLabel||'unit'}</span>`:'<span></span>')}
       <div class="bc-avatar">${a?a.initials:'?'}</div>
     </div>
-    ${(leadMetricsCfg().quantity.enabled&&(+l.quantity||0)>0)?`<div class="bc-seg" style="color:var(--accent)">📦 ${(+l.quantity).toLocaleString('id-ID')} ${leadMetricsCfg().quantity.unitLabel||'unit'}</div>`:''}
+    ${(valueOn()&&leadMetricsCfg().quantity.enabled&&(+l.quantity||0)>0)?`<div class="bc-seg" style="color:var(--accent)">📦 ${(+l.quantity).toLocaleString('id-ID')} ${leadMetricsCfg().quantity.unitLabel||'unit'}</div>`:''}
     ${priHtml}${agingHtml}${unknownHtml}${seg}${nextHtml}${noPlanHtml}${visitHtml}
   </div>`;
 }
@@ -579,6 +584,9 @@ function renderTable(){
   document.getElementById('leadsTableWrap').classList.remove('hide');
   const stages=getStages();
   const leads=sortLeads((DB.leads||[]).filter(matchLeadFilter));
+  // header kolom "Nilai" ikut metric aktif (value→Rp, else qty label)
+  var thNilai=document.querySelector('#leadsTable thead th:nth-child(5)');
+  if(thNilai)thNilai.textContent=valueOn()?'Nilai':(qtyOn()?(leadMetricsCfg().quantity.label||'Volume'):'—');
   document.getElementById('leadsTableBody').innerHTML=leads.map(l=>{
     const a=DB.agents.find(x=>x.id===l.assignee);
     const sObj=stageByKey(l.status);
@@ -587,7 +595,7 @@ function renderTable(){
       <td>${l.contact||'<span style="color:var(--muted)">—</span>'}</td>
       <td>${l.segment?`<span class="bc-seg">${l.segment}</span>`:'—'}</td>
       <td><span class="status" style="background:${sObj?.color||'#888'}22;color:${sObj?.color||'#888'}">${sObj?.label||l.status}</span></td>
-      <td style="font-weight:600">${fmtRupiah(l.value||0)}</td>
+      <td style="font-weight:600">${valueOn()?fmtRupiah(l.value||0):(qtyOn()?((+l.quantity||0).toLocaleString('id-ID')+' '+(leadMetricsCfg().quantity.unitLabel||'unit')):'—')}</td>
       <td>${a?a.name:'-'}</td>
       <td style="font-size:12px;color:var(--warn)">${l.nextAction||'—'}</td>
     </tr>`;
@@ -648,7 +656,7 @@ function openLeadDetail(id){
             <span class="status" style="background:${sObj?.color||'#888'}22;color:${sObj?.color||'#888'};font-size:13px;padding:4px 12px">${sObj?.icon||'•'} ${sObj?.label||l.status}</span>
           </div>
           <div class="ld-summary-grid">
-            <div class="ld-summary-item"><div class="lbl">Amount</div><div class="val green">${editInput(l.id,'value',l.value||0,'number')}</div></div>
+            ${valueOn()?`<div class="ld-summary-item"><div class="lbl">Amount</div><div class="val green">${editInput(l.id,'value',l.value||0,'number')}</div></div>`:''}
             ${leadMetricsCfg().quantity.enabled?`<div class="ld-summary-item"><div class="lbl">${leadMetricsCfg().quantity.label||'Volume'} (${leadMetricsCfg().quantity.unitLabel||'unit'})</div><div class="val">${editInput(l.id,'quantity',l.quantity||0,'number')}</div></div>`:''}
             <div class="ld-summary-item"><div class="lbl">Assignee</div><div class="val">${editSelect(l.id,'assignee',l.assignee,DB.agents.map(ag=>({v:ag.id,t:ag.name})))}</div></div>
             <div class="ld-summary-item"><div class="lbl">Next Action</div><div class="val yellow">${editInput(l.id,'nextAction',l.nextAction||'','text')}</div></div>

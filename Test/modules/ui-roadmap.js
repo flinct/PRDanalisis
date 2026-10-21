@@ -2,6 +2,67 @@
 // Reads roadmap IDB helpers + RM_SEED_PATH from window. Exports RoadmapPage + roadmapAddQ bridge.
 window.RoadmapV2Module = (function () {
 // ═══════════════════════════════════════════════════════════════════════════
+// ESTIMATE HELPERS (module-scope) — dipakai bersama EstimatePanel (single) + bulk estimate.
+// IDB key: roadmap_op_estimate_v1 (map keyed wp.id). window.loadRoadmapIDB/saveRoadmapIDB di-expose host.
+// ═══════════════════════════════════════════════════════════════════════════
+const RM_EST_KEY = "roadmap_op_estimate_v1";
+// WP dianggap "sudah diestimasi" kalau punya dev/qa hours (AI) atau override manual.
+function rmIsEstimated(est) {
+  if (!est) return false;
+  const ov = est.override || {};
+  return est.devHours != null || est.qaHours != null || ov.devHours != null || ov.qaHours != null;
+}
+// Build payload context untuk 1 WP (sama bentuk yang dipakai EstimatePanel.run).
+function rmBuildEstimateCtx(wp, v, msDocs) {
+  const doc = (msDocs && msDocs[wp.id]) || {};
+  return {
+    subject: (v && v.subject) || wp.subject || "",
+    description: (v && v.desc) || String(wp.description || ""),
+    area: doc.area || "",
+    category: doc.category || "",
+    typeName: (v && v.opType) || wp.typeName || "",
+  };
+}
+// POST ke endpoint estimate. Return parsed estimate object ATAU throw Error (termasuk 429).
+// AbortController 430s (di atas server hard-kill 420s). `extSignal` opsional: kalau di-abort (mis. tombol
+// Stop bulk), fetch WP ini dibatalkan SEKETIKA tanpa menunggu budget — abort-nya di-link ke controller internal.
+async function rmPostEstimate(wpId, ctx, extSignal) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 430000); // timeout internal
+  // link abort dari luar (Stop) → batalkan fetch ini juga
+  const onExtAbort = () => ctrl.abort();
+  if (extSignal) { if (extSignal.aborted) ctrl.abort(); else extSignal.addEventListener("abort", onExtAbort, { once: true }); }
+  try {
+    const r = await fetch("/api/dashboard/estimate", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: wpId, ...ctx }), signal: ctrl.signal,
+    });
+    const d = await r.json();
+    if (r.status === 429) { const e = new Error(d.error || "estimasi lain sedang berjalan"); e.is429 = true; throw e; }
+    if (!d.ok || !d.estimate) throw new Error(d.error || "estimasi gagal — output tak valid");
+    const e = d.estimate;
+    return {
+      category: e.category || "", confidence: e.confidence || "low",
+      devHours: e.devHours != null ? Number(e.devHours) : null, qaHours: e.qaHours != null ? Number(e.qaHours) : null,
+      evidence: Array.isArray(e.evidence) ? e.evidence : [], analogs: Array.isArray(e.analogs) ? e.analogs : [],
+      reasoning: e.reasoning || "", assumptions: Array.isArray(e.assumptions) ? e.assumptions : [],
+      researchCited: Array.isArray(e.researchCited) ? e.researchCited : [],
+      ts: Date.now(),
+    };
+  } finally { clearTimeout(timer); if (extSignal) extSignal.removeEventListener("abort", onExtAbort); }
+}
+// Read-modify-write 1 WP estimate ke IDB map. Preserve override lama. Broadcast event supaya
+// EstimatePanel yang sedang terbuka reload (R2 plan). next=null → hapus entry.
+async function rmPersistEstimate(wpId, next) {
+  try {
+    const all = (await window.loadRoadmapIDB(RM_EST_KEY)) || {};
+    if (next == null) { delete all[wpId]; }
+    else { const prev = all[wpId] || {}; all[wpId] = { ...next, override: (prev && prev.override) || next.override || {} }; }
+    await window.saveRoadmapIDB(all, RM_EST_KEY);
+    try { window.dispatchEvent(new CustomEvent("rm-estimate-updated", { detail: { id: String(wpId) } })); } catch (_) {}
+  } catch (_) {}
+}
+// ═══════════════════════════════════════════════════════════════════════════
 // KATEGORI MILESTONE (Fase 1+2) — vocab dinamis + auto-suggest engine.
 // Prinsip: objek menentukan kategori, bukan jenis aktivitas. ops = last-resort.
 // Parity 95/95 dengan build_milestones.py (Assessments/reference/roadmap-milestone-categories.md).
@@ -1176,6 +1237,93 @@ function RoadmapPage() {
     setOpBulkPush({ total: ids.length, done: ids.length, ok, fail, running: false, errors });
     if (!fail) setTimeout(() => setOpBulkPush(null), 2500);
   };
+  // ── Bulk estimate: estimate SEMUA WP yang belum diestimasi dalam scope (view yang tampil). ──
+  // Sequential (concurrency=1, server lock enforce). Skip yang sudah punya hasil. Bisa di-Stop.
+  // PERF (R1+crash 2026-10-21): SEMUA state bulk dikeluarkan dari RoadmapPage. Pohon ~94K node;
+  // satu setState di sini (mis. setEstBulkRunning) me-render ulang seluruh list → renderer OOM →
+  // Chrome force-close tab. Running/progress dikelola komponen terisolasi BulkEstimateBar lewat event.
+  const estBulkRunningRef = React.useRef(false);
+  const [estSelect, setEstSelect] = React.useState(() => new Set()); // Set<string wp.id> — row yang dicentang (checked)
+  const [estActiveSecs, setEstActiveSecs] = React.useState(() => new Set()); // Set<bkey> — section yg checkbox-row-nya aktif/terlihat
+  const [estDoneIds, setEstDoneIds] = React.useState(() => new Set()); // Set<string wp.id> — WP yang SUDAH diestimasi (snapshot IDB); tak dapat checkbox
+  const estBulkStopRef = React.useRef(false);
+  const estBulkAbortRef = React.useRef(null); // AbortController WP yang sedang jalan — Stop memanggil .abort()
+  const toggleEstSelect = (wpId) => setEstSelect((prev) => { const n = new Set(prev); const k = String(wpId); n.has(k) ? n.delete(k) : n.add(k); return n; });
+  // refresh snapshot WP terestimasi dari IDB (dipanggil saat section diaktifkan). dipakai untuk sembunyikan
+  // checkbox pada row yang sudah ada estimasi + tentukan default-check (hanya yang belum diestimasi).
+  const refreshEstDoneIds = async () => {
+    try { const all = (await window.loadRoadmapIDB(RM_EST_KEY)) || {};
+      const done = new Set(Object.keys(all).filter((id) => rmIsEstimated(all[id])));
+      setEstDoneIds(done); return done;
+    } catch (_) { return estDoneIds; }
+  };
+  // load snapshot estimated-ids sekali saat mount + refresh saat ada estimate baru (bulk/manual),
+  // supaya checkbox hover tahu row mana yang sudah diestimasi (disembunyikan) tanpa haraktifkan section.
+  React.useEffect(() => {
+    refreshEstDoneIds();
+    const onUpd = () => refreshEstDoneIds();
+    window.addEventListener("rm-estimate-updated", onUpd);
+    return () => window.removeEventListener("rm-estimate-updated", onUpd);
+  }, []);
+  // toggle section 3-state: nonaktif → aktif (semua row BELUM-estimasi di section auto-checked) → nonaktif (hapus checkbox + uncheck row section).
+  const toggleSectionSelect = async (bkey, rows) => {
+    const active = estActiveSecs.has(bkey);
+    if (active) {
+      // nonaktifkan: sembunyikan checkbox row + buang row section dari selection
+      setEstActiveSecs((prev) => { const n = new Set(prev); n.delete(bkey); return n; });
+      setEstSelect((prev) => { const n = new Set(prev); rows.forEach((w) => n.delete(String(w.id))); return n; });
+    } else {
+      const done = await refreshEstDoneIds();
+      setEstActiveSecs((prev) => { const n = new Set(prev); n.add(bkey); return n; });
+      // auto-check hanya row yang BELUM diestimasi
+      setEstSelect((prev) => { const n = new Set(prev); rows.forEach((w) => { if (!done.has(String(w.id))) n.add(String(w.id)); }); return n; });
+    }
+  };
+  // progress + running dikirim ke BulkEstimateBar lewat event (NOL setState RoadmapPage → tak render 94K node).
+  // Simpan progress terakhir di window agar panel yang baru mount bisa menarik state terakhir.
+  const estPush = (o) => { try { window.__rmBulkLast = o; window.dispatchEvent(new CustomEvent("rm-bulk-estimate-progress", { detail: o })); } catch (_) {} };
+  // hitung target: row scope yang BELUM diestimasi (∩ selection kalau ada).
+  const estTargets = async (scopeRows) => {
+    const all = (await window.loadRoadmapIDB(RM_EST_KEY)) || {};
+    let rows = (scopeRows || []).filter((w) => !rmIsEstimated(all[w.id]));
+    if (estSelect.size) rows = rows.filter((w) => estSelect.has(String(w.id)));
+    return rows;
+  };
+  const runBulkEstimate = async (scopeRows) => {
+    if (estBulkRunningRef.current) return;
+    const targets = await estTargets(scopeRows);
+    if (!targets.length) { estPush({ total: 0, done: 0, ok: 0, fail: 0, running: false, note: "Tidak ada WP yang perlu diestimasi di scope ini." }); return; }
+    estBulkStopRef.current = false;
+    estBulkRunningRef.current = true;
+    let ok = 0, fail = 0, done = 0, consecFail = 0; const errors = [];
+    estPush({ total: targets.length, done, ok, fail, running: true, current: null, errors: [] });
+    for (const wp of targets) {
+      if (estBulkStopRef.current) break; // Stop: hormati sebelum request berikutnya
+      estPush({ total: targets.length, done, ok, fail, running: true, current: { id: wp.id, subject: wp.subject || "" }, errors: [...errors] });
+      const v = opRowView(wp);
+      const ctx = rmBuildEstimateCtx(wp, v, msDocs);
+      const ac = new AbortController(); estBulkAbortRef.current = ac; // Stop → ac.abort() membatalkan WP ini seketika
+      try {
+        const next = await rmPostEstimate(wp.id, ctx, ac.signal);
+        await rmPersistEstimate(wp.id, next); // broadcast → EstimatePanel terbuka reload
+        ok++; consecFail = 0;
+      } catch (e) {
+        if (estBulkStopRef.current && e.name === "AbortError") { break; } // di-Stop saat WP ini jalan → berhenti, jangan hitung gagal
+        if (e.is429) { // lock dari klik manual — jeda 3s lalu retry sekali
+          await new Promise((r) => setTimeout(r, 3000));
+          if (estBulkStopRef.current) break;
+          try { const next = await rmPostEstimate(wp.id, ctx, ac.signal); await rmPersistEstimate(wp.id, next); ok++; consecFail = 0; }
+          catch (e2) { if (estBulkStopRef.current && e2.name === "AbortError") break; fail++; consecFail++; errors.push({ id: wp.id, msg: e2.message || "gagal (429 retry)" }); }
+        } else { fail++; consecFail++; errors.push({ id: wp.id, msg: e.message || "gagal" }); }
+      } finally { estBulkAbortRef.current = null; }
+      done++;
+      estPush({ total: targets.length, done, ok, fail, running: true, current: null, errors: [...errors] });
+      // R5: 5 gagal non-stop beruntun → auto-pause (upstream mungkin down), jangan buang request sisa.
+      if (consecFail >= 5) { errors.push({ id: "-", msg: "Auto-pause: 5 gagal beruntun (upstream mungkin down / overload)." }); break; }
+    }
+    estBulkRunningRef.current = false;
+    estPush({ total: targets.length, done, ok, fail, running: false, current: null, errors: [...errors], stopped: estBulkStopRef.current });
+  };
   // ── OP relations (real dependency / manual relation / breakdown linkage) ──
   // opRels[wpId] = { loading, error, list:[{id,type,toId,toName,fromId,fromName}] }
   const [opRels, setOpRels] = React.useState({});
@@ -1652,21 +1800,81 @@ function RoadmapPage() {
   // (running / hasil / override) me-render ulang seluruh list → freeze/crash (bug 2026-10-21).
   // Di sini setState hanya re-render panel kecil ini. IDB key sama (roadmap_op_estimate_v1) supaya
   // ikut ke-persist ke seed; baca/tulis read-modify-write per wp.id, tak menyentuh state global.
+  // ── BulkEstimateBar — SELF-CONTAINED: tombol + Batal pilih + progress. Running dari event
+  // "rm-bulk-estimate-progress" (state lokal). ZERO setState RoadmapPage saat bulk → tak render
+  // 94K node → tak OOM/force-close (fix crash 2026-10-21). onRun/onClearSelect = callback dari parent.
+  const BulkEstimateBar = ({ onRun, onClearSelect, selectCount, onStop }) => {
+    const [p, setP] = React.useState(() => (typeof window !== "undefined" ? window.__rmBulkLast : null) || null);
+    React.useEffect(() => {
+      const onProg = (e) => setP(e.detail);
+      window.addEventListener("rm-bulk-estimate-progress", onProg);
+      if (window.__rmBulkLast) setP(window.__rmBulkLast);
+      return () => window.removeEventListener("rm-bulk-estimate-progress", onProg);
+    }, []);
+    const running = !!(p && p.running);
+    const pct = p && p.total ? Math.round((p.done / p.total) * 100) : 0;
+    const etaMin = running && p.total ? Math.ceil((p.total - p.done) * 3) : 0;
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: 4 }}>
+        <button type="button" disabled={running} onClick={() => { if (!running) onRun(); }}
+          title={selectCount ? `Estimate ${selectCount} WP terpilih yang belum diestimasi` : "Estimate semua WP belum-diestimasi di tampilan ini"}
+          style={{ background: running ? "#1e293b" : "transparent", color: running ? "#64748b" : "#f59e0b", border: "1px solid #f59e0b", borderRadius: 6, padding: "5px 12px", fontSize: 11, fontWeight: 700, cursor: running ? "default" : "pointer", whiteSpace: "nowrap" }}>
+          {running ? "Estimasi jalan…" : `⚡ Bulk Estimate${selectCount ? ` (${selectCount} dipilih)` : ""}`}
+        </button>
+        {selectCount > 0 && !running && (
+          <button type="button" onClick={onClearSelect}
+            style={{ background: "transparent", color: "#94a3b8", border: "1px solid #1e293b", borderRadius: 6, padding: "5px 10px", fontSize: 10, cursor: "pointer" }}>Batal pilih</button>
+        )}
+        {p && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, background: "#0C1022", border: "1px solid #2A3555", borderRadius: 8, padding: "6px 10px", minWidth: 240 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 11, color: "#94a3b8" }}>{p.done}/{p.total} · ✓{p.ok} ✗{p.fail}</span>
+              {running && <span style={{ marginLeft: "auto", fontSize: 10, color: "#64748b" }}>~{etaMin} mnt</span>}
+              {running && <button type="button" onClick={onStop} style={{ background: "#ef444422", color: "#ef4444", border: "1px solid #ef4444", borderRadius: 5, padding: "1px 8px", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>■ Stop</button>}
+            </div>
+            <div style={{ height: 5, background: "#1e293b", borderRadius: 3, overflow: "hidden" }}>
+              <div style={{ width: pct + "%", height: "100%", background: running ? "#f59e0b" : (p.fail ? "#ef4444" : "#22c55e"), transition: "width .3s" }} />
+            </div>
+            {running && p.current && <div style={{ fontSize: 10, color: "#f59e0b", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 240 }}>⏳ #{p.current.id} {String(p.current.subject || "").slice(0, 38)}</div>}
+            {p.note && <div style={{ fontSize: 10, color: "#94a3b8" }}>{p.note}</div>}
+            {!running && !p.note && <div style={{ fontSize: 10, color: p.stopped ? "#f59e0b" : "#22c55e" }}>{p.stopped ? "⏹ Dihentikan" : "✓ Selesai"} · {p.ok} ok, {p.fail} gagal</div>}
+            {!!(p.errors && p.errors.length) && (
+              <details style={{ fontSize: 10 }}>
+                <summary style={{ cursor: "pointer", color: "#ef4444" }}>Gagal ({p.errors.length})</summary>
+                <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 3, maxHeight: 100, overflow: "auto" }}>
+                  {p.errors.map((er, i) => <div key={i} style={{ color: "#8B93A7", fontSize: 9 }}>#{er.id}: {er.msg}</div>)}
+                </div>
+              </details>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
   const EstimatePanel = ({ wp, ctx, effortFb, testingFb, estWFb }) => {
     const [est, setEst] = React.useState(null);     // { category, confidence, devHours, qaHours, evidence[], ... , override:{} }
     const [st, setSt] = React.useState(null);        // null | 'running' | error string
+    const [bulkRunning, setBulkRunning] = React.useState(() => !!(window.__rmBulkLast && window.__rmBulkLast.running));
     const loadedRef = React.useRef(false);
-    // load existing estimate for this wp from IDB (once on mount)
-    React.useEffect(() => { let dead = false; (async () => {
-      try { const all = await window.loadRoadmapIDB("roadmap_op_estimate_v1"); if (!dead && all && all[wp.id]) setEst(all[wp.id]); } catch (_) {}
-      loadedRef.current = true;
-    })(); return () => { dead = true; }; }, [wp.id]);
-    // persist this wp's estimate back into the shared IDB map (read-modify-write, no global state churn)
-    const persist = async (next) => {
-      try { const all = (await window.loadRoadmapIDB("roadmap_op_estimate_v1")) || {};
-        if (next == null) delete all[wp.id]; else all[wp.id] = next;
-        await window.saveRoadmapIDB(all, "roadmap_op_estimate_v1"); } catch (_) {}
-    };
+    // disable tombol Estimate manual saat bulk jalan (R3) — dengar event, bukan prop dari parent (hindari re-render parent).
+    React.useEffect(() => {
+      const onProg = (e) => setBulkRunning(!!(e.detail && e.detail.running));
+      window.addEventListener("rm-bulk-estimate-progress", onProg);
+      return () => window.removeEventListener("rm-bulk-estimate-progress", onProg);
+    }, []);
+    // load existing estimate for this wp from IDB (on mount + on external bulk update via event)
+    const reload = React.useCallback(async () => {
+      try { const all = await window.loadRoadmapIDB(RM_EST_KEY); if (all && all[wp.id]) setEst(all[wp.id]); } catch (_) {}
+    }, [wp.id]);
+    React.useEffect(() => { let dead = false; (async () => { if (!dead) await reload(); loadedRef.current = true; })(); return () => { dead = true; }; }, [wp.id]);
+    // R2: bulk estimate persists to IDB then broadcasts; reload this panel if it's the same wp.
+    React.useEffect(() => {
+      const onUpd = (e) => { if (e.detail && String(e.detail.id) === String(wp.id)) reload(); };
+      window.addEventListener("rm-estimate-updated", onUpd);
+      return () => window.removeEventListener("rm-estimate-updated", onUpd);
+    }, [wp.id, reload]);
+    // persist this wp's estimate (shared helper: read-modify-write + broadcast). no global state churn.
+    const persist = (next) => rmPersistEstimate(wp.id, next);
     const effHours = (() => {
       if (!est) return { dev: null, qa: null, src: null };
       const ov = est.override || {};
@@ -1682,24 +1890,13 @@ function RoadmapPage() {
     const run = async () => {
       if (st === "running") return;
       setSt("running");
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 310000); // just over server hard-kill (300s)
       try {
-        const r = await fetch("/api/dashboard/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: wp.id, ...ctx }), signal: ctrl.signal });
-        const d = await r.json();
-        if (r.status === 429) throw new Error(d.error || "estimasi lain sedang berjalan");
-        if (!d.ok || !d.estimate) throw new Error(d.error || "estimasi gagal — output tak valid");
-        const e = d.estimate;
-        const next = { category: e.category || "", confidence: e.confidence || "low",
-          devHours: e.devHours != null ? Number(e.devHours) : null, qaHours: e.qaHours != null ? Number(e.qaHours) : null,
-          evidence: Array.isArray(e.evidence) ? e.evidence : [], analogs: Array.isArray(e.analogs) ? e.analogs : [],
-          reasoning: e.reasoning || "", assumptions: Array.isArray(e.assumptions) ? e.assumptions : [],
-          researchCited: Array.isArray(e.researchCited) ? e.researchCited : [],
-          ts: Date.now(), override: (est && est.override) || {} };
+        const next = await rmPostEstimate(wp.id, ctx);
+        next.override = (est && est.override) || {};
         setEst(next); persist(next); setSt(null);
       } catch (e) {
-        setSt(e.name === "AbortError" ? "timeout — estimasi terlalu lama (>5 menit)" : (e.message || "gagal"));
-      } finally { clearTimeout(timer); }
+        setSt(e.name === "AbortError" ? "timeout — estimasi terlalu lama (>7 menit)" : (e.message || "gagal"));
+      }
     };
     const running = st === "running";
     const confColor = { high: "#22c55e", medium: "#f59e0b", low: "#ef4444" }[est && est.confidence] || "#64748b";
@@ -1745,7 +1942,7 @@ function RoadmapPage() {
             <div style={{fontSize:9,color:"#475569"}}>Draft AI · {est.ts ? new Date(est.ts).toLocaleString() : ""}</div>
           </>
         )}
-        <button type="button" onClick={run} disabled={running} style={{alignSelf:"flex-start",background:running?"#1e293b":"transparent",color:running?"#64748b":"#f59e0b",border:"1px solid #f59e0b",borderRadius:5,padding:"3px 11px",fontSize:10,fontWeight:700,cursor:running?"default":"pointer"}}>{running ? "Menghitung…" : est ? "⚡ Estimasi ulang" : "⚡ Estimasi (AI)"}</button>
+        <button type="button" onClick={run} disabled={running || bulkRunning} title={bulkRunning ? "Bulk estimate sedang berjalan — tunggu selesai" : ""} style={{alignSelf:"flex-start",background:(running||bulkRunning)?"#1e293b":"transparent",color:(running||bulkRunning)?"#64748b":"#f59e0b",border:"1px solid #f59e0b",borderRadius:5,padding:"3px 11px",fontSize:10,fontWeight:700,cursor:(running||bulkRunning)?"default":"pointer"}}>{running ? "Menghitung…" : bulkRunning ? "Bulk jalan…" : est ? "⚡ Estimasi ulang" : "⚡ Estimasi (AI)"}</button>
         <div style={{fontSize:9,color:"#475569"}}>Fallback H/M/L: Dev {effortFb}w · QA {testingFb}w = {estWFb}w</div>
       </div>
     );
@@ -2024,7 +2221,10 @@ function RoadmapPage() {
       const opFlat = [opChip(v.assigneeId), ...((v.qa || []).map(opChip)), opChip(v.responsibleId)].filter(Boolean);
       return (
         <React.Fragment key={wp.id}>
-        <div onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
+        <div className="rm-row" onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
+          {!estDoneIds.has(String(wp.id)) && (
+            <input type="checkbox" className={"rm-estcb" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-estcb-on" : "")} checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
+          )}
           <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
           <div style={txt(COLW.task, "#f1f5f9", 11, true, { flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{v.subject || wp.typeName || "—"}</div>
           {relBadge(wp.id)}
@@ -2218,6 +2418,9 @@ function RoadmapPage() {
                     style={{ background: ready ? "#f59e0b" : "#1e293b", color: ready ? "#1c1917" : "#64748b", border: "none", borderRadius: 6, padding: "5px 12px", fontSize: 11, fontWeight: 700, cursor: ready ? "pointer" : "default", whiteSpace: "nowrap" }}>
                     ⬆ Push ke OP{nDirty > 0 ? ` (${nDirty})` : ""}
                   </button>
+                  {/* Bulk estimate: komponen mandiri (ZERO setState RoadmapPage → tak crash tab). gap 4 dari Push. */}
+                  <BulkEstimateBar onRun={() => runBulkEstimate(monthOpRows)} onClearSelect={() => setEstSelect(new Set())} selectCount={estSelect.size}
+                    onStop={() => { estBulkStopRef.current = true; if (estBulkAbortRef.current) { try { estBulkAbortRef.current.abort(); } catch (_) {} } const l = window.__rmBulkLast || {}; estPush({ ...l, current: null, note: "Menghentikan…" }); }} />
                 </div>
               );
             })()}
@@ -2265,6 +2468,10 @@ function RoadmapPage() {
                 <div key={"bucket-" + bkey} style={{ display: "flex", flexDirection: "column" }}>
                   {/* group section header (sticky): pinned under the toolbar block, pushed out by the next section */}
                   <div data-sec={bkey} style={{ position: "sticky", top: rmHdrH, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px" }}>
+                    <input type="checkbox" title={`${estActiveSecs.has(bkey) ? "Sembunyikan" : "Tampilkan"} checkbox per-task di ${blabel} untuk pilih yang mau diestimasi`}
+                      checked={estActiveSecs.has(bkey)}
+                      onChange={() => toggleSectionSelect(bkey, flatRows)}
+                      style={{ flexShrink: 0, width: 13, height: 13, cursor: "pointer", accentColor: bcolor }} />
                     <div style={{ width: 4, height: 14, background: bcolor, borderRadius: 2 }} />
                     <span style={{ fontSize: 11, fontWeight: 700, color: bcolor, letterSpacing: 0.4 }}>{blabel}</span>
                     <span style={{ fontSize: 10, color: "#64748b" }}>{gTotal}</span>
@@ -2335,7 +2542,10 @@ function RoadmapPage() {
     const opFlat = [opChip(v.assigneeId), ...((v.qa || []).map(opChip)), opChip(v.responsibleId)].filter(Boolean);
     return (
       <React.Fragment key={wp.id}>
-        <div onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
+        <div className="rm-row" onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
+          {!estDoneIds.has(String(wp.id)) && (
+            <input type="checkbox" className={"rm-estcb" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-estcb-on" : "")} checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
+          )}
           <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
           <div style={txt(COLW.task, "#f1f5f9", 11, true, { flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{v.subject || wp.typeName || "—"}</div>
           {relBadge(wp.id)}

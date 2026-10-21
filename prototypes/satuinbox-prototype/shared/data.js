@@ -769,6 +769,24 @@ if(!loadStore()) saveStore();
   if(changed)saveStore();
 })();
 
+// BD-6: generate dummy quantity deterministik (value / harga-per-unit per segment + variasi dari hash id).
+// Hanya mengisi lead yang quantity masih 0/kosong, jadi aman dipanggil berulang. Global (dipakai Settings + leads render).
+function _qtyHash(str){var h=0;for(var i=0;i<String(str).length;i++){h=(h<<5)-h+String(str).charCodeAt(i);h|=0;}return Math.abs(h);}
+function seedDummyQuantity(){
+  var PPU={Enterprise:1500000,VIP:3000000,SMB:8000000,Startup:5000000,_default:4000000};
+  var n=0;
+  (DB.leads||[]).forEach(function(l){
+    if(+l.quantity>0)return;
+    var ppu=PPU[l.segment]||PPU._default;
+    var base=Math.max(1,Math.round((l.value||0)/ppu));
+    var variasi=0.8+((_qtyHash(l.id)%41)/100);
+    l.quantity=Math.max(1,Math.round(base*variasi));
+    n++;
+  });
+  if(n>0)saveStore();
+  return n;
+}
+
 // Helpers
 function dbGet(table){return DB[table]||[]}
 function dbFind(table,id){return (DB[table]||[]).find(r=>r.id===id)}

@@ -293,9 +293,12 @@ function saveAndApply(){
     DB.settings.leadMetrics.value.label=document.getElementById('lmValueLbl').value||'Pipeline Value';
     DB.settings.leadMetrics.count.enabled=document.getElementById('lmCountEn').checked;
     DB.settings.leadMetrics.count.label=document.getElementById('lmCountLbl').value||'Jumlah Lead';
+    // BD-6: generate dummy quantity saat kolom aktif TAPI masih ada lead yang belum terisi
+    // (bukan cuma transisi off→on — supaya cache lama dengan qty:0 tetap terisi).
     DB.settings.leadMetrics.quantity.enabled=document.getElementById('lmQtyEn').checked;
     DB.settings.leadMetrics.quantity.label=document.getElementById('lmQtyLbl').value||'Volume';
     DB.settings.leadMetrics.quantity.unitLabel=document.getElementById('lmQtyUnit').value||'unit';
+    if(DB.settings.leadMetrics.quantity.enabled){var gen=seedDummyQuantity();if(gen>0)showToast(gen+' lead diisi dummy '+(DB.settings.leadMetrics.quantity.unitLabel||'unit')+' otomatis');}
   }
   saveStore();
   showToast('Pipeline leads disimpan! Halaman Prospek akan menggunakan konfigurasi baru.');
@@ -309,6 +312,7 @@ function renderSettingsLeadPipeline(){
   renderSegments();
   renderLeadMetrics();
 }
+// BD-6: generate dummy quantity — fungsi global `seedDummyQuantity()` ada di data.js (dipakai Settings + leads render)
 // BD-5: render baris konfig metrik (checkbox enable + input label)
 function renderLeadMetrics(){
   var c=document.getElementById('lmRows');if(!c)return;

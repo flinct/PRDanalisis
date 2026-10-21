@@ -1366,10 +1366,12 @@ app.post("/api/dashboard/estimate", (req, res) => {
   const done = () => { app.locals._estimateRunning = false; };
   const prompt = buildEstimatePrompt(t);
   // run-budget caps wall-clock; max-turns caps tool iterations. Both guard latency on big repos.
-  const args = ["chat", "--query-file", "-", "--oneshot", "-Q", "--max-turns", "40", "--run-budget", "240"];
+  // Satu WP real ≈ 167s; WP berat (repo match luas) bisa >240s. Budget 360s supaya tidak dipotong
+  // prematur (penyebab bulk 'gagal' padahal upstream sehat). Urutan: run-budget < hard-kill < FE abort.
+  const args = ["chat", "--query-file", "-", "--oneshot", "-Q", "--max-turns", "50", "--run-budget", "360"];
   const child = spawn("hermes", args, { cwd: BASE, shell: false });
   // hard kill guard: if the agent overruns run-budget + grace, kill it so the lock always releases.
-  const killTimer = setTimeout(() => { try { child.kill("SIGKILL"); } catch (_) {} }, 300000);
+  const killTimer = setTimeout(() => { try { child.kill("SIGKILL"); } catch (_) {} }, 420000);
   let out = "", err = "";
   child.stdout.on("data", (d) => (out += d));
   child.stderr.on("data", (d) => (err += d));
