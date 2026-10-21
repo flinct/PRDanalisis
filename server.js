@@ -1027,10 +1027,20 @@ app.patch("/api/dashboard/openproject/work-package/:id", async (req, res) => {
       links.customField3 = req.body.qaAssigneeIds.map(id => ({ href: `/api/v3/users/${id}` }));
     if (Object.keys(links).length) body._links = links;
     // startDate / dueDate: ISO "YYYY-MM-DD" to set, explicit null to clear. ("" / undefined = leave unchanged)
-    if (req.body.startDate !== undefined)
-      body.startDate = req.body.startDate ? String(req.body.startDate) : null;
-    if (req.body.dueDate !== undefined)
-      body.dueDate = req.body.dueDate ? String(req.body.dueDate) : null;
+    // Milestone-aware: OP milestones are a SINGLE point — start MUST equal finish (else 422
+    // "Finish date is not on start date, although this is required for milestones"). The roadmap
+    // assigns a week SPAN to every WP regardless of type, so collapse a milestone's span to one date:
+    // use dueDate (the roadmap "target"/end) as the single milestone date, falling back to startDate.
+    const isMilestone = (current._links?.type?.title || "") === "Milestone";
+    let sd = req.body.startDate !== undefined ? (req.body.startDate ? String(req.body.startDate) : null) : undefined;
+    let dd = req.body.dueDate !== undefined ? (req.body.dueDate ? String(req.body.dueDate) : null) : undefined;
+    if (isMilestone && (sd !== undefined || dd !== undefined)) {
+      // single point: prefer an explicit due/end, else start. When either is provided, set BOTH equal.
+      const point = (dd !== undefined ? dd : undefined) ?? (sd !== undefined ? sd : undefined) ?? null;
+      sd = point; dd = point;
+    }
+    if (sd !== undefined) body.startDate = sd;
+    if (dd !== undefined) body.dueDate = dd;
     const pctDone = toIntOrNull(req.body.percentageDone);
     if (pctDone != null) body.percentageDone = Math.min(100, Math.max(0, pctDone));
     if (Object.keys(body).length < 2)
@@ -1041,13 +1051,18 @@ app.patch("/api/dashboard/openproject/work-package/:id", async (req, res) => {
     });
     res.json({ ok: true, workPackage: normalizeWorkPackage(updated) });
   } catch (e) {
-    const conflict = /\b(409|422)\b/.test(e.message);
-    res.status(conflict ? 409 : 500).json({
-      ok: false,
-      error: conflict
-        ? "work package changed in OpenProject — refetch and retry: " + e.message
-        : e.message,
-    });
+    // 409 = optimistic-lock conflict → genuinely retryable (refetch lockVersion + retry).
+    // 422 = PropertyConstraintViolation (e.g. milestone start≠finish, invalid date) → NOT retryable;
+    //       surface OP's real message so the cause is actionable instead of a misleading "retry".
+    const is409 = /\b409\b/.test(e.message);
+    const is422 = /\b422\b/.test(e.message);
+    if (is409) {
+      res.status(409).json({ ok: false, error: "work package changed in OpenProject — refetch and retry: " + e.message });
+    } else if (is422) {
+      res.status(422).json({ ok: false, error: "OpenProject rejected the update (constraint violation): " + e.message });
+    } else {
+      res.status(500).json({ ok: false, error: e.message });
+    }
   }
 });
 

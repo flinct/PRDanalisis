@@ -35,14 +35,30 @@ function prioFromOp(name) {
 }
 // ── Milestone = roadmap category. Reuse roadmap engine (ui-roadmap.js exposes these on window). ──
 // suggestCategory(title,desc) → slug; RM_CATEGORY_DEFAULTS → vocab (slug/name/tier). Fallback if module absent.
+// NOTE: active vocab + per-WP override are resolved reactively inside TrackerPage (synced from Roadmap IDB).
 const RM_CATS = (typeof window !== "undefined" && window.RM_CATEGORY_DEFAULTS) || [{ slug: "ops", name: "Ops, QA & BAU", tier: "supporting" }];
-const RM_CAT_NAME = {}, RM_CAT_TIER = {}, RM_CAT_ORDER = {};
-RM_CATS.forEach((c, i) => { RM_CAT_NAME[c.slug] = c.name; RM_CAT_TIER[c.slug] = c.tier; RM_CAT_ORDER[c.slug] = i; });
-function wpCategory(wp) {
-  const fn = (typeof window !== "undefined" && window.rmSuggestCategory);
-  if (fn) return fn(wp.subject || wp.typeName || "", wp.description || "");
-  return "ops";
-}
+// ── Weighted status model ──
+// Each OP status carries a progress weight (0..100). Pipeline = linear PRD→prod.
+// Milestone % = mean weight of non-stalled WPs (hold+reject excluded from divisor).
+// Confirmed≈Specified (20), Test failed = stage before in-progress dev (30),
+// Waiting Merge Request≈Developed (65). Closed=100 means live on prod.
+const STATUS_WEIGHT = {
+  "New": 0,
+  "In specification": 10,
+  "Specified": 20,
+  "Confirmed": 20,
+  "Test failed": 30,
+  "In progress": 45,
+  "Developed": 65,
+  "Waiting Merge Request": 65,
+  "In testing": 75,
+  "Tested": 85,
+  "Closed": 100,
+};
+// stalled = parked/cancelled → excluded from progress math entirely
+const STALLED = (s) => s === "On Hold" || s === "Rejected";
+const IS_DONE = (s) => s === "Closed";
+const statusWeight = (s) => (STATUS_WEIGHT[s] != null ? STATUS_WEIGHT[s] : 45);
 // ── Difficulty from ROADMAP-META "Impact/Effort/Testing: X / Y / Z" in description ──
 // Difficulty driven by Effort + Testing only (how hard to build+test), not Impact.
 // Score H=3,M=2,L=1; "-"/missing skipped. avg≥2.5 Hard, ≥1.5 Medium, <1.5 Easy.
@@ -75,6 +91,38 @@ function TrackerPage() {
   const [mbStatus, setMbStatus] = React.useState("active"); // active | all | done | hold
   const [mbQ, setMbQ] = React.useState("");
   const [mbOpen, setMbOpen] = React.useState({}); // wp.id -> expanded
+  const [statExpand, setStatExpand] = React.useState(false); // Task Status: expand "In Progress" into 9 sub-statuses
+  // ── Sync kategori dengan Roadmap (IDB). Override manual (roadmap_ms_docs_v1) + vocab custom (roadmap_cfg_v1). ──
+  // Mirror ui-roadmap.js wpCategoryOf + mergeCategoryVocab so Tracker milestones match Roadmap exactly.
+  const [catOverride, setCatOverride] = React.useState({}); // { [opId]: categorySlug }
+  const [catVocab, setCatVocab] = React.useState(RM_CATS);  // active vocab (merged defaults + custom)
+  React.useEffect(() => {
+    let dead = false;
+    (async () => {
+      try {
+        if (!window.loadRoadmapIDB) return;
+        const docs = await window.loadRoadmapIDB("roadmap_ms_docs_v1");
+        if (!dead && docs && typeof docs === "object") {
+          const ov = {};
+          Object.keys(docs).forEach((id) => { const c = docs[id] && docs[id].category; if (c) ov[id] = c; });
+          setCatOverride(ov);
+        }
+        const cfg = await window.loadRoadmapIDB("roadmap_cfg_v1");
+        if (!dead && cfg) {
+          const v = Array.isArray(cfg.categoryVocab) ? cfg.categoryVocab : [];
+          const rm = Array.isArray(cfg.categoryVocabRemoved) ? cfg.categoryVocabRemoved : [];
+          const merged = (window.rmMergeCategoryVocab ? window.rmMergeCategoryVocab(v, rm) : RM_CATS);
+          if (merged && merged.length) setCatVocab(merged);
+        }
+      } catch (_) {}
+    })();
+    return () => { dead = true; };
+  }, []);
+  // active vocab lookups (rebuilt when catVocab changes) — override module-level constants for this render
+  const RM_CAT_NAME = {}, RM_CAT_TIER = {}, RM_CAT_ORDER = {};
+  catVocab.forEach((c, i) => { RM_CAT_NAME[c.slug] = c.name; RM_CAT_TIER[c.slug] = c.tier; RM_CAT_ORDER[c.slug] = i; });
+  // category resolver: manual override wins, else keyword suggest (identical to Roadmap's wpCategoryOf)
+  const wpCategory = (wp) => catOverride[wp.id] || (window.rmSuggestCategory ? window.rmSuggestCategory(wp.subject || wp.typeName || "", wp.description || "") : "ops");
   // persist tracker state to localStorage
   React.useEffect(() => { try { selVer ? localStorage.setItem("tp_ver", JSON.stringify(selVer)) : localStorage.removeItem("tp_ver"); } catch {} }, [selVer]);
   React.useEffect(() => { localStorage.setItem("tp_time", timeFilter); }, [timeFilter]);
@@ -151,11 +199,26 @@ function TrackerPage() {
     if (mapOpStatusId(wp.statusId || 0) === "Closed") byAssignee[name].closed++;
   });
   const closedCount = filtered.filter(wp => mapOpStatusId(wp.statusId || 0) === "Closed").length;
-  const overallPct = total ? Math.round((closedCount / total) * 100) : 0;
+  // overall weighted completion (stalled hold+reject excluded from divisor) — matches milestone math
+  let owSum = 0, owActive = 0;
+  filtered.forEach(wp => { const s = mapOpStatusId(wp.statusId || 0); if (STALLED(s)) return; owSum += statusWeight(s); owActive++; });
+  const overallPct = owActive ? Math.round(owSum / owActive) : 0;
   const R = 46, C = 2 * Math.PI * R, dash = (overallPct / 100) * C;
   // status bar config
-  const STATUS_COLORS = { "New": DV2.T3, "In Progress": DV2.INFO, "Closed": DV2.GRN, "On Hold": DV2.ORG, "Rejected": DV2.RED };
-  const statusBars = Object.entries(STATUS_COLORS).map(([k, c]) => [k, statusGroups[k] || 0, c]);
+  const STATUS_COLORS = { "New": DV2.T3, "In specification": DV2.PUR, "Specified": DV2.PUR, "Confirmed": DV2.PUR, "In progress": DV2.INFO, "Developed": DV2.CYAN, "Waiting Merge Request": DV2.CYAN, "In testing": DV2.INFO, "Tested": DV2.GRN, "Test failed": DV2.RED, "Closed": DV2.GRN, "On Hold": DV2.ORG, "Rejected": DV2.RED };
+  // 9 pipeline statuses collapse into one "In Progress" top-level bar (click to expand). Order = linear PRD→prod.
+  const PIPELINE = ["In specification", "Specified", "Confirmed", "In progress", "Developed", "Waiting Merge Request", "In testing", "Tested", "Test failed"];
+  const pipelineCount = PIPELINE.reduce((n, k) => n + (statusGroups[k] || 0), 0);
+  const pipelineBars = PIPELINE.map(k => [k, statusGroups[k] || 0, STATUS_COLORS[k]]).filter(x => x[1] > 0);
+  const pipelineMax = Math.max(1, ...pipelineBars.map(s => s[1]));
+  // top-level bars: New, In Progress (aggregate+expandable), Closed, On Hold, Rejected
+  const statusBars = [
+    ["New", statusGroups["New"] || 0, STATUS_COLORS["New"], false],
+    ["In Progress", pipelineCount, DV2.INFO, true],   // 4th slot = expandable flag
+    ["Closed", statusGroups["Closed"] || 0, STATUS_COLORS["Closed"], false],
+    ["On Hold", statusGroups["On Hold"] || 0, STATUS_COLORS["On Hold"], false],
+    ["Rejected", statusGroups["Rejected"] || 0, STATUS_COLORS["Rejected"], false],
+  ];
   const barMax = Math.max(1, ...statusBars.map(s => s[1]));
   const prioColor = { P0: DV2.RED, P1: DV2.ORG, P2: DV2.PUR, P3: DV2.T3 };
   const prioBars = ["P0", "P1", "P2", "P3"].map(p => [p, prioGroups[p] || 0, prioColor[p]]);
@@ -256,6 +319,9 @@ function TrackerPage() {
               version: selVer ? selVer.name : "",
               wps: wps.map(w => ({ id: w.id, subject: w.subject, description: w.description, statusId: w.statusId, priorityName: w.priorityName, assigneeName: w.assigneeName, typeName: w.typeName, parentName: w.parentName, spentTime: w.spentTime, estimatedTime: w.estimatedTime, updatedAt: w.updatedAt, createdAt: w.createdAt })),
               initialPeriod: periodMap[timeFilter] || "all",
+              // category sync with Roadmap: manual override + active vocab maps (functions can't cross tabs)
+              catOverride,
+              catName: RM_CAT_NAME, catTier: RM_CAT_TIER, catOrder: RM_CAT_ORDER,
               cost: (() => { try { return JSON.parse(localStorage.getItem("cost_store_v1") || "null"); } catch (e) { return null; } })(),
             };
             const key = "tp_snap_" + Date.now();
@@ -302,14 +368,36 @@ function TrackerPage() {
             <div style={{ fontSize: 22, fontWeight: 700, color: DV2.T1 }}>Total {total}</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {statusBars.map(([k, v, c]) => (
-              <div key={k} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ width: 90, fontSize: 11, color: DV2.T2, textAlign: "right" }}>{k}</div>
-                <div style={{ flex: 1, height: 14, background: DV2.BORDER, borderRadius: 4, overflow: "hidden" }}>
-                  <div style={{ width: Math.round((v / barMax) * 100) + "%", height: "100%", background: c }} />
+            {statusBars.map(([k, v, c, expandable]) => (
+              <React.Fragment key={k}>
+                <div
+                  onClick={expandable ? () => setStatExpand(e => !e) : undefined}
+                  style={{ display: "flex", alignItems: "center", gap: 10, cursor: expandable ? "pointer" : "default" }}>
+                  <div style={{ width: 90, fontSize: 11, color: DV2.T2, textAlign: "right", display: "flex", gap: 4, justifyContent: "flex-end", alignItems: "center" }}>
+                    {expandable ? <span style={{ color: statExpand ? DV2.CYAN : DV2.T3, transform: statExpand ? "rotate(90deg)" : "none", display: "inline-block", transition: "transform .12s", fontSize: 10 }}>▸</span> : null}
+                    <span style={{ fontWeight: expandable ? 600 : 400, color: expandable ? DV2.T1 : DV2.T2 }}>{k}</span>
+                  </div>
+                  <div style={{ flex: 1, height: 14, background: DV2.BORDER, borderRadius: 4, overflow: "hidden" }}>
+                    <div style={{ width: Math.round((v / barMax) * 100) + "%", height: "100%", background: c }} />
+                  </div>
+                  <div style={{ width: 24, fontSize: 11, color: DV2.T1 }}>{v}</div>
                 </div>
-                <div style={{ width: 24, fontSize: 11, color: DV2.T1 }}>{v}</div>
-              </div>
+                {expandable && statExpand ? (
+                  <div style={{ margin: "0 0 2px 14px", paddingLeft: 12, borderLeft: "2px solid " + DV2.CYAN, display: "flex", flexDirection: "column", gap: 6 }}>
+                    {pipelineBars.length === 0 ? (
+                      <div style={{ fontSize: 10.5, color: DV2.T3, padding: "2px 0" }}>Tidak ada task di pipeline.</div>
+                    ) : pipelineBars.map(([sk, sv, sc]) => (
+                      <div key={sk} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <div style={{ width: 84, fontSize: 10.5, color: DV2.T2, textAlign: "right", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={sk}>{sk}</div>
+                        <div style={{ flex: 1, height: 11, background: DV2.BORDER, borderRadius: 3, overflow: "hidden" }}>
+                          <div style={{ width: Math.round((sv / pipelineMax) * 100) + "%", height: "100%", background: sc }} />
+                        </div>
+                        <div style={{ width: 22, fontSize: 10.5, color: DV2.T1 }}>{sv}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </React.Fragment>
             ))}
           </div>
         </div>
@@ -352,19 +440,18 @@ function TrackerPage() {
       </div>
       {/* milestone breakdown (ganti Task List) — milestone = roadmap category */}
       {(() => {
-        const DONE = (s) => s === "Closed" || s === "Rejected";
-        const HOLDs = (s) => s === "On Hold";
-        const PROG = (s) => s === "In Progress";
-        const MB_STATUS = [["active", "Aktif"], ["all", "Semua"], ["done", "Selesai"], ["hold", "On Hold"]];
+        const DONE = (s) => IS_DONE(s);          // Closed = live on prod
+        const STALL = (s) => STALLED(s);         // On Hold + Rejected merged
+        const MB_STATUS = [["active", "Aktif"], ["all", "Semua"], ["done", "Selesai"], ["stalled", "Hold/Reject"]];
         const DIFF_COLOR = { Easy: DV2.GRN, Medium: DV2.ORG, Hard: DV2.RED, Unknown: DV2.T3 };
         // attach category + derived status-name to each filtered WP
         const tagged = filtered.map((wp) => ({ wp, cat: wpCategory(wp), st: mapOpStatusId(wp.statusId || 0) }));
         const q = mbQ.trim().toLowerCase();
         const visible = tagged.filter(({ wp, cat, st }) => {
           if (selCat && cat !== selCat) return false;
-          if (mbStatus === "active" && DONE(st)) return false;
+          if (mbStatus === "active" && (DONE(st) || STALL(st))) return false;
           if (mbStatus === "done" && !DONE(st)) return false;
-          if (mbStatus === "hold" && !HOLDs(st)) return false;
+          if (mbStatus === "stalled" && !STALL(st)) return false;
           if (q && !String(wp.subject || "").toLowerCase().includes(q) && !String(wp.description || "").toLowerCase().includes(q)) return false;
           return true;
         });
@@ -372,10 +459,21 @@ function TrackerPage() {
         const byCat = {};
         tagged.forEach((t) => { (byCat[t.cat] = byCat[t.cat] || []).push(t); });
         const catList = Object.keys(byCat).sort((a, b) => (RM_CAT_ORDER[a] != null ? RM_CAT_ORDER[a] : 99) - (RM_CAT_ORDER[b] != null ? RM_CAT_ORDER[b] : 99));
+        // Weighted milestone aggregate. pct = mean(status weight) over non-stalled WPs.
+        // Buckets: done=Closed, prog=non-stalled non-done non-new (pipeline), hold=stalled, planned=New.
         const agg = (list) => {
-          const a = { n: list.length, done: 0, prog: 0, hold: 0, planned: 0, est: 0 };
-          list.forEach(({ wp, st }) => { if (DONE(st)) a.done++; else if (HOLDs(st)) a.hold++; else if (PROG(st)) a.prog++; else a.planned++; a.est += opHours(wp.estimatedTime); });
-          a.pct = a.n ? Math.round((a.done / a.n) * 100) : 0;
+          const a = { n: list.length, done: 0, prog: 0, hold: 0, planned: 0, est: 0, wsum: 0, active: 0 };
+          list.forEach(({ wp, st }) => {
+            if (STALL(st)) a.hold++;
+            else {
+              a.wsum += statusWeight(st); a.active++;
+              if (DONE(st)) a.done++;
+              else if (st === "New") a.planned++;
+              else a.prog++;
+            }
+            a.est += opHours(wp.estimatedTime);
+          });
+          a.pct = a.active ? Math.round(a.wsum / a.active) : 0;  // weighted completion, stalled excluded
           return a;
         };
         const PRIO_W = { P0: 0, P1: 1, P2: 2, P3: 3 };
@@ -440,11 +538,11 @@ function TrackerPage() {
                     </div>
                     <div style={{ fontSize: 12.5, fontWeight: 600, color: DV2.T1 }}>{RM_CAT_NAME[cat] || cat}</div>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <div style={{ flex: 1, height: 7, background: DV2.BORDER, borderRadius: 5, overflow: "hidden" }}><div style={{ width: a.pct + "%", height: "100%", background: DV2.CYAN }} /></div>
+                      <div style={{ flex: 1, height: 7, background: DV2.BORDER, borderRadius: 5, overflow: "hidden" }} title="Weighted completion (stalled dikecualikan)"><div style={{ width: a.pct + "%", height: "100%", background: DV2.CYAN }} /></div>
                       <b style={{ fontSize: 11, color: DV2.T1 }}>{a.pct}%</b>
                     </div>
                     <div style={{ fontSize: 10.5, color: DV2.T3, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <span><b style={{ color: DV2.T1 }}>{a.done}</b> selesai</span><span><b style={{ color: DV2.T1 }}>{a.prog}</b> jalan</span><span><b style={{ color: DV2.T1 }}>{a.hold}</b> hold</span><span>est <b style={{ color: DV2.T1 }}>{fmtHours(a.est)}</b></span>
+                      <span><b style={{ color: DV2.T1 }}>{a.done}</b> selesai</span><span><b style={{ color: DV2.T1 }}>{a.prog}</b> jalan</span><span><b style={{ color: DV2.T1 }}>{a.hold}</b> hold/reject</span><span>est <b style={{ color: DV2.T1 }}>{fmtHours(a.est)}</b></span>
                     </div>
                   </div>
                 );

@@ -1097,7 +1097,17 @@ function RoadmapPage() {
       if (v.impact || v.effort || v.testing) metaLines.push("Impact/Effort/Testing: " + [v.impact || "-", v.effort || "-", v.testing || "-"].join(" / "));
       const MARK_A = "<!-- ROADMAP-META:START -->", MARK_B = "<!-- ROADMAP-META:END -->";
       const src = descEdited ? o.desc : String(wp.description || "");
-      let baseDesc = String(src || "").replace(new RegExp(MARK_A + "[\\s\\S]*?" + MARK_B + "\\n?", "g"), "").trimStart();
+      // Bersihkan meta LAMA dari base sebelum menulis block baru:
+      //  (a) block bermarker ROADMAP-META:START..END (format sekarang), dan
+      //  (b) baris meta POLOS warisan format lama (tanpa marker) — "Impact/Effort/Testing: X / Y / Z"
+      //      dan "Dependency: ..." yang berdiri sendiri di awal baris. Tanpa (b), tiap push menumpuk
+      //      duplikat karena regex marker tak menyentuh baris polos (bug WP 3830: IEF muncul 2x).
+      //      Pola ketat (nilai H/M/L/- saja) supaya tak menghapus prosa sah yang kebetulan menyebut frasa itu.
+      let baseDesc = String(src || "")
+        .replace(new RegExp(MARK_A + "[\\s\\S]*?" + MARK_B + "\\n?", "g"), "")
+        .replace(new RegExp("^[ \\t]*Impact/Effort/Testing:[ \\t]*[HMLhml-][ \\t]*/[ \\t]*[HMLhml-][ \\t]*/[ \\t]*[HMLhml-][ \\t]*[\\u000d\\u000a]*", "gm"), "")
+        .replace(new RegExp("^[ \\t]*Dependency:[ \\t]*.*[\\u000d\\u000a]*", "gm"), "")
+        .trimStart();
       payload.description = metaLines.length ? (MARK_A + "\n" + metaLines.join("\n") + "\n" + MARK_B + "\n\n" + baseDesc) : baseDesc;
     }
     // priority — only if the user edited the prio bucket (never round-trip the derived bucket).

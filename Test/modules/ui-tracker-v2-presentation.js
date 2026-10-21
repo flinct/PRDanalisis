@@ -58,20 +58,29 @@ window.TrackerPresentation = (function () {
     return a >= 2.5 ? "Hard" : a >= 1.5 ? "Medium" : "Easy";
   }
   function catOf(wp) {
+    if (snap.catOverride && snap.catOverride[wp.id]) return snap.catOverride[wp.id]; // manual override wins (sync w/ Roadmap)
     if (snap.suggestCat) return snap.suggestCat(wp.subject || wp.typeName || "", wp.description || "");
     if (window.rmSuggestCategory) return window.rmSuggestCategory(wp.subject || wp.typeName || "", wp.description || "");
     return "ops";
   }
-  function defMapStatus(sid) { sid = sid || 0; return sid === 1 ? "New" : sid === 12 ? "Closed" : sid === 13 ? "On Hold" : sid === 14 ? "Rejected" : "In Progress"; }
+  function defMapStatus(sid) {
+    sid = sid || 0;
+    var M = { 1: "New", 2: "In specification", 3: "Specified", 4: "Confirmed", 7: "In progress", 8: "Developed", 9: "In testing", 10: "Tested", 11: "Test failed", 12: "Closed", 13: "On Hold", 14: "Rejected", 16: "Waiting Merge Request" };
+    return M[sid] || "In progress";
+  }
   function statusOf(wp) { return snap.mapStatus ? snap.mapStatus(wp.statusId || 0) : defMapStatus(wp.statusId || 0); }
-  var DONE = function (s) { return s === "Closed" || s === "Rejected"; };
-  var HOLD = function (s) { return s === "On Hold"; };
-  var PROG = function (s) { return s === "In Progress"; };
+  // weighted status model — must mirror ui-tracker-v2.js STATUS_WEIGHT
+  var STATUS_WEIGHT = { "New": 0, "In specification": 10, "Specified": 20, "Confirmed": 20, "Test failed": 30, "In progress": 45, "Developed": 65, "Waiting Merge Request": 65, "In testing": 75, "Tested": 85, "Closed": 100 };
+  var statusWeight = function (s) { return STATUS_WEIGHT[s] != null ? STATUS_WEIGHT[s] : 45; };
+  var DONE = function (s) { return s === "Closed"; };                       // Closed = live on prod
+  var STALL = function (s) { return s === "On Hold" || s === "Rejected"; }; // hold+reject merged, excluded from progress
 
   function statBlock(list) {
     var n = list.length, done = 0, status = {}, diff = { Easy: 0, Medium: 0, Hard: 0, Unknown: 0 }, prio = { P0: 0, P1: 0, P2: 0, P3: 0 }, asg = {}, spent = 0, est = 0, byCat = {};
+    var owsum = 0, oactive = 0;  // overall weighted completion (non-stalled)
     list.forEach(function (wp) {
       var st = statusOf(wp); status[st] = (status[st] || 0) + 1; if (DONE(st)) done++;
+      if (!STALL(st)) { owsum += statusWeight(st); oactive++; }
       diff[diffOf(wp)]++; prio[prioOf(wp.priorityName)]++;
       var a = wp.assigneeName || "Unassigned"; asg[a] = asg[a] || { total: 0, closed: 0 }; asg[a].total++; if (DONE(st)) asg[a].closed++;
       spent += opHours(wp.spentTime); est += opHours(wp.estimatedTime);
@@ -79,12 +88,17 @@ window.TrackerPresentation = (function () {
     });
     var cats = Object.keys(byCat).sort(function (a, b) { return (snap.catOrder[a] != null ? snap.catOrder[a] : 99) - (snap.catOrder[b] != null ? snap.catOrder[b] : 99); });
     var ms = cats.map(function (c) {
-      var L = byCat[c], d = 0, pr = 0, ho = 0;
-      L.forEach(function (wp) { var st = statusOf(wp); if (DONE(st)) d++; else if (HOLD(st)) ho++; else if (PROG(st)) pr++; });
-      return { slug: c, name: snap.catName[c] || c, tier: snap.catTier[c] || "primary", total: L.length, done: d, prog: pr, hold: ho, pct: L.length ? Math.round(d / L.length * 100) : 0 };
+      var L = byCat[c], d = 0, pr = 0, ho = 0, wsum = 0, active = 0;
+      L.forEach(function (wp) {
+        var st = statusOf(wp);
+        if (STALL(st)) { ho++; return; }
+        wsum += statusWeight(st); active++;
+        if (DONE(st)) d++; else if (st !== "New") pr++;
+      });
+      return { slug: c, name: snap.catName[c] || c, tier: snap.catTier[c] || "primary", total: L.length, done: d, prog: pr, hold: ho, pct: active ? Math.round(wsum / active) : 0 };
     });
     return {
-      total: n, pct: n ? Math.round(done / n * 100) : 0, status: status, diff: diff, prio: prio,
+      total: n, pct: oactive ? Math.round(owsum / oactive) : 0, status: status, diff: diff, prio: prio,
       spentN: spent, estN: est, spentH: fmtHours(spent), estH: fmtHours(est), remH: fmtHours(Math.max(0, est - spent)), remN: Math.max(0, est - spent),
       assignees: Object.keys(asg).map(function (k) { return [k, asg[k].total]; }).sort(function (a, b) { return b[1] - a[1]; }),
       milestones: ms
@@ -101,18 +115,31 @@ window.TrackerPresentation = (function () {
   }
 
   // ---------- render helpers (HTML strings) ----------
-  var SC = { "New": "--t3", "In Progress": "--info", "Closed": "--grn", "On Hold": "--org", "Rejected": "--red" };
+  var SC = { "New": "--t3", "In specification": "--pur", "Specified": "--pur", "Confirmed": "--pur", "In progress": "--info", "Developed": "--cyan", "Waiting Merge Request": "--cyan", "In testing": "--info", "Tested": "--grn", "Test failed": "--red", "Closed": "--grn", "On Hold": "--org", "Rejected": "--red" };
   var DC = { Easy: "--grn", Medium: "--org", Hard: "--red", Unknown: "--t3" };
   var PC = { P0: "--red", P1: "--org", P2: "--pur", P3: "--t3" };
   function cvar(k) { return "var(" + k + ")"; }
   function donut(pct) { var R = 46, C = 2 * Math.PI * R, dash = pct / 100 * C; return '<svg viewBox="0 0 120 120" style="width:clamp(130px,11vw,240px);height:clamp(130px,11vw,240px)"><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="var(--bd)" stroke-width="12"/><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="var(--cyan)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + C + '" transform="rotate(-90 60 60)"/><text x="60" y="60" text-anchor="middle" dominant-baseline="central" font-size="24" font-weight="700" fill="var(--t1)">' + pct + '%</text></svg>'; }
   function vbars(obj, cm) { var it = Object.keys(obj).map(function (k) { return [k, obj[k]]; }); var max = Math.max.apply(null, [1].concat(it.map(function (x) { return x[1]; }))); return '<div class="tp-bars">' + it.map(function (a) { return '<div class="tp-bc"><div class="tp-bv">' + a[1] + '</div><div class="tp-bt"><div class="tp-bf" style="height:' + (Math.round(a[1] / max * 96) + 4) + '%;background:' + cvar(cm[a[0]] || "--info") + '"></div></div><div class="tp-bk">' + esc(a[0]) + '</div></div>'; }).join("") + '</div>'; }
   function hbars(items) { var max = Math.max.apply(null, [1].concat(items.map(function (x) { return x[1]; }))); return items.map(function (a) { return '<div class="tp-hb"><div class="tp-hk">' + esc(a[0]) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(a[1] / max * 100) + '%;background:var(--info)"></div></div><div class="tp-hv">' + a[1] + '</div></div>'; }).join(""); }
-  function statusBars(st) { var order = ["New", "In Progress", "Closed", "On Hold", "Rejected"]; var it = order.filter(function (k) { return st[k]; }).map(function (k) { return [k, st[k]]; }); var max = Math.max.apply(null, [1].concat(it.map(function (x) { return x[1]; }))); return it.map(function (a) { return '<div class="tp-hb"><div class="tp-hk">' + esc(a[0]) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(a[1] / max * 100) + '%;background:' + cvar(SC[a[0]] || "--t3") + '"></div></div><div class="tp-hv">' + a[1] + '</div></div>'; }).join(""); }
+  // Collapsed Task Status: 9 pipeline statuses roll up into one "In Progress" bar; sub-statuses shown indented below.
+  function statusBars(st) {
+    var PIPE = ["In specification", "Specified", "Confirmed", "In progress", "Developed", "Waiting Merge Request", "In testing", "Tested", "Test failed"];
+    var pipeCount = PIPE.reduce(function (n, k) { return n + (st[k] || 0); }, 0);
+    var top = [["New", st["New"] || 0, "--t3", false], ["In Progress", pipeCount, "--info", true], ["Closed", st["Closed"] || 0, "--grn", false], ["On Hold", st["On Hold"] || 0, "--org", false], ["Rejected", st["Rejected"] || 0, "--red", false]];
+    var max = Math.max.apply(null, [1].concat(top.map(function (x) { return x[1]; })));
+    var sub = PIPE.map(function (k) { return [k, st[k] || 0]; }).filter(function (x) { return x[1] > 0; });
+    var subMax = Math.max.apply(null, [1].concat(sub.map(function (x) { return x[1]; })));
+    var subHtml = sub.length ? '<div class="tp-substatus">' + sub.map(function (a) { return '<div class="tp-hb tp-subhb"><div class="tp-hk">' + esc(a[0]) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(a[1] / subMax * 100) + '%;background:' + cvar(SC[a[0]] || "--t3") + '"></div></div><div class="tp-hv">' + a[1] + '</div></div>'; }).join("") + '</div>' : "";
+    return top.filter(function (a) { return a[1] > 0 || a[3]; }).map(function (a) {
+      var row = '<div class="tp-hb"><div class="tp-hk">' + esc(a[0]) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(a[1] / max * 100) + '%;background:' + cvar(a[2]) + '"></div></div><div class="tp-hv">' + a[1] + '</div></div>';
+      return a[3] ? row + subHtml : row;
+    }).join("");
+  }
   function timeTrack(d) { var sp = d.spentN, es = d.estN, rm = d.remN, mx = Math.max(1, sp, es); function row(k, disp, mag, col) { return '<div class="tp-hb"><div class="tp-hk">' + k + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(mag / mx * 100) + '%;background:' + cvar(col) + '"></div></div><div class="tp-hv">' + disp + '</div></div>'; } var warn = sp > es ? '<div class="tp-warn">⚠ over-budget: spent &gt; estimated</div>' : ''; return row("Spent", d.spentH, sp, "--cyan") + row("Estimated", d.estH, es, "--pur") + row("Remaining", d.remH, rm, "--grn") + warn; }
-  function slideProgress(d) { return '<div class="tp-hero"><div class="tp-card tp-center"><div class="tp-sec" style="align-self:flex-start">Overall</div>' + donut(d.pct) + '<div class="tp-muted" style="margin-top:8px">' + d.total + ' tasks · ' + d.pct + '% closed</div></div><div class="tp-card"><div class="tp-sec">Task Status · Total ' + d.total + '</div>' + statusBars(d.status) + '</div></div>'; }
+  function slideProgress(d) { return '<div class="tp-hero"><div class="tp-card tp-center"><div class="tp-sec" style="align-self:flex-start">Overall</div>' + donut(d.pct) + '<div class="tp-muted" style="margin-top:8px">' + d.total + ' tasks · ' + d.pct + '% weighted</div></div><div class="tp-card"><div class="tp-sec">Task Status · Total ' + d.total + '</div>' + statusBars(d.status) + '</div></div>'; }
   function slideStat(d, hideAsg) { return '<div class="tp-grid4"><div class="tp-card"><div class="tp-sec">Difficulty</div>' + vbars(d.diff, DC) + '</div><div class="tp-card"><div class="tp-sec">Priority Mix</div>' + vbars(d.prio, PC) + '</div><div class="tp-card"><div class="tp-sec">' + (hideAsg ? "Status Mix" : "Assignees") + '</div>' + (hideAsg ? statusBars(d.status) : hbars(d.assignees.slice(0, 8))) + '</div><div class="tp-card"><div class="tp-sec">Time Tracking</div>' + timeTrack(d) + '</div></div>'; }
-  function slideMs(ms) { return '<div class="tp-msg">' + ms.map(function (m) { return '<div class="tp-msc"><span class="tp-tier ' + m.tier + '">' + (m.tier === "primary" ? "PRIMARY" : "SUPPORTING") + '</span><div class="tp-msn">' + esc(m.name) + '</div><div class="tp-prog"><div class="tp-pb"><i style="width:' + m.pct + '%"></i></div><b>' + m.pct + '%</b></div><div class="tp-msm"><span><b>' + m.total + '</b> task</span><span><b>' + m.done + '</b> selesai</span><span><b>' + m.prog + '</b> jalan</span><span><b>' + m.hold + '</b> hold</span></div></div>'; }).join("") + '</div>'; }
+  function slideMs(ms) { return '<div class="tp-msg">' + ms.map(function (m) { return '<div class="tp-msc"><span class="tp-tier ' + m.tier + '">' + (m.tier === "primary" ? "PRIMARY" : "SUPPORTING") + '</span><div class="tp-msn">' + esc(m.name) + '</div><div class="tp-prog"><div class="tp-pb"><i style="width:' + m.pct + '%"></i></div><b>' + m.pct + '%</b></div><div class="tp-msm"><span><b>' + m.total + '</b> task</span><span><b>' + m.done + '</b> selesai</span><span><b>' + m.prog + '</b> jalan</span><span><b>' + m.hold + '</b> hold/reject</span></div></div>'; }).join("") + '</div>'; }
 
   // ---------- attachments ----------
   function fileKind(mime, name) { var n = (name || "").toLowerCase(); if (mime === "application/pdf" || /\.pdf$/.test(n)) return "pdf"; if ((mime || "").indexOf("image/") === 0 || /\.(png|jpe?g|gif|webp)$/.test(n)) return "image"; return "office"; }
@@ -337,6 +364,8 @@ window.TrackerPresentation = (function () {
       + '.tp-hk{width:clamp(130px,10vw,230px);font-size:clamp(11px,.68vw,19px);color:var(--t2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.tp-ht{flex:1;height:clamp(13px,1vw,24px);background:var(--bd);border-radius:4px;overflow:hidden}.tp-hf{height:100%}'
       + '.tp-hv{width:clamp(72px,5vw,130px);font-size:clamp(11px,.68vw,19px);color:var(--t1);white-space:nowrap}'
+      + '.tp-substatus{margin:-2px 0 10px 0;padding:6px 0 2px 14px;border-left:2px solid var(--cyan)}'
+      + '.tp-subhb{margin-bottom:5px}.tp-subhb .tp-hk{font-size:clamp(10px,.6vw,16px);color:var(--t3)}.tp-subhb .tp-ht{height:clamp(10px,.78vw,18px)}.tp-subhb .tp-hv{font-size:clamp(10px,.6vw,16px)}'
       + '.tp-warn{font-size:clamp(10px,.6vw,16px);color:var(--org);margin-top:6px}'
       + '.tp-msg{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,.9vw,24px);align-content:start}'
       + '.tp-msc{background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}'

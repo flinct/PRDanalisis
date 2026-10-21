@@ -5920,11 +5920,23 @@
       /* §OP status mapping: ID 1=New, 2-11=In Progress, 12=Closed, 13=On Hold, 14=Rejected, 15+=In Progress */
       const RM_OP_STATUS_OPTIONS = ["New", "In Progress", "Closed", "On Hold", "Rejected"];
       function mapOpStatusId(statusId) {
-        if (statusId === 1) return "New";
-        if (statusId === 12) return "Closed";
-        if (statusId === 13) return "On Hold";
-        if (statusId === 14) return "Rejected";
-        return "In Progress";
+        // Full OpenProject status map (SatuInbox project 7). Keep ids in sync with OP.
+        const M = {
+          1: "New",
+          2: "In specification",
+          3: "Specified",
+          4: "Confirmed",
+          7: "In progress",
+          8: "Developed",
+          9: "In testing",
+          10: "Tested",
+          11: "Test failed",
+          12: "Closed",
+          13: "On Hold",
+          14: "Rejected",
+          16: "Waiting Merge Request",
+        };
+        return M[statusId] || "In progress";
       }
       function rmOpStatusClass(s) {
         if (s === "New") return "opst-new";
