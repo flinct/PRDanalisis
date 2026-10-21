@@ -5133,6 +5133,117 @@
       "ts": 1792560558235,
       "override": {}
     },
+    "4440": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 22,
+      "qaHours": 18,
+      "evidence": [
+        "apps/ticket-service/src/app/schemas/ticket.schema.ts",
+        "apps/ticket-service/src/app/repositories/ticket.repository.ts",
+        "apps/ticket-service/src/app/repositories/ticket.repository.spec.ts",
+        "apps/ticket-service/src/app/services/ticket.service.ts",
+        "apps/api-gateway/src/app/ticket/dtos/get-ticket.dto.ts",
+        "apps/api-gateway/src/app/search/search-relation-label.controller.ts",
+        "apps/omnichannel/components/pages/ticketing/ManageTicketingPage.tsx",
+        "apps/omnichannel/stores/ticket/ticket.store.ts",
+        "apps/omnichannel/hooks/ticket/useRelationTickets.ts",
+        "apps/omnichannel/hooks/search/use-manage-relation-label-api-request.ts",
+        "apps/omnichannel/components/atoms/RelationLabelChip.tsx",
+        "apps/omnichannel/components/molecules/table/Table.tsx"
+      ],
+      "analogs": [
+        "apps/omnichannel/hooks/conversation/useConversationFilters.ts (advanced filter relationLabels multi-select)",
+        "apps/omnichannel/components/molecules/ticketing/TicketingFilter.tsx (dropdown filter existing)",
+        "@tanstack/react-table 8.21.3 getGroupedRowModel (grouping bawaan library)"
+      ],
+      "reasoning": "Klasifikasi update: infra relationLabels sudah matang di BE (field+index di ticket.schema.ts, buildRelationLabelFilter di ticket.repository.ts beserta spec test, filter relationLabelKey di get-ticket.dto.ts, endpoint GET /search/relation-labels) dan FE sudah memakainya (ticket.store relationLabelKey, useRelationTickets, RelationLabelChip). Yang benar-benar baru hanya UI group-by dropdown (sumber opsi dari API label existing, configurable) dan grouped rendering ticket table — Table.tsx belum support grouping, tapi @tanstack/react-table 8.21.3 punya getGroupedRowModel. Estimasi dev ~22h (dropdown+state 7h, grouped rendering 8h, interaksi filter/pagination+reset 4h, polish 3h); QA ~18h karena grouping × search × dateRange × role-view × pagination adalah matriks luas dan tidak ada FE test ticket existing.",
+      "assumptions": [
+        "Scope FE-only; BE dianggap ready sesuai brief (bulkApplyRelationLabel + relationLabelKey filter terverifikasi ada)",
+        "Grouping dilakukan client-side per halaman atau per-label fetch via filter relationLabelKey yang sudah ada — tanpa agregasi server-side baru",
+        "Daftar atribut grouping diambil dari GET /search/relation-labels sehingga configurable (Seller/AWB dst), tidak hardcoded",
+        "Opsi fallback: jika butuh agregasi server-side untuk group count lintas halaman, tambah ~8-16h dev BE"
+      ],
+      "researchCited": [],
+      "ts": 1792567806026,
+      "override": {}
+    },
+    "4441": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 12,
+      "qaHours": 7,
+      "evidence": [
+        "proto/ticket.proto",
+        "apps/api-gateway/src/app/ticket/ticket.open.controller.ts",
+        "apps/api-gateway/src/app/ticket/dtos/base-create-ticket.dto.ts",
+        "apps/api-gateway/src/app/ticket/dtos/get-ticket.dto.ts",
+        "apps/ticket-service/src/app/schemas/ticket.schema.ts",
+        "apps/ticket-service/src/app/services/ticket.service.ts",
+        "apps/ticket-service/src/app/repositories/ticket.repository.ts",
+        "apps/ticket-service/src/app/services/message.service.ts"
+      ],
+      "analogs": [
+        "apps/ticket-service/src/app/services/ticket.service.ts#addMessagesToTicket",
+        "apps/ticket-service/src/app/services/ticket.service.ts#removeLinkedBubble",
+        "apps/ticket-service/src/app/controllers/message.controller.ts#handleConversationIdAssigned",
+        "apps/api-gateway/src/app/open-api/open-api-router.module.ts"
+      ],
+      "reasoning": "Match kuat 'update': TicketOpenApiController (open-api) + rpc CreateTicketOpenApiRequest.conversationId sudah ada, ticket.schema punya field conversationId + conversationInfo, dan grep link-conversation=0 (gap terkonfirmasi). Analog jelas: AddMessagesToTicket/RemoveLinkedBubble (bubble management) sudah memakai pola link/unlink + emit event ke conversation-service, jadi endpoint link tinggal mengikuti pipeline ini. Estimasi dev 12h = proto rpc+regen (1h), linkConversation service+repo+validasi conversation lintas service (4h), endpoint gateway+DTO+swagger (2h), filter contact/phone di GET ticket untuk relasi contact→multi-ticket (2h, saat ini GetTicketDto hanya punya conversationId), unit test service+controller (3h). QA 7h karena regresi lintas service (event MESSAGE_CONVERSATION_ID_ASSIGNED/TICKET_MESSAGES_REQUESTED, socket emit, tenant scoping) plus edge case link ganda/invalid id.",
+      "assumptions": [
+        "Relasi cukup satu arah: set ticket.conversationId + conversationInfo, dibaca via GET /open-api/ticket/:id dan filter GET /open-api/ticket (conversationId sudah ada, contact filter ditambah via conversationInfo.contactInfo.referenceId yang sudah ter-index)",
+        "Kebutuhan '1 contact beberapa ticket sekaligus' berarti link endpoint TIDAK memakai guard ensureNoActiveTicket (ticket.service.ts:3291, saat ini maks 1 ticket OPEN per conversation) — kebijakan final tetap perlu konfirmasi karena bisa mengubah behavior create",
+        "Validasi existence conversation memakai gRPC conversation-service yang sudah dipakai createTicket (fetchExternalData), bukan query DB langsung",
+        "Open API murni BE: FE tidak berubah (tidak ada surface UI baru)",
+        "Proto regen via npm run generate-proto-types (ts-proto, generated code checked-in di libs/proto-types)"
+      ],
+      "researchCited": [],
+      "ts": 1792568186776,
+      "override": {}
+    },
+    "4442": {
+      "category": "new",
+      "confidence": "high",
+      "devHours": 48,
+      "qaHours": 28,
+      "evidence": [
+        "omnichannel-satuinbox-be/apps/api-gateway/src/app/ticket/ticket.open.controller.ts",
+        "omnichannel-satuinbox-be/apps/api-gateway/src/app/ticket/dtos/update-ticket-custom-attributes.dto.ts",
+        "omnichannel-satuinbox-be/apps/api-gateway/src/app/ticket/dtos/bulk-reply.dto.ts",
+        "omnichannel-satuinbox-be/apps/api-gateway/src/app/ticket/bulk-reply.open.controller.ts",
+        "omnichannel-satuinbox-be/apps/ticket-service/src/app/services/ticket.service.ts",
+        "omnichannel-satuinbox-be/apps/ticket-service/src/app/services/bulk-reply.service.ts",
+        "omnichannel-satuinbox-be/apps/ticket-service/src/app/processors/bulk-reply.processor.ts",
+        "omnichannel-satuinbox-be/apps/ticket-service/src/app/schemas/bulk-job.schema.ts",
+        "omnichannel-satuinbox-be/apps/ticket-service/src/app/schemas/bulk-job-row.schema.ts",
+        "omnichannel-satuinbox-be/libs/common/src/lib/constants/base.constant.ts",
+        "omnichannel-satuinbox-be/libs/common/src/lib/enums/index.ts",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/bulk-reply/BulkReplyModal.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/ticketing/table/CustomAttributeCell.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/services/ticket/use-action-update-ticket-custom-attributes.service.ts",
+        "omnichannel-satuinbox-fe/apps/omnichannel/hooks/ticket/use-manage-bulk-reply-api.ts",
+        "omnichannel-satuinbox-fe/apps/omnichannel/hooks/ticket/socket/use-bulk-reply-socket-event.ts"
+      ],
+      "analogs": [
+        "bulk-reply pipeline lengkap (BE gateway+ticket-service processor/job ~4.7rb LOC, FE modal/report/socket ~3.4rb LOC)",
+        "update-ticket-custom-attributes (DTO + validateCustomAttributes per ticket type di ticket.service.ts:3453)",
+        "create-bulk-ticket/bulk/message di ticket.open.controller.ts",
+        "conversation bulk-close/bulk-assign/bulk-star DTO pattern",
+        "CustomAttributeCell.tsx (editor 6 tipe field: text/selection/date/image/gallery/file)"
+      ],
+      "reasoning": "Grep BE+FE tidak menemukan bulk-update sama sekali (hanya bulk-reply, bulk create, bulk message) → fitur baru, tapi baseline analog sangat kuat: infra bulk-job/bulk-job-row, processor, progress socket, report modal, dan validasi customAttributes per ticket type sudah ada dan bisa di-reuse (BulkJobTypeEnum perlu value baru 'ticket_update'). Net-new ~1,5-2rb LOC: DTO+endpoint open-api, RPC proto, service validasi same-type-only + permission per ticket, processor branch, FE modal bulk-edit 6 tipe field + Select All pada filter aktif. Dev 48j (BE ~30j: proto+gateway+ticket-service+permission; FE ~20j: modal 6 field type reuse input existing + select-all + store/socket) dan QA 28j karena matriks 6 tipe field × validasi per ticket type × permission × partial-failure job, plus regresi bulk-reply berbagi infra (test bulk saat ini nyaris nol).",
+      "assumptions": [
+        "V1 hanya ticket type sama; seleksi multi-type ditolak/di-filter dengan error jelas",
+        "Dipakai async job pipeline bulk-job + row status + progress socket + report, konsisten dengan bulk-reply",
+        "Input 6 tipe field FE reuse komponen form create/edit ticket + upload attachment existing; satu value diterapkan ke semua ticket",
+        "Select All = semua ticket pada filter aktif (lintas halaman); asumsi backend terima daftar ID hasil query filter atau selector by filter",
+        "Permission per-ticket via PermissionsGuard + policy update ticket; ticket tanpa izin jadi row FAILED, job tetap lanjut",
+        "QA termasuk regresi bulk-reply/bulk-create (shared infra) dan kontrak open-api"
+      ],
+      "researchCited": [],
+      "ts": 1792576496312,
+      "override": {}
+    },
     "4523": {
       "category": "update",
       "confidence": "high",

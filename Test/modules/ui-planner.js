@@ -91,16 +91,19 @@
   // ── Hour model (unit internal = jam-orang) ───────────────────────────────
   // null = belum diestimasi (JANGAN default ke angka). 0 = eksplisit tak butuh waktu (QA boleh 0).
   // Dev-hours precedence: overlay devEffortHours (manual, menang) → OP estimatedTime (jam)
-  //   → back-compat preset effort L/M/H → null (unestimated).
+  //   → roadmap AI estimate (rmEstDevHours) → back-compat preset effort L/M/H → null (unestimated).
   function devHoursOf(t) {
     if (t.devEffortHours != null) return t.devEffortHours;        // manual eksplisit (termasuk 0)
     if (t.opEstHours > 0) return t.opEstHours;                     // OP estimatedTime
+    if (t.rmEstDevHours != null) return t.rmEstDevHours;           // roadmap AI estimate
     if (t.effort && PRESET_DEV_H[t.effort]) return PRESET_DEV_H[t.effort]; // preset level lama
     return null;                                                  // belum diestimasi
   }
-  // QA-hours: overlay qaTestingHours only (OP tak punya field). Back-compat preset testing level.
+  // QA-hours: overlay qaTestingHours (menang) → roadmap AI estimate → preset testing level → null.
+  // OP tak punya field QA.
   function qaHoursOf(t) {
     if (t.qaTestingHours != null) return t.qaTestingHours;        // manual eksplisit (termasuk 0)
+    if (t.rmEstQaHours != null) return t.rmEstQaHours;            // roadmap AI estimate
     if (t.testing && PRESET_QA_H[t.testing]) return PRESET_QA_H[t.testing];
     return null;                                                  // belum diestimasi
   }
@@ -145,7 +148,7 @@
   // Build a scheduler task from an OP WP + its local edit overlay.
   // OP has NO native effort/impact/testing field → come from the local edit overlay only.
   // Dev estimate precedence: OP estimatedTime → overlay effort L/M/H → unestimated.
-  function wpToTask(wp, edit) {
+  function wpToTask(wp, edit, rmEst) {
     const e = edit || {};
     const prio = e.prio != null ? e.prio : opPrioToRm(wp.priorityName);
     const bucket = e.status != null ? e.status : opStatusBucket(wp.statusName);
@@ -153,6 +156,12 @@
     const opEstHours = parseOpHours(wp.estimatedTime);
     const effort = e.effort || "";   // back-compat preset level (dibaca hanya jika jam null)
     const testing = e.testing || ""; // back-compat preset level
+    // roadmap AI estimate (override manual menang atas base), null bila tak ada.
+    const rm = rmEst || {};
+    const rmov = rm.override || {};
+    const numOrNull = (v) => (v === 0 || v > 0) ? v : null;
+    const rmEstDevHours = numOrNull(rmov.devHours != null ? rmov.devHours : rm.devHours);
+    const rmEstQaHours = numOrNull(rmov.qaHours != null ? rmov.qaHours : rm.qaHours);
     const t = {
       id: "op-" + wp.id, opId: wp.id,
       title: wp.subject || wp.typeName || ("WP " + wp.id),
@@ -162,6 +171,7 @@
       // hour model: null = belum diestimasi, 0 = eksplisit. OP tak punya field ini → overlay only.
       devEffortHours: (e.devEffortHours === 0 || e.devEffortHours > 0) ? e.devEffortHours : null,
       qaTestingHours: (e.qaTestingHours === 0 || e.qaTestingHours > 0) ? e.qaTestingHours : null,
+      rmEstDevHours: rmEstDevHours, rmEstQaHours: rmEstQaHours, // roadmap AI estimate (sumber bila overlay & OP kosong)
       opEstDays: opEstDays, opEstHours: opEstHours,
       priority: prio,
       current: bucket === "now",
@@ -290,6 +300,7 @@
   function PlannerPage() {
     const [opRows, setOpRows] = useState([]);
     const [opEdits, setOpEdits] = useState({});
+    const [opEstimates, setOpEstimates] = useState({}); // roadmap AI estimate (roadmap_op_estimate_v1): id → {devHours,qaHours,override}
     const [people, setPeople] = useState([]);
     const [cap, setCap] = useState(0.8);
     const [workHoursPerDay, setWorkHoursPerDay] = useState(E.WORK_HOURS_DEFAULT); // jam kerja/hari (configurable)
@@ -336,6 +347,7 @@
       (async () => {
         try { const c = await window.loadRoadmapIDB("op_cache_v1"); if (c && Array.isArray(c.rows) && c.rows.length) setOpRows(c.rows); } catch (_) {}
         try { const e = await window.loadRoadmapIDB("roadmap_op_edits_v1"); if (e && typeof e === "object") setOpEdits(e); } catch (_) {}
+        try { const es = await window.loadRoadmapIDB("roadmap_op_estimate_v1"); if (es && typeof es === "object") setOpEstimates(es); } catch (_) {}
         try { const pm = await window.loadRoadmapIDB("roadmap_op_meta_v1"); if (pm && Array.isArray(pm.people)) setOpUsers(pm.people); } catch (_) {}
         // people & absen now persist to DB (server). Load from server; one-time migrate old local IDB if server empty.
         try {
@@ -380,7 +392,7 @@
     // mirror roster+cfg to window so the Roadmap header estimate summary can read it without coupling.
     useEffect(() => { window._plannerPeople = people; window._plannerCfg = { workHoursPerDay, cap }; }, [people, workHoursPerDay, cap]);
 
-    const tasks = useMemo(() => (opRows || []).map((wp) => E.wpToTask(wp, opEdits[wp.id])), [opRows, opEdits]);
+    const tasks = useMemo(() => (opRows || []).map((wp) => E.wpToTask(wp, opEdits[wp.id], opEstimates[wp.id])), [opRows, opEdits, opEstimates]);
     const tasksById = useMemo(() => { const m = {}; tasks.forEach((t) => { m[t.id] = t; }); return m; }, [tasks]);
 
     // ── SCOPE: version/month aktif dari Roadmap Month View (window._mvScope), atau bulan kalender sbg fallback.

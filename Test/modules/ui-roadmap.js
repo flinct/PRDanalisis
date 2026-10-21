@@ -1814,6 +1814,8 @@ function RoadmapPage() {
     const running = !!(p && p.running);
     const pct = p && p.total ? Math.round((p.done / p.total) * 100) : 0;
     const etaMin = running && p.total ? Math.ceil((p.total - p.done) * 3) : 0;
+    // tutup panel progress (hanya saat tidak running) — reset state global + broadcast null.
+    const closeProgress = () => { window.__rmBulkLast = null; window.dispatchEvent(new CustomEvent("rm-bulk-estimate-progress", { detail: null })); };
     return (
       <div style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: 4 }}>
         <button type="button" disabled={running} onClick={() => { if (!running) onRun(); }}
@@ -1821,7 +1823,9 @@ function RoadmapPage() {
           style={{ background: running ? "#1e293b" : "transparent", color: running ? "#64748b" : "#f59e0b", border: "1px solid #f59e0b", borderRadius: 6, padding: "5px 12px", fontSize: 11, fontWeight: 700, cursor: running ? "default" : "pointer", whiteSpace: "nowrap" }}>
           {running ? "Estimasi jalan…" : `⚡ Bulk Estimate${selectCount ? ` (${selectCount} dipilih)` : ""}`}
         </button>
-        {selectCount > 0 && !running && (
+        {/* Batal pilih: hanya saat ada pilihan DAN belum ada proses/progress aktif. Begitu Estimate diklik
+            (p terisi / running), tombol ini hilang — tak muncul lagi selama panel progress masih terbuka. */}
+        {selectCount > 0 && !running && !p && (
           <button type="button" onClick={onClearSelect}
             style={{ background: "transparent", color: "#94a3b8", border: "1px solid #1e293b", borderRadius: 6, padding: "5px 10px", fontSize: 10, cursor: "pointer" }}>Batal pilih</button>
         )}
@@ -1831,6 +1835,7 @@ function RoadmapPage() {
               <span style={{ fontSize: 11, color: "#94a3b8" }}>{p.done}/{p.total} · ✓{p.ok} ✗{p.fail}</span>
               {running && <span style={{ marginLeft: "auto", fontSize: 10, color: "#64748b" }}>~{etaMin} mnt</span>}
               {running && <button type="button" onClick={onStop} style={{ background: "#ef444422", color: "#ef4444", border: "1px solid #ef4444", borderRadius: 5, padding: "1px 8px", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>■ Stop</button>}
+              {!running && <button type="button" onClick={closeProgress} title="Tutup status" style={{ marginLeft: "auto", background: "transparent", color: "#64748b", border: "none", fontSize: 14, lineHeight: 1, cursor: "pointer", padding: "0 2px" }}>✕</button>}
             </div>
             <div style={{ height: 5, background: "#1e293b", borderRadius: 3, overflow: "hidden" }}>
               <div style={{ width: pct + "%", height: "100%", background: running ? "#f59e0b" : (p.fail ? "#ef4444" : "#22c55e"), transition: "width .3s" }} />
