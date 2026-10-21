@@ -63,6 +63,36 @@ async function rmPersistEstimate(wpId, next) {
   } catch (_) {}
 }
 // ═══════════════════════════════════════════════════════════════════════════
+// AUTO-SCHEDULE (2026-10-21) — anchor per version → forward-fill jadwal via PlannerEngine.
+// NON-DESTRUCTIVE: hasil auto DISIMPAN TERPISAH di roadmap_autoschedule_v1 (BUKAN op_edits_v1),
+// anchor per-version di roadmap_version_anchor_v1. Render precedence: MANUAL (op_edits startDate/dueDate)
+// MENANG > auto > kosong. Apply = commit auto→op_edits (jadi manual). Buang = hapus dari overlay auto saja.
+// Reuse window.PlannerEngine.computeSchedule (ui-planner.js) — JANGAN rebuild scheduler.
+// ═══════════════════════════════════════════════════════════════════════════
+const RM_AUTO_KEY = "roadmap_autoschedule_v1";     // { [wpId]: {devStart,devEnd,qaStart,qaEnd,ts} }
+const RM_ANCHOR_KEY = "roadmap_version_anchor_v1"; // { [versionId]: "YYYY-MM-DD" }
+// Build a PlannerEngine task from a roadmap OP wp + its opEdits view + estimate IDB entry.
+function rmWpToSchedTask(wp, v, estEntry) {
+  const PE = window.PlannerEngine;
+  const est = estEntry || {};
+  const ov = est.override || {};
+  // dev/qa hours precedence mirrors PlannerEngine.devHoursOf: manual override → AI estimate → preset effort.
+  const presetDev = PE ? PE.PRESET_DEV_H : { L: 16, M: 40, H: 80 };
+  const presetQa = PE ? PE.PRESET_QA_H : { H: 40, M: 24, L: 8 };
+  const devH = ov.devHours != null ? Number(ov.devHours)
+    : est.devHours != null ? Number(est.devHours)
+    : (v.effort && presetDev[v.effort] != null ? presetDev[v.effort] : null);
+  const qaH = ov.qaHours != null ? Number(ov.qaHours)
+    : est.qaHours != null ? Number(est.qaHours)
+    : (v.testing && presetQa[v.testing] != null ? presetQa[v.testing] : null);
+  return {
+    id: "op-" + wp.id, wpId: String(wp.id),
+    status: v.status || "backlog", priority: v.prio || "P2",
+    impact: v.impact || "", effort: v.effort || "", testing: v.testing || "",
+    devHours: devH, qaHours: qaH, dependency: null,
+  };
+}
+// ═══════════════════════════════════════════════════════════════════════════
 // KATEGORI MILESTONE (Fase 1+2) — vocab dinamis + auto-suggest engine.
 // Prinsip: objek menentukan kategori, bukan jenis aktivitas. ops = last-resort.
 // Parity 95/95 dengan build_milestones.py (Assessments/reference/roadmap-milestone-categories.md).
@@ -541,6 +571,28 @@ function RoadmapPage() {
   const [groupMode, setGroupMode] = React.useState('status'); // Fase 3: 'status' (default) | 'category' — All View grouping
   const [catFilter, setCatFilter] = React.useState(''); // Fase 3: '' = semua, atau slug kategori
   const [mvSearch, setMvSearch] = React.useState(''); // Month View: cari milestone/task name + orang (assignee/QA/responsible)
+  // ── AUTO-SCHEDULE state (2026-10-21, feature-flag default OFF) ──
+  // Non-destructive: hasil auto di state terpisah (rmAutoResult) + IDB RM_AUTO_KEY; anchor per version di rmAnchors + IDB RM_ANCHOR_KEY.
+  const [rmAutoOn, setRmAutoOn] = React.useState(false);          // feature flag — OFF = perilaku lama persis
+  const [rmAnchors, setRmAnchors] = React.useState({});           // { [versionId]: "YYYY-MM-DD" }
+  const [rmAutoResult, setRmAutoResult] = React.useState({});     // { [wpId]: {devStart,devEnd,qaStart,qaEnd} } — hasil schedule aktif
+  const [rmDroppedAuto, setRmDroppedAuto] = React.useState(() => new Set()); // Set<wpId> — auto dibuang (render abaikan)
+  const [rmAutoEst, setRmAutoEst] = React.useState({});           // snapshot roadmap_op_estimate_v1 (devHours/qaHours per wp) utk scheduler
+  const [rmShowGhost, setRmShowGhost] = React.useState(true);     // tampilkan ghost usulan auto utk task override
+  const rmAnchorsLoaded = React.useRef(false);
+  // load anchors + auto overlay + estimate snapshot on mount (non-blocking)
+  React.useEffect(() => {
+    window.loadRoadmapIDB(RM_ANCHOR_KEY).then((s) => { if (s && typeof s === "object") setRmAnchors(s); rmAnchorsLoaded.current = true; }).catch(() => { rmAnchorsLoaded.current = true; });
+    window.loadRoadmapIDB(RM_AUTO_KEY).then((s) => { if (s && typeof s === "object") setRmAutoResult(s); }).catch(() => {});
+    window.loadRoadmapIDB(RM_EST_KEY).then((s) => { if (s && typeof s === "object") setRmAutoEst(s); }).catch(() => {});
+  }, []);
+  React.useEffect(() => { if (rmAnchorsLoaded.current) window.saveRoadmapIDB(rmAnchors, RM_ANCHOR_KEY); }, [rmAnchors]);
+  // reload estimate snapshot when an estimate is (re)computed, so scheduler input stays fresh
+  React.useEffect(() => {
+    const h = () => { window.loadRoadmapIDB(RM_EST_KEY).then((s) => { if (s && typeof s === "object") setRmAutoEst(s); }).catch(() => {}); };
+    window.addEventListener("rm-estimate-updated", h);
+    return () => window.removeEventListener("rm-estimate-updated", h);
+  }, []);
   // ── sticky section headers (2026-10-15): group headers (NOW/NEXT/BACKLOG/DONE …) stick right
   // below the pinned toolbar/column-header block and stay pinned until the NEXT section reaches
   // the top (push-out). Each group renders inside its own wrapper div so the sticky header is
@@ -758,6 +810,59 @@ function RoadmapPage() {
   React.useEffect(() => { (async () => { const v = await loadRoadmapIDB("roadmap_op_edits_v1"); if (v && typeof v === "object") setOpEdits(v); opEditsLoaded.current = true; })(); }, []);
   React.useEffect(() => { if (opEditsLoaded.current) saveRoadmapIDB(opEdits, "roadmap_op_edits_v1"); }, [opEdits]);
   const setOpEdit = (wpId, field, val) => setOpEdits((p) => ({ ...p, [wpId]: { ...(p[wpId] || {}), [field]: val } }));
+  // ── AUTO-SCHEDULE actions (2026-10-21) — reuse window.PlannerEngine; results go to rmAutoResult (separate overlay). ──
+  // Compute schedule for the tasks of a version from its anchor. Writes rmAutoResult + IDB RM_AUTO_KEY. Non-destructive.
+  const rmComputeSchedule = React.useCallback((versionRows, versionId) => {
+    const PE = window.PlannerEngine;
+    if (!PE || !PE.computeSchedule) { try { console.warn("PlannerEngine belum siap"); } catch (_) {} return; }
+    const anchor = (rmAnchors[versionId]) || PE.computeAnchor();
+    const tasks = versionRows.map((wp) => rmWpToSchedTask(wp, opRowView(wp), rmAutoEst[wp.id]));
+    // people/cap: reuse planner config if present, else 1 dev + 1 qa, 8h/day (prototype-parity default).
+    const cfg = window._plannerCfg || {};
+    const wh = cfg.workHoursPerDay > 0 ? cfg.workHoursPerDay : (PE.WORK_HOURS_DEFAULT || 8);
+    const cap = cfg.cap > 0 ? cfg.cap : 0.8;
+    let people = (window._plannerPeople || []);
+    if (!people.length) people = [{ id: "dev", name: "Dev", role: "dev", off: [] }, { id: "qa", name: "QA", role: "qa", off: [] }];
+    const out = PE.computeSchedule(tasks, people, cap, anchor, wh);
+    const map = {};
+    Object.keys(out.result || {}).forEach((id) => { const r = out.result[id]; const wpId = id.replace(/^op-/, ""); map[wpId] = { devStart: r.devStart, devEnd: r.devEnd, qaStart: r.qaStart, qaEnd: r.qaEnd, ts: Date.now() }; });
+    setRmAutoResult(map);
+    setRmDroppedAuto(new Set()); // fresh schedule clears prior drops
+    try { window.saveRoadmapIDB(map, RM_AUTO_KEY); } catch (_) {}
+  }, [rmAnchors, rmAutoEst, opEdits]);
+  // Apply ONE auto result → commit into opEdits (startDate/dueDate). Task becomes manual/committed.
+  const rmApplyAuto = (wpId) => {
+    const r = rmAutoResult[wpId]; if (!r) return;
+    setOpEdits((p) => { const next = { ...p, [wpId]: { ...(p[wpId] || {}), startDate: r.devStart, dueDate: r.qaEnd } }; try { window.saveRoadmapIDB(next, "roadmap_op_edits_v1"); } catch (_) {} return next; });
+    setRmDroppedAuto((s) => { const n = new Set(s); n.delete(String(wpId)); return n; });
+  };
+  // Adopt (override a MANUAL task with auto) — explicit per-task, with confirm.
+  const rmAdoptAuto = (wpId) => {
+    const r = rmAutoResult[wpId]; if (!r) return;
+    if (!window.confirm("Override jadwal manual #" + wpId + " dengan usulan auto?\n→ " + r.devStart + " … " + r.qaEnd)) return;
+    setOpEdits((p) => { const next = { ...p, [wpId]: { ...(p[wpId] || {}), startDate: r.devStart, dueDate: r.qaEnd } }; try { window.saveRoadmapIDB(next, "roadmap_op_edits_v1"); } catch (_) {} return next; });
+  };
+  // Buang auto (drop ONE) — hides the auto result in render; MANUAL stays intact.
+  const rmDropAuto = (wpId) => setRmDroppedAuto((s) => { const n = new Set(s); n.add(String(wpId)); return n; });
+  // Apply ALL auto-only (⚡) in a set of rows; SKIP override (✋+⚡ where opEdits already has dates). Manual safe.
+  const rmApplyAllAuto = (versionRows) => {
+    setOpEdits((prev) => {
+      const next = { ...prev };
+      versionRows.forEach((wp) => {
+        const wpId = String(wp.id);
+        const r = rmAutoResult[wpId];
+        if (!r || rmDroppedAuto.has(wpId)) return;
+        const v = opRowView(wp);
+        const hasManual = !!(v.startDate && v.dueDate);
+        if (hasManual) return; // override skipped — manual wins
+        next[wpId] = { ...(next[wpId] || {}), startDate: r.devStart, dueDate: r.qaEnd };
+      });
+      try { window.saveRoadmapIDB(next, "roadmap_op_edits_v1"); } catch (_) {}
+      return next;
+    });
+  };
+  // Reset auto (drop ALL in rows) — clears the auto overlay for those rows; manual intact.
+  const rmResetAuto = (versionRows) => setRmDroppedAuto((s) => { const n = new Set(s); versionRows.forEach((wp) => n.add(String(wp.id))); return n; });
   // ── AI effort estimate ──
   // PERF: state estimate TIDAK boleh tinggal di RoadmapPage. Pohon roadmap ~94K DOM node; tiap
   // setState di sini me-render ulang seluruh list → freeze/crash tab (bug browser crash 2026-10-21).
@@ -2247,6 +2352,24 @@ function RoadmapPage() {
           <div onClick={(e) => e.stopPropagation()}><RoadmapDropdown value={v.effort || "—"} options={EIM_OPTS} colorMap={eim} w={COLW.eim} radius={4} onChange={(x) => setOpEdit(wp.id, "effort", x)} /></div>
           <div onClick={(e) => e.stopPropagation()}><RoadmapDropdown value={v.testing || "—"} options={EIM_OPTS} colorMap={eim} w={COLW.eim} radius={4} onChange={(x) => setOpEdit(wp.id, "testing", x)} /></div>
           <div onClick={(e) => e.stopPropagation()}>{avatars(ouid, v.subject || "", opFlat, () => setOpAssign({ wpId: wp.id }))}</div>
+          {/* ── AUTO-SCHEDULE Source cell (flag-gated): tag + per-task actions. Non-destructive. ── */}
+          {rmAutoOn && (() => {
+            const wpId = String(wp.id);
+            const auto = (!rmDroppedAuto.has(wpId)) ? rmAutoResult[wpId] : null;
+            const hasManual = !!(v.startDate && v.dueDate);
+            const hasAuto = !!auto;
+            let tag, tagCol, btns = null;
+            const btn = (label, title, bg, col, fn) => (<button type="button" title={title} onClick={(e) => { e.stopPropagation(); fn(); }} style={{ fontSize: 9, fontWeight: 800, border: "none", borderRadius: 3, padding: "2px 4px", cursor: "pointer", lineHeight: 1, background: bg, color: col }}>{label}</button>);
+            if (hasManual && hasAuto) { tag = "✋+⚡"; tagCol = "#c4b5fd"; btns = <>{btn("adopt", "Override manual: pakai usulan auto", "#a78bfa", "#1e1433", () => rmAdoptAuto(wpId))}{btn("✕", "Buang usulan auto", "#ef444455", "#fca5a5", () => rmDropAuto(wpId))}</>; }
+            else if (hasManual) { tag = "✋"; tagCol = "#93c5fd"; }
+            else if (hasAuto) { tag = "⚡"; tagCol = "#fbbf24"; btns = <>{btn("✓", "Apply: jadikan jadwal resmi", "#22c55e", "#06240f", () => rmApplyAuto(wpId))}{btn("✕", "Buang hasil auto", "#ef444455", "#fca5a5", () => rmDropAuto(wpId))}</>; }
+            else { tag = "—"; tagCol = "#64748b"; }
+            return (
+              <div onClick={(e) => e.stopPropagation()} style={{ width: 104, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
+                <span style={{ fontSize: 9, fontWeight: 800, color: tagCol }}>{tag}</span>{btns}
+              </div>
+            );
+          })()}
           {(() => {
             const segs = monthWeeks(monthAbs);
             const liveWk = opWeeksForMonth({ startDate: v.startDate, dueDate: v.dueDate }, monthAbs) || opWk;
@@ -2254,19 +2377,25 @@ function RoadmapPage() {
             const dragLo = drag ? Math.min(drag.anchor, drag.hover) : null, dragHi = drag ? Math.max(drag.anchor, drag.hover) : null;
             const mLbl = q.months[monthView.mi];
             const totalW = 608;
+            // AUTO overlay (flag-gated, non-destructive): weeks the auto result spans in THIS month, hatched.
+            // Only when auto exists & NOT manual (manual wins the solid bar). Dropped auto = ignored.
+            const wpId = String(wp.id);
+            const autoR = (rmAutoOn && !rmDroppedAuto.has(wpId) && !(v.startDate && v.dueDate)) ? rmAutoResult[wpId] : null;
+            const autoWk = autoR ? opWeeksForMonth({ startDate: autoR.devStart, dueDate: autoR.qaEnd }, monthAbs) : null;
             return segs.map((seg, i) => {
               const w = i + 1;
               const inDrag = drag && w >= dragLo && w <= dragHi;
               const on = !drag && liveWk && w >= liveWk[0] && w <= liveWk[1];
-              const tip = seg.s + "–" + seg.e + " " + mLbl + " · drag untuk set rentang";
+              const onAuto = !drag && !on && autoWk && w >= autoWk[0] && w <= autoWk[1];
+              const tip = onAuto ? ("AUTO " + autoR.devStart + " … " + autoR.qaEnd) : (seg.s + "–" + seg.e + " " + mLbl + " · drag untuk set rentang");
               return (
                 <div key={w} title={tip}
                   onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); setBarDrag({ wpId: wp.id, kind: "w", monthAbs, anchor: w, hover: w }); }}
                   onMouseEnter={() => { if (barDragRef.current && barDragRef.current.wpId === wp.id && barDragRef.current.kind === "w") setBarDrag((d) => ({ ...d, hover: w })); }}
                   onClick={(e) => e.stopPropagation()}
                   style={{ width: totalW / segs.length, flexShrink: 0, height: 26, padding: "2px 3px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, cursor: "ew-resize" }}>
-                  <div style={{ width: "100%", height: 10, background: inDrag ? "#3b82f6" : on ? "#f59e0b55" : "#1e293b", borderRadius: 5, transition: "background .1s" }} />
-                  <span style={{ fontSize: 8, lineHeight: 1, color: (inDrag || on) ? "#f59e0b" : "#475569", whiteSpace: "nowrap" }}>{seg.s}–{seg.e}</span>
+                  <div style={{ width: "100%", height: 10, background: inDrag ? "#3b82f6" : on ? "#f59e0b55" : onAuto ? "#1e3a8a" : "#1e293b", backgroundImage: onAuto ? "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 2px,transparent 2px,transparent 5px)" : "none", border: onAuto ? "1px solid #60a5fa" : "none", borderRadius: 5, transition: "background .1s" }} />
+                  <span style={{ fontSize: 8, lineHeight: 1, color: (inDrag || on) ? "#f59e0b" : onAuto ? "#60a5fa" : "#475569", whiteSpace: "nowrap" }}>{seg.s}–{seg.e}</span>
                 </div>
               );
             });
@@ -2310,6 +2439,28 @@ function RoadmapPage() {
           <div style={{ width: 1, height: 18, background: "#1e293b" }} />
           <button type="button" onClick={() => setAddModal('milestone')} style={{background:'#f59e0b',color:'#1c1917',border:'none',borderRadius:6,padding:'5px 14px',fontSize:11,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}><span style={{fontSize:13}}>◆</span> Milestone</button>
           <div style={{ width: 1, height: 18, background: "#1e293b" }} />
+          {/* ── AUTO-SCHEDULE toolbar (flag-gated). Anchor per version → forward-fill. Non-destructive. ── */}
+          {(() => {
+            const verKey = mvVerIds.join(",");
+            const anchorVal = rmAnchors[verKey] || "";
+            return (
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }} onClick={(e) => e.stopPropagation()}>
+                <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 10, color: "#94a3b8", cursor: "pointer" }} title="Aktifkan auto-schedule (non-destruktif, manual tetap menang)">
+                  <input type="checkbox" checked={rmAutoOn} onChange={(e) => setRmAutoOn(e.target.checked)} style={{ accentColor: "#3b82f6" }} /> Auto-schedule
+                </label>
+                {rmAutoOn && mvVerIds.length > 0 && (
+                  <>
+                    <input type="date" value={anchorVal} onChange={(e) => setRmAnchors((p) => ({ ...p, [verKey]: e.target.value }))} title="Anchor date (tanggal mulai version ini)" style={{ background: "#0b1220", border: "1px solid #263244", borderRadius: 6, color: "#E6EAF1", padding: "4px 6px", fontSize: 11, colorScheme: "dark" }} />
+                    <button type="button" onClick={() => rmComputeSchedule(monthOpRows, verKey)} style={{ background: "#f59e0b", color: "#1c1917", border: "none", borderRadius: 6, padding: "5px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }} title="Hitung jadwal dari anchor (preview, belum commit)">⚡ Schedule</button>
+                    <button type="button" onClick={() => rmApplyAllAuto(monthOpRows)} style={{ background: "#22c55e", color: "#06240f", border: "none", borderRadius: 6, padding: "5px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }} title="Apply semua auto-only jadi jadwal resmi (override di-skip, manual aman)">✓ Apply semua</button>
+                    <button type="button" onClick={() => rmResetAuto(monthOpRows)} style={{ background: "transparent", color: "#94a3b8", border: "1px solid #263244", borderRadius: 6, padding: "5px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }} title="Buang semua hasil auto (manual tetap utuh)">✕ Reset auto</button>
+                    <label style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 10, color: "#64748b", cursor: "pointer" }} title="Tampilkan usulan auto utk task yang sudah manual"><input type="checkbox" checked={rmShowGhost} onChange={(e) => setRmShowGhost(e.target.checked)} style={{ accentColor: "#a78bfa" }} /> ghost</label>
+                  </>
+                )}
+                <div style={{ width: 1, height: 18, background: "#1e293b" }} />
+              </div>
+            );
+          })()}
           {(() => {
             // Month View KPI — OP-source. Counts OP rows for this linked version, by status bucket.
             const k = {
@@ -2445,6 +2596,7 @@ function RoadmapPage() {
             <div style={txt(COLW.eim, "#e5e7eb", 10, true, { textAlign: "center" })}>Effort</div>
             <div style={txt(COLW.eim, "#e5e7eb", 10, true, { textAlign: "center" })}>Test</div>
             <div style={txt(COLW.assignee, "#e5e7eb", 10, true)}>Assignee</div>
+            {rmAutoOn && <div style={{ width: 104, flexShrink: 0, fontSize: 10, fontWeight: 700, color: "#e5e7eb", textAlign: "center" }}>Source</div>}
             {(() => { const segs = monthWeeks(monthAbs); const totalW = 608; return segs.map((seg, i) => (
               <div key={i} title={seg.s + "–" + seg.e + " " + q.months[monthView.mi]} style={{ width: totalW / segs.length, flexShrink: 0, fontSize: 9, fontWeight: 700, color: "#e5e7eb", textAlign: "center", whiteSpace: "nowrap" }}>{seg.s}–{seg.e}</div>
             )); })()}
