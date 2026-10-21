@@ -383,6 +383,9 @@
       .rm-idcell .rm-estcb{position:absolute;left:0;top:50%;transform:translateY(-50%);opacity:0;transition:opacity .1s;width:13px;height:13px;cursor:pointer;margin:0}
       .rm-idcell:hover .rm-idtext,.rm-idcell.rm-idcell-on .rm-idtext,.rm-idcell.rm-idcell-checked .rm-idtext{opacity:0}
       .rm-idcell:hover .rm-estcb,.rm-idcell.rm-idcell-on .rm-estcb,.rm-idcell.rm-idcell-checked .rm-estcb{opacity:1}
+      /* Section header checkbox: hidden default, muncul saat hover ke header. Section aktif (.rm-sechdr-on) → tetap tampil. */
+      .rm-sechdr .rm-seccb{opacity:0;transition:opacity .1s}
+      .rm-sechdr:hover .rm-seccb,.rm-sechdr.rm-sechdr-on .rm-seccb{opacity:1}
       /* Roadmap OP description markdown render (view mode) */
       .rm-md{font-size:11px;color:#e5e7eb;line-height:1.5;max-width:100%}
       .rm-md>div>*:first-child{margin-top:0}

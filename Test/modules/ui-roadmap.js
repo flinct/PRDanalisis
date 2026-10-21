@@ -2471,9 +2471,9 @@ function RoadmapPage() {
                 return (
                 <div key={"bucket-" + bkey} style={{ display: "flex", flexDirection: "column" }}>
                   {/* group section header (sticky): pinned under the toolbar block, pushed out by the next section */}
-                  <div data-sec={bkey} style={{ position: "sticky", top: rmHdrH, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px" }}>
+                  <div data-sec={bkey} className={"rm-sechdr" + (estActiveSecs.has(bkey) ? " rm-sechdr-on" : "")} style={{ position: "sticky", top: rmHdrH, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px" }}>
                     {bkey !== "done" && (
-                      <input type="checkbox" title={`${estActiveSecs.has(bkey) ? "Sembunyikan" : "Tampilkan"} checkbox per-task di ${blabel} untuk pilih yang mau diestimasi`}
+                      <input type="checkbox" className="rm-seccb" title={`${estActiveSecs.has(bkey) ? "Sembunyikan" : "Tampilkan"} checkbox per-task di ${blabel} untuk pilih yang mau diestimasi`}
                         checked={estActiveSecs.has(bkey)}
                         onChange={() => toggleSectionSelect(bkey, flatRows)}
                         style={{ flexShrink: 0, width: 13, height: 13, cursor: "pointer", accentColor: bcolor }} />
