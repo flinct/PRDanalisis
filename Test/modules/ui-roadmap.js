@@ -2225,7 +2225,7 @@ function RoadmapPage() {
           {(opBucketOf(wp) === "done" || estDoneIds.has(String(wp.id)))
             ? <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
             : (
-              <div className={"rm-idcell" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-idcell-on" : "")} style={txt(COLW.num, "#475569", 10, false)}>
+              <div className={"rm-idcell" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-idcell-on" : "") + (estSelect.has(String(wp.id)) ? " rm-idcell-checked" : "")} style={txt(COLW.num, "#475569", 10, false)}>
                 <span className="rm-idtext">{oOpen ? "▾" : "▸"} {wp.id}</span>
                 <input type="checkbox" className="rm-estcb" checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
               </div>
@@ -2552,7 +2552,7 @@ function RoadmapPage() {
           {(opBucketOf(wp) === "done" || estDoneIds.has(String(wp.id)))
             ? <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
             : (
-              <div className={"rm-idcell" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-idcell-on" : "")} style={txt(COLW.num, "#475569", 10, false)}>
+              <div className={"rm-idcell" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-idcell-on" : "") + (estSelect.has(String(wp.id)) ? " rm-idcell-checked" : "")} style={txt(COLW.num, "#475569", 10, false)}>
                 <span className="rm-idtext">{oOpen ? "▾" : "▸"} {wp.id}</span>
                 <input type="checkbox" className="rm-estcb" checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
               </div>
