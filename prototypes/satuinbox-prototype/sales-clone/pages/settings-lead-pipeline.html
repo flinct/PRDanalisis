@@ -100,6 +100,13 @@
       </div>
     </div>
 
+    <!-- Metrik Pipeline (BD-5) -->
+    <div class="lp-section">
+      <h3>📊 Metrik Pipeline</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Pilih metrik yang tampil di KPI, board, dan funnel. Label bisa disesuaikan per kebutuhan bisnis.</p>
+      <div id="lmRows" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+
     <!-- Preview -->
     <div class="lp-section">
       <h3>👁 Preview</h3>
@@ -280,7 +287,17 @@ function saveAndApply(){
   }
   DB.settings.leadStages=draftStages;
   DB.settings.leadSegments=draftSegments;
-  saveDB();
+  // BD-5: simpan konfig metrik pipeline
+  if(DB.settings.leadMetrics){
+    DB.settings.leadMetrics.value.enabled=document.getElementById('lmValueEn').checked;
+    DB.settings.leadMetrics.value.label=document.getElementById('lmValueLbl').value||'Pipeline Value';
+    DB.settings.leadMetrics.count.enabled=document.getElementById('lmCountEn').checked;
+    DB.settings.leadMetrics.count.label=document.getElementById('lmCountLbl').value||'Jumlah Lead';
+    DB.settings.leadMetrics.quantity.enabled=document.getElementById('lmQtyEn').checked;
+    DB.settings.leadMetrics.quantity.label=document.getElementById('lmQtyLbl').value||'Volume';
+    DB.settings.leadMetrics.quantity.unitLabel=document.getElementById('lmQtyUnit').value||'unit';
+  }
+  saveStore();
   showToast('Pipeline leads disimpan! Halaman Prospek akan menggunakan konfigurasi baru.');
 }
 
@@ -290,6 +307,19 @@ function renderSettingsLeadPipeline(){
   draftSegments=[...(DB.settings.leadSegments||PRESETS.default.segments)];
   renderStages();
   renderSegments();
+  renderLeadMetrics();
+}
+// BD-5: render baris konfig metrik (checkbox enable + input label)
+function renderLeadMetrics(){
+  var c=document.getElementById('lmRows');if(!c)return;
+  var m=DB.settings.leadMetrics||{value:{enabled:true,label:'Pipeline Value'},count:{enabled:true,label:'Jumlah Lead'},quantity:{enabled:false,label:'Volume',unitLabel:'unit'}};
+  function row(id,m2,extra){return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+    <label style="display:flex;align-items:center;gap:6px;min-width:120px"><input type="checkbox" id="${id}En" ${m2.enabled?'checked':''}> <b>${id==='lmValue'?'Value (Rp)':id==='lmCount'?'Count':'Quantity'}</b></label>
+    <input id="${id}Lbl" value="${(m2.label||'').replace(/"/g,'&quot;')}" placeholder="Label" style="flex:1;min-width:140px;height:34px;border:1px solid var(--border);border-radius:6px;padding:0 8px">
+    ${extra||''}
+  </div>`;}
+  c.innerHTML=row('lmValue',m.value)+row('lmCount',m.count)+
+    row('lmQty',m.quantity,`<input id="lmQtyUnit" value="${(m.quantity.unitLabel||'unit').replace(/"/g,'&quot;')}" placeholder="satuan (unit/seat/pcs)" style="width:150px;height:34px;border:1px solid var(--border);border-radius:6px;padding:0 8px">`);
 }
 
 // === EMOJI PICKER ===

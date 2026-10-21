@@ -4603,10 +4603,6 @@
       "startDate": "2029-04-11",
       "dueDate": "2029-05-23"
     },
-    "3973": {
-      "startDate": "2026-10-01",
-      "dueDate": "2026-10-31"
-    },
     "4046": {
       "startDate": "2027-07-21",
       "dueDate": "2027-09-01"
@@ -4661,12 +4657,53 @@
     "4439": {
       "startDate": "2036-12-10",
       "dueDate": "2037-01-21"
-    },
-    "4446": {
-      "desc": "<!-- ROADMAP-META:START -->\nImpact/Effort/Testing: M / M / H\n<!-- ROADMAP-META:END -->\n\n\n**Area:** Broadcast\n**Priority:** P1\n**Source:** Brief Lincah §7A\nExpose broadcast status per-recipient dan retry mechanism via Open API. Lincah perlu: check status → identify failed → retry only failed recipients. Deep link per broadcast ke detail page.\n**Effort:** 2d dev, 1d QA\n**Gap:** `GET /open-api/broadcast/:id/status` — per-recipient status (Pending/Queued/Sent/Failed/Cancelled) + failure reason + timestamp. Response: overall status + per-recipient breakdown.\n**Effort:** 1d dev, 1d QA\n**Gap:** `GET /open-api/broadcast/:id` — broadcast detail. Tiap broadcast punya deep link ke SatuInbox detail page.\n**Effort:** 2d dev, 1d QA\n**Gap:** `POST /open-api/broadcast/:id/retry` — retry all atau failed only. Result linked ke original broadcast. Internal `BroadcastRetryProcessor` sudah ada, gap = API exposure.\n---"
     }
   },
   "roadmap_op_estimate_v1": {
+    "2697": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 96,
+      "qaHours": 44,
+      "evidence": [
+        "apps/notification-service/src/app/processors/in-app-notification.processor.ts",
+        "apps/notification-service/src/app/services/notification.service.ts",
+        "apps/notification-service/src/app/repositories/notification.repository.ts",
+        "apps/notification-service/src/app/schemas/notification.schema.ts",
+        "apps/notification-service/src/app/interfaces/in-app-notification.interface.ts",
+        "apps/notification-service/src/app/controllers/notification.controller.ts",
+        "apps/conversation-service/src/app/services/conversation.service.ts",
+        "apps/ticket-service/src/app/services/ticket.service.ts",
+        "apps/ticket-service/src/app/services/message.service.ts",
+        "apps/conversation-service/src/app/services/note.service.ts",
+        "apps/conversation-service/src/app/services/conversation-sla-reminder-cron.service.ts",
+        "apps/people-service/src/app/schemas/member.schema.ts",
+        "apps/ticket-service/src/app/constants/view-settings.constant.ts",
+        "apps/api-gateway/src/app/notification/notification.controller.ts",
+        "libs/proto-types/src/lib/notification.ts",
+        "apps/omnichannel/components/molecules/notification/NotificationItem.tsx",
+        "apps/omnichannel/services/notification/use-action-mark-notification-read.service.ts",
+        "apps/omnichannel/components/pages/notification/ManageNotificationPage.tsx",
+        "apps/omnichannel/stores/notification/notification.store.ts"
+      ],
+      "analogs": [
+        "apps/notification-service/src/app/processors/in-app-notification.processor.ts (pipeline dedupe 60s + rollup + websocket emission = baseline dedupe (userId,eventId))",
+        "apps/notification-service/src/app/services/ses.service.ts + processors/payment-notification.processor.ts (pola channel delivery + processor terpisah = analog untuk Expo push processor)",
+        "apps/notification-service/src/app/schemas/notification-log.schema.ts (baseline untuk push ticket/receipt lifecycle)",
+        "apps/omnichannel/components/pages/notification/ManageNotificationPage.tsx (baseline UI untuk preference settings)"
+      ],
+      "reasoning": "Update pada notification-service yang sudah hidup: pipeline in-app (processor 320 baris, dedupe/rollup/websocket) sudah ada dan dipanggil dari 13 titik emit IN_APP_NOTIFICATION_CREATE di conversation/ticket/message/note/SLA-cron, jadi recipient tightening + supervisor team-scope + kategori conversation_ticket/company_wide + dedupe (userId,eventId) adalah refactor terukur di jalur existing. Namun Expo push (token ExponentPushToken, ticket→receipt dua fase, reconciliation cron, retention 90d) dan per-channel preference benar-benar baru (nol match grep expo|pushToken|notificationPreference di BE+FE), sehingga porsi signifikan adalah sub-sistem baru: ~68 jam BE (recipient resolution+supervisor 16, preference 12, Expo push lifecycle 24, kategori+dedupe 8, unit test 8) + ~28 jam FE (tap-through/mark-read 8, preference UI 10, kategori/toast+i18n 6, test 4).",
+      "assumptions": [
+        "Perubahan mobile app (registrasi ExponentPushToken, permission) di luar scope repo ini — estimasi hanya BE+FE; BE menyediakan endpoint registrasi token",
+        "Supervisor by team scope di-resolve via people-service (member.schema roleId/role + team info) memakai SUPERVISOR role yang sudah ada di seed DB, tanpa RBAC redesign",
+        "QA mencakup verifikasi push receipt di device nyata + regresi pipeline notifikasi conversation/ticket existing (manual TSV + Playwright sixV2Automation)",
+        "Email channel, SLA breach notification, dan redesign notification center UX di-out-of-scope sesuai PRD",
+        "Retensi 90d + cleanup job termasuk dalam porsi Expo push lifecycle"
+      ],
+      "researchCited": [],
+      "ts": 1792554728054,
+      "override": {}
+    },
     "3973": {
       "category": "new",
       "confidence": "medium",

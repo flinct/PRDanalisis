@@ -30,6 +30,19 @@
 .board-card.no-contact{border-left-color:var(--muted)}
 .leads-table-wrap{padding:0 24px 24px;overflow-x:auto}
 .leads-summary{display:flex;flex-wrap:wrap;gap:16px;padding:12px 24px}
+/* BD-4 Conversion Funnel */
+.funnel-wrap{padding:0 24px 8px}
+.funnel-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.funnel-head{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:13px;font-weight:600}
+.funnel-head .fn-sub{font-size:11px;color:var(--muted);font-weight:400}
+.funnel-body{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.funnel-row{display:flex;align-items:center;gap:10px}
+.funnel-row .fn-label{width:120px;flex:0 0 120px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px}
+.funnel-bar-track{flex:1;background:var(--bg);border-radius:6px;height:26px;position:relative;overflow:hidden}
+.funnel-bar{height:100%;border-radius:6px;display:flex;align-items:center;padding:0 8px;font-size:11px;font-weight:600;color:#fff;white-space:nowrap;transition:width .3s}
+.funnel-conv{width:92px;flex:0 0 92px;font-size:11px;text-align:right;color:var(--muted)}
+.funnel-conv.bottleneck{color:var(--danger);font-weight:700}
+.funnel-row.is-bottleneck .fn-label{color:var(--danger)}
 .leads-summary .stat{flex:1;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px}
 .leads-summary .stat .val{font-size:22px;font-weight:700;color:var(--ink)}
 .leads-summary .stat .lbl{font-size:11px;color:var(--muted)}
@@ -242,6 +255,7 @@ select.field-input{text-align:left;cursor:pointer;appearance:auto;text-overflow:
   <button class="btn primary" onclick="openCreateLead()">＋ Prospek Baru</button>
 </div>
 <div class="leads-summary" id="leadsSummary"></div>
+<div id="leadsFunnel"></div>
 <div class="vm-overlay" id="visitModal" onclick="if(event.target===this)closeVisitModal()">
   <div class="vm-panel">
     <div class="vm-head"><h2>📍 Kunjungan — Approval</h2><button class="vm-close" onclick="closeVisitModal()">✕</button></div>
@@ -343,6 +357,20 @@ function renderFilterBar(){
     stages.map(s=>`<span class="filter-chip ${leadFilter===s.key?'active':''}" onclick="filterLeads(this,'${s.key}')">${s.icon} ${s.label}</span>`).join('');
 }
 
+// BD-5: metrik pipeline general — Value(Rp) / Count / Quantity konfigurable per-perusahaan
+function leadMetricsCfg(){return (DB.settings&&DB.settings.leadMetrics)||{value:{enabled:true,label:'Pipeline Value',currency:'Rp'},count:{enabled:true,label:'Jumlah Lead'},quantity:{enabled:false,label:'Volume',unitLabel:'unit'}};}
+function sumQty(leads){return leads.reduce((s,l)=>s+(+l.quantity||0),0);}
+// format agregat metrik per sumbu atas array leads
+function fmtMetric(axis,leads){
+  var m=leadMetricsCfg();
+  if(axis==='value')return fmtRupiah(leads.reduce((s,l)=>s+(l.value||0),0));
+  if(axis==='count')return leads.length+' lead';
+  if(axis==='quantity')return sumQty(leads).toLocaleString('id-ID')+' '+(m.quantity.unitLabel||'unit');
+  return '';
+}
+// daftar axis yang aktif (enabled) — dipakai KPI/funnel multi-sumbu
+function activeMetricAxes(){var m=leadMetricsCfg();var a=[];if(m.value.enabled)a.push('value');if(m.count.enabled)a.push('count');if(m.quantity.enabled)a.push('quantity');return a;}
+
 // === RENDER ===
 // ponytail: satu ambang follow-up dipakai KPI + filter (hindari 2 angka yang bisa beda).
 var FOLLOWUP_DAYS=3;
@@ -401,10 +429,61 @@ function matchLeadFilter(l){
 function renderLeads(){
   renderFilterBar();
   renderSummary();
+  renderFunnel();
   var n=(DB.visits||[]).filter(v=>v.status==='waiting_review').length;
   var el=document.getElementById('visitApprovalCount');
   if(el){el.textContent=n;el.classList.toggle('zero',n===0);}
   if(leadsView==='board')renderBoard();else renderTable();
+}
+
+// BD-4: conversion funnel snapshot (approx) — count + value/quantity per stage non-terminal
+var funnelOpen=false;
+function toggleFunnel(){funnelOpen=!funnelOpen;renderFunnel()}
+function funnelData(){
+  var terminal=getTerminal();
+  var stages=getStages().filter(s=>!terminal.includes(s.key)); // funnel = alur non-terminal
+  var leads=DB.leads||[];
+  var rows=stages.map(function(s){
+    var col=leads.filter(l=>l.status===s.key);
+    return {key:s.key,label:s.label,color:s.color,icon:s.icon,count:col.length,
+            value:col.reduce((t,l)=>t+(l.value||0),0),qty:col.reduce((t,l)=>t+(+l.quantity||0),0)};
+  });
+  // conversion stage→stage = count[i+1]/count[i] (snapshot)
+  for(var i=0;i<rows.length;i++){
+    rows[i].conv=i===0?null:(rows[i-1].count>0?rows[i].count/rows[i-1].count:0);
+  }
+  return rows;
+}
+function renderFunnel(){
+  var el=document.getElementById('leadsFunnel');if(!el)return;
+  var rows=funnelData();
+  var maxCount=Math.max.apply(null,rows.map(r=>r.count).concat([1]));
+  // bottleneck = transisi dengan conversion terendah (drop-off terbesar)
+  var minConv=Infinity,biIdx=-1;
+  rows.forEach(function(r,i){if(r.conv!=null&&r.conv<minConv){minConv=r.conv;biIdx=i;}});
+  var m=leadMetricsCfg();
+  if(!funnelOpen){
+    el.innerHTML=`<div class="funnel-wrap"><div class="funnel-card"><div class="funnel-head" onclick="toggleFunnel()"><span>📉 Conversion Funnel <span class="fn-sub">(approx · snapshot)</span></span><span>▼ Lihat</span></div></div></div>`;
+    return;
+  }
+  var body=rows.map(function(r,i){
+    var w=Math.max(4,Math.round(r.count/maxCount*100));
+    var sub=[];
+    if(m.value.enabled)sub.push(fmtRupiah(r.value));
+    if(m.quantity.enabled)sub.push(r.qty.toLocaleString('id-ID')+' '+(m.quantity.unitLabel||'unit'));
+    var convTxt=r.conv==null?'—':(Math.round(r.conv*100)+'%');
+    var isBtl=i===biIdx;
+    return `<div class="funnel-row${isBtl?' is-bottleneck':''}">
+      <div class="fn-label">${r.icon} ${r.label}</div>
+      <div class="funnel-bar-track"><div class="funnel-bar" style="width:${w}%;background:${r.color}">${r.count} lead${sub.length?' · '+sub.join(' · '):''}</div></div>
+      <div class="funnel-conv${isBtl?' bottleneck':''}">${i===0?'':'→ '+convTxt}${isBtl?' 🔻':''}</div>
+    </div>`;
+  }).join('');
+  el.innerHTML=`<div class="funnel-wrap"><div class="funnel-card">
+    <div class="funnel-head" onclick="toggleFunnel()"><span>📉 Conversion Funnel <span class="fn-sub">(approx · snapshot antar-stage)</span></span><span>▲ Tutup</span></div>
+    <div class="funnel-body">${body}</div>
+    ${biIdx>0?`<div style="margin-top:10px;font-size:12px;color:var(--danger)">🔻 Bottleneck: <b>${rows[biIdx-1].label} → ${rows[biIdx].label}</b> (konversi ${Math.round(minConv*100)}% — drop-off terbesar)</div>`:''}
+  </div></div>`;
 }
 
 function renderSummary(){
@@ -435,8 +514,9 @@ function renderSummary(){
     bd=`<div class="pv-breakdown"><div class="pv-bar">${bar||'<div class="seg" style="flex:1;background:var(--border)"></div>'}</div><div class="pv-legend">${legend}</div></div>`;
   }
   document.getElementById('leadsSummary').innerHTML=`
-    <div class="stat"><div class="val">${leads.length}</div><div class="lbl">Total Leads</div></div>
-    <div class="stat clickable" onclick="togglePvBreakdown()"><div class="val" style="color:var(--ok)">${fmtRupiah(pipeline)}<span class="caret">${pvOpen?'▲':'▼'}</span></div><div class="lbl">Pipeline Value</div></div>
+    <div class="stat"><div class="val">${leads.length}</div><div class="lbl">${leadMetricsCfg().count.label||'Total Leads'}</div></div>
+    ${leadMetricsCfg().value.enabled?`<div class="stat clickable" onclick="togglePvBreakdown()"><div class="val" style="color:var(--ok)">${fmtRupiah(pipeline)}<span class="caret">${pvOpen?'▲':'▼'}</span></div><div class="lbl">${leadMetricsCfg().value.label||'Pipeline Value'}</div></div>`:''}
+    ${leadMetricsCfg().quantity.enabled?`<div class="stat"><div class="val" style="color:var(--accent)">${sumQty(leads.filter(l=>!terminal.includes(l.status))).toLocaleString('id-ID')}</div><div class="lbl">${leadMetricsCfg().quantity.label||'Volume'} (${leadMetricsCfg().quantity.unitLabel||'unit'})</div></div>`:''}
     <div class="stat clickable${leadFilter==='__followup'?' active':''}" onclick="toggleFollowupFilter()"><div class="val" style="color:var(--warn)">${followup}</div><div class="lbl">Butuh Follow-up${leadFilter==='__followup'?' · aktif ✕':''}</div></div>
     <div class="stat clickable${leadFilter==='__noplan'?' active':''}" onclick="toggleNoPlanFilter()"><div class="val" style="color:var(--danger)">${noplan}</div><div class="lbl">Tanpa Plan${leadFilter==='__noplan'?' · aktif ✕':''}</div></div>
     <div class="stat clickable${leadFilter==='__overdue'?' active':''}" onclick="toggleOverdueFilter()"><div class="val" style="color:var(--danger)">${overdue}</div><div class="lbl">Overdue${leadFilter==='__overdue'?' · aktif ✕':''}</div></div>
@@ -489,6 +569,7 @@ function renderBoardCard(l,stageObj){
       <span class="bc-amount">${fmtRupiah(l.value||0)}</span>
       <div class="bc-avatar">${a?a.initials:'?'}</div>
     </div>
+    ${(leadMetricsCfg().quantity.enabled&&(+l.quantity||0)>0)?`<div class="bc-seg" style="color:var(--accent)">📦 ${(+l.quantity).toLocaleString('id-ID')} ${leadMetricsCfg().quantity.unitLabel||'unit'}</div>`:''}
     ${priHtml}${agingHtml}${unknownHtml}${seg}${nextHtml}${noPlanHtml}${visitHtml}
   </div>`;
 }
@@ -568,6 +649,7 @@ function openLeadDetail(id){
           </div>
           <div class="ld-summary-grid">
             <div class="ld-summary-item"><div class="lbl">Amount</div><div class="val green">${editInput(l.id,'value',l.value||0,'number')}</div></div>
+            ${leadMetricsCfg().quantity.enabled?`<div class="ld-summary-item"><div class="lbl">${leadMetricsCfg().quantity.label||'Volume'} (${leadMetricsCfg().quantity.unitLabel||'unit'})</div><div class="val">${editInput(l.id,'quantity',l.quantity||0,'number')}</div></div>`:''}
             <div class="ld-summary-item"><div class="lbl">Assignee</div><div class="val">${editSelect(l.id,'assignee',l.assignee,DB.agents.map(ag=>({v:ag.id,t:ag.name})))}</div></div>
             <div class="ld-summary-item"><div class="lbl">Next Action</div><div class="val yellow">${editInput(l.id,'nextAction',l.nextAction||'','text')}</div></div>
             <div class="ld-summary-item"><div class="lbl">Next Date</div><div class="val">${editInput(l.id,'nextActionAt',l.nextActionAt?l.nextActionAt.substring(0,10):'','date')}</div></div>
@@ -810,7 +892,7 @@ function saveNewContact(id){
 
 // === INLINE EDIT ===
 function saveLeadField(id,field,value){
-  if(field==='value')value=+value||0;
+  if(field==='value'||field==='quantity')value=Math.max(0,+value||0);
   if(value==='')value=null;
   var patch_={};
   patch_[field]=value;
@@ -955,7 +1037,7 @@ function saveCreateLead(){
   if(!status||getTerminal().includes(status))status=clFirstStage(); // guard: lead baru tak boleh lahir terminal (won/lost butuh reason di detail)
   var c=contact?findContact(contact):null; // tautkan bila kontak sudah ada
   var newId=genId('ld');
-  dbAdd('leads',{id:newId,company:company,contact:contact,phone:phone,email:email,contactId:c?c.id:null,value:value,source:source,description:'',assignee:agentId,teamId:'t2',tags:[],segment:segment,status:status,nextAction:null,nextActionAt:null,createdAt:new Date().toISOString(),stageEnteredAt:new Date().toISOString()});
+  dbAdd('leads',{id:newId,company:company,contact:contact,phone:phone,email:email,contactId:c?c.id:null,value:value,quantity:0,source:source,description:'',assignee:agentId,teamId:'t2',tags:[],segment:segment,status:status,nextAction:null,nextActionAt:null,createdAt:new Date().toISOString(),stageEnteredAt:new Date().toISOString()});
   dbAdd('leadActivities',{id:genId('la'),leadId:newId,type:'created',actor:'system',text:'Lead dibuat',detail:'Assignee: '+(DB.agents.find(a=>a.id===agentId)?.name||'-'),at:new Date().toISOString()});
   closeCreateLead();
   renderLeads();

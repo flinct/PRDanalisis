@@ -697,60 +697,11 @@ function RoadmapPage() {
   React.useEffect(() => { (async () => { const v = await loadRoadmapIDB("roadmap_op_edits_v1"); if (v && typeof v === "object") setOpEdits(v); opEditsLoaded.current = true; })(); }, []);
   React.useEffect(() => { if (opEditsLoaded.current) saveRoadmapIDB(opEdits, "roadmap_op_edits_v1"); }, [opEdits]);
   const setOpEdit = (wpId, field, val) => setOpEdits((p) => ({ ...p, [wpId]: { ...(p[wpId] || {}), [field]: val } }));
-  // ── AI effort estimate overlay (keyed by wp.id). Draft-saran dari Hermes (grep BE+FE), bisa di-override manual. ──
-  // Shape per wp: { category, confidence, devHours, qaHours, evidence[], analogs[], reasoning, assumptions[], researchCited[],
-  //   ts, override:{devHours?,qaHours?} }. Tidak auto-recompute — hanya saat tombol Estimasi diklik.
-  const [opEstimate, setOpEstimate] = React.useState({});
-  const opEstimateLoaded = React.useRef(false);
-  const [opEstState, setOpEstState] = React.useState({}); // {wpId: 'running'|error string}
-  React.useEffect(() => { (async () => { const v = await loadRoadmapIDB("roadmap_op_estimate_v1"); if (v && typeof v === "object") setOpEstimate(v); opEstimateLoaded.current = true; })(); }, []);
-  React.useEffect(() => { if (opEstimateLoaded.current) saveRoadmapIDB(opEstimate, "roadmap_op_estimate_v1"); }, [opEstimate]);
-  // effective hours untuk 1 wp: manual override menang atas AI draft (pola planner: saran bisa di-override).
-  const estHoursOf = (wpId) => {
-    const e = opEstimate[wpId]; if (!e) return { dev: null, qa: null, src: null };
-    const ov = e.override || {};
-    return {
-      dev: ov.devHours != null ? ov.devHours : (e.devHours != null ? e.devHours : null),
-      qa: ov.qaHours != null ? ov.qaHours : (e.qaHours != null ? e.qaHours : null),
-      src: (ov.devHours != null || ov.qaHours != null) ? "manual" : "ai",
-    };
-  };
-  const setEstOverride = (wpId, field, val) => setOpEstimate((p) => {
-    const cur = p[wpId] || {}; const num = val === "" || val == null ? null : Number(val);
-    return { ...p, [wpId]: { ...cur, override: { ...(cur.override || {}), [field]: (num != null && Number.isFinite(num)) ? num : null } } };
-  });
-  // Trigger Hermes estimate: POST wp context → store returned JSON draft. Non-recompute unless re-clicked.
-  const estimateWp = async (wp) => {
-    if (opEstState[wp.id] === "running") return; // guard double-click (button is also disabled)
-    const v = opRowView(wp);
-    setOpEstState((s) => ({ ...s, [wp.id]: "running" }));
-    // AbortController: estimate can take 1-4 min; without a client timeout a stalled request
-    // keeps the fetch (and its pending render) alive indefinitely — contributed to the tab crash.
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 310000); // just over server hard-kill (300s)
-    try {
-      const body = { id: wp.id, subject: v.subject || wp.subject || "", description: v.desc || String(wp.description || ""),
-        area: (msDocs[wp.id] && msDocs[wp.id].area) || "", category: (msDocs[wp.id] && msDocs[wp.id].category) || "", typeName: v.opType || wp.typeName || "" };
-      const r = await fetch("/api/dashboard/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
-      const d = await r.json();
-      if (r.status === 429) throw new Error(d.error || "estimasi lain sedang berjalan");
-      if (!d.ok || !d.estimate) throw new Error(d.error || "estimasi gagal — output tak valid");
-      const est = d.estimate;
-      setOpEstimate((p) => ({ ...p, [wp.id]: {
-        category: est.category || "", confidence: est.confidence || "low",
-        devHours: est.devHours != null ? Number(est.devHours) : null, qaHours: est.qaHours != null ? Number(est.qaHours) : null,
-        evidence: Array.isArray(est.evidence) ? est.evidence : [], analogs: Array.isArray(est.analogs) ? est.analogs : [],
-        reasoning: est.reasoning || "", assumptions: Array.isArray(est.assumptions) ? est.assumptions : [],
-        researchCited: Array.isArray(est.researchCited) ? est.researchCited : [],
-        ts: Date.now(), override: (p[wp.id] && p[wp.id].override) || {},
-      } }));
-      setOpEstState((s) => ({ ...s, [wp.id]: null }));
-    } catch (e) {
-      setOpEstState((s) => ({ ...s, [wp.id]: e.name === "AbortError" ? "timeout — estimasi terlalu lama (>5 menit)" : (e.message || "gagal") }));
-    } finally {
-      clearTimeout(timer);
-    }
-  };
+  // ── AI effort estimate ──
+  // PERF: state estimate TIDAK boleh tinggal di RoadmapPage. Pohon roadmap ~94K DOM node; tiap
+  // setState di sini me-render ulang seluruh list → freeze/crash tab (bug browser crash 2026-10-21).
+  // Dipindah ke komponen mandiri EstimatePanel (lihat sebelum OpDetailPanel): state + fetch + IDB
+  // read-modify-write per wp.id lokal, jadi klik "Estimasi" hanya re-render panel kecil, bukan 94K node.
   // ── Parse ROADMAP-META block dari OP description → {impact,effort,testing,dependency}. ──
   // Source of truth saat overlay opEdits KOSONG untuk field meta. Dipakai opRowView sebagai fallback,
   // supaya metric yang sudah tersimpan di OP tidak hilang saat user mengedit sebagian field lalu push.
@@ -1696,6 +1647,109 @@ function RoadmapPage() {
       </div>
     </div>
   );
+  // ── EstimatePanel — SELF-CONTAINED: state + fetch + IDB read-modify-write MILIK panel ini.
+  // Kenapa mandiri: pohon roadmap ~94K DOM node. Kalau state estimate di RoadmapPage, tiap setState
+  // (running / hasil / override) me-render ulang seluruh list → freeze/crash (bug 2026-10-21).
+  // Di sini setState hanya re-render panel kecil ini. IDB key sama (roadmap_op_estimate_v1) supaya
+  // ikut ke-persist ke seed; baca/tulis read-modify-write per wp.id, tak menyentuh state global.
+  const EstimatePanel = ({ wp, ctx, effortFb, testingFb, estWFb }) => {
+    const [est, setEst] = React.useState(null);     // { category, confidence, devHours, qaHours, evidence[], ... , override:{} }
+    const [st, setSt] = React.useState(null);        // null | 'running' | error string
+    const loadedRef = React.useRef(false);
+    // load existing estimate for this wp from IDB (once on mount)
+    React.useEffect(() => { let dead = false; (async () => {
+      try { const all = await window.loadRoadmapIDB("roadmap_op_estimate_v1"); if (!dead && all && all[wp.id]) setEst(all[wp.id]); } catch (_) {}
+      loadedRef.current = true;
+    })(); return () => { dead = true; }; }, [wp.id]);
+    // persist this wp's estimate back into the shared IDB map (read-modify-write, no global state churn)
+    const persist = async (next) => {
+      try { const all = (await window.loadRoadmapIDB("roadmap_op_estimate_v1")) || {};
+        if (next == null) delete all[wp.id]; else all[wp.id] = next;
+        await window.saveRoadmapIDB(all, "roadmap_op_estimate_v1"); } catch (_) {}
+    };
+    const effHours = (() => {
+      if (!est) return { dev: null, qa: null, src: null };
+      const ov = est.override || {};
+      return { dev: ov.devHours != null ? ov.devHours : (est.devHours != null ? est.devHours : null),
+        qa: ov.qaHours != null ? ov.qaHours : (est.qaHours != null ? est.qaHours : null),
+        src: (ov.devHours != null || ov.qaHours != null) ? "manual" : "ai" };
+    })();
+    const setOverride = (field, val) => setEst((cur) => {
+      const num = val === "" || val == null ? null : Number(val);
+      const next = { ...(cur || {}), override: { ...((cur && cur.override) || {}), [field]: (num != null && Number.isFinite(num)) ? num : null } };
+      persist(next); return next;
+    });
+    const run = async () => {
+      if (st === "running") return;
+      setSt("running");
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 310000); // just over server hard-kill (300s)
+      try {
+        const r = await fetch("/api/dashboard/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: wp.id, ...ctx }), signal: ctrl.signal });
+        const d = await r.json();
+        if (r.status === 429) throw new Error(d.error || "estimasi lain sedang berjalan");
+        if (!d.ok || !d.estimate) throw new Error(d.error || "estimasi gagal — output tak valid");
+        const e = d.estimate;
+        const next = { category: e.category || "", confidence: e.confidence || "low",
+          devHours: e.devHours != null ? Number(e.devHours) : null, qaHours: e.qaHours != null ? Number(e.qaHours) : null,
+          evidence: Array.isArray(e.evidence) ? e.evidence : [], analogs: Array.isArray(e.analogs) ? e.analogs : [],
+          reasoning: e.reasoning || "", assumptions: Array.isArray(e.assumptions) ? e.assumptions : [],
+          researchCited: Array.isArray(e.researchCited) ? e.researchCited : [],
+          ts: Date.now(), override: (est && est.override) || {} };
+        setEst(next); persist(next); setSt(null);
+      } catch (e) {
+        setSt(e.name === "AbortError" ? "timeout — estimasi terlalu lama (>5 menit)" : (e.message || "gagal"));
+      } finally { clearTimeout(timer); }
+    };
+    const running = st === "running";
+    const confColor = { high: "#22c55e", medium: "#f59e0b", low: "#ef4444" }[est && est.confidence] || "#64748b";
+    const totalH = (effHours.dev != null || effHours.qa != null) ? ((effHours.dev || 0) + (effHours.qa || 0)) : null;
+    const inp = { width: 54, background: "#0C1022", color: "#fff", border: "1px solid #2A3555", borderRadius: 4, padding: "2px 5px", fontSize: 11, outline: "none", fontFamily: "inherit" };
+    return (
+      <div onClick={(e) => e.stopPropagation()} style={{display:"flex",flexDirection:"column",gap:6,padding:"8px 10px",background:"#f59e0b0a",borderRadius:6,border:"1px solid #f59e0b20",marginTop:6}}>
+        <div style={{display:"flex",alignItems:"center",gap:6}}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <span style={{fontSize:12,fontWeight:700,color:"#e5e7eb"}}>Estimate {totalH != null ? `${totalH}j (${Math.ceil(totalH/8)}h)` : ""}</span>
+          {est && <span style={{marginLeft:"auto",fontSize:9,fontWeight:700,color:confColor,border:`1px solid ${confColor}55`,borderRadius:4,padding:"1px 5px"}}>{(est.category==="new"?"baru":est.category==="update"?"update":"?")} · {est.confidence||"?"}</span>}
+        </div>
+        {!est && !running && <div style={{fontSize:10,color:"#64748b"}}>Belum diestimasi. Klik tombol untuk hitung dari repo real.</div>}
+        {running && <div style={{fontSize:10,color:"#f59e0b"}}>⏳ Hermes menganalisa repo BE+FE… (bisa 1-4 menit)</div>}
+        {typeof st === "string" && st !== "running" && <div style={{fontSize:10,color:"#ef4444"}}>⚠ {st}</div>}
+        {est && (
+          <>
+            <div style={{display:"flex",alignItems:"center",gap:8,fontSize:11,color:"#cbd5e1"}}>
+              <span style={{color:"#8B93A7"}}>Dev</span>
+              <input type="number" min="0" value={effHours.dev != null ? effHours.dev : ""} placeholder={est.devHours != null ? String(est.devHours) : "—"} onChange={(e) => setOverride("devHours", e.target.value)} style={inp} /><span style={{color:"#64748b"}}>jam</span>
+              <span style={{color:"#8B93A7",marginLeft:4}}>QA</span>
+              <input type="number" min="0" value={effHours.qa != null ? effHours.qa : ""} placeholder={est.qaHours != null ? String(est.qaHours) : "—"} onChange={(e) => setOverride("qaHours", e.target.value)} style={inp} /><span style={{color:"#64748b"}}>jam</span>
+              {effHours.src === "manual" && <span title="di-override manual" style={{fontSize:9,color:"#f59e0b",fontWeight:700}}>✎ manual</span>}
+            </div>
+            {est.reasoning && <div style={{fontSize:10,color:"#94a3b8",lineHeight:1.4}}>{est.reasoning}</div>}
+            {!!(est.evidence && est.evidence.length) && (
+              <details style={{fontSize:10}}>
+                <summary style={{cursor:"pointer",color:"#3b82f6"}}>Evidence ({est.evidence.length} file)</summary>
+                <div style={{display:"flex",flexDirection:"column",gap:2,marginTop:3}}>
+                  {est.evidence.map((ev, i) => <code key={i} style={{color:"#8B93A7",fontSize:9,wordBreak:"break-all"}}>{ev}</code>)}
+                </div>
+              </details>
+            )}
+            {!!(est.assumptions && est.assumptions.length) && (
+              <details style={{fontSize:10}}>
+                <summary style={{cursor:"pointer",color:"#a78bfa"}}>Asumsi ({est.assumptions.length})</summary>
+                <ul style={{margin:"3px 0 0 14px",padding:0,color:"#8B93A7",fontSize:9}}>{est.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
+              </details>
+            )}
+            {!!(est.researchCited && est.researchCited.length) && (
+              <div style={{fontSize:9,color:"#64748b"}}>Sumber: {est.researchCited.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" style={{color:"#3b82f6",marginRight:6}}>[{i+1}]</a>)}</div>
+            )}
+            <div style={{fontSize:9,color:"#475569"}}>Draft AI · {est.ts ? new Date(est.ts).toLocaleString() : ""}</div>
+          </>
+        )}
+        <button type="button" onClick={run} disabled={running} style={{alignSelf:"flex-start",background:running?"#1e293b":"transparent",color:running?"#64748b":"#f59e0b",border:"1px solid #f59e0b",borderRadius:5,padding:"3px 11px",fontSize:10,fontWeight:700,cursor:running?"default":"pointer"}}>{running ? "Menghitung…" : est ? "⚡ Estimasi ulang" : "⚡ Estimasi (AI)"}</button>
+        <div style={{fontSize:9,color:"#475569"}}>Fallback H/M/L: Dev {effortFb}w · QA {testingFb}w = {estWFb}w</div>
+      </div>
+    );
+  };
   const OpDetailPanel = ({ wp, opWk = null, monthLabel = "" }) => {
     const v = opRowView(wp);
     // doc-entry draft MILIK panel ini (bukan RoadmapPage) — typing tidak boleh re-render list.
@@ -1733,7 +1787,7 @@ function RoadmapPage() {
                     return (
                     <div style={OS.root}>
                       {/* ── Task Information ── */}
-                      <div style={{...OS.card,flex:"0 0 28%"}}>
+                      <div style={{...OS.card,flex:"0 0 28%",minWidth:0,maxWidth:"28%"}}>
                         <div style={OS.hdr}>
                           <svg style={ic} viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg>
                           Task Information<span style={OS.id}>OP #{wp.id}</span>
@@ -1741,7 +1795,7 @@ function RoadmapPage() {
                         <div style={OS.label}>Title</div>
                         <div style={OS.input}><InlineEdit value={v.subject} onSave={(x) => setOpEdit(wp.id, "subject", x)} placeholder="Judul task" style={{fontSize:12,color:"#fff",background:"none",border:"none",padding:0,width:"100%"}} /></div>
                         <div style={OS.label}>Description</div>
-                        <div style={{...OS.input,alignItems:"stretch"}}><InlineEdit value={v.desc} onSave={(x) => setOpEdit(wp.id, "desc", x)} multiline placeholder="Tambah deskripsi…" viewMaxHeight={240} style={{fontSize:11,color:"#fff",background:"none",border:"none",padding:0,width:"100%",lineHeight:1.4,display:"block"}} /></div>
+                        <div style={{...OS.input,alignItems:"stretch",minWidth:0,overflow:"hidden"}}><InlineEdit value={v.desc} onSave={(x) => setOpEdit(wp.id, "desc", x)} multiline placeholder="Tambah deskripsi…" viewMaxHeight={240} style={{fontSize:11,color:"#fff",background:"none",border:"none",padding:0,width:"100%",minWidth:0,lineHeight:1.4,display:"block"}} /></div>
                         {(() => {
                           const override = (msDocs[wp.id] && msDocs[wp.id].category) || "";
                           const effective = override || suggestCategory(wp.subject || wp.typeName || "", wp.description || "");
@@ -1897,58 +1951,11 @@ function RoadmapPage() {
                             <div onClick={(e) => e.stopPropagation()}><RoadmapDropdown value={lv||"—"} options={EIM_OPTS} colorMap={eim} w={COLW.eim} radius={4} onChange={(x) => setOpEdit(wp.id, field, x)} /></div>
                           </div>
                         ))}
-                        {/* ── Estimate (AI, jam-orang selaras OP) — klik tombol → Hermes grep BE+FE, klasifikasi, estimasi. Draft bisa di-override manual. ── */}
-                        {(() => {
-                          const est = opEstimate[wp.id]; const eff = estHoursOf(wp.id); const st = opEstState[wp.id];
-                          const running = st === "running";
-                          const confColor = { high: "#22c55e", medium: "#f59e0b", low: "#ef4444" }[est && est.confidence] || "#64748b";
-                          const totalH = (eff.dev != null || eff.qa != null) ? ((eff.dev || 0) + (eff.qa || 0)) : null;
-                          const inp = { width: 54, background: "#0C1022", color: "#fff", border: "1px solid #2A3555", borderRadius: 4, padding: "2px 5px", fontSize: 11, outline: "none", fontFamily: "inherit" };
-                          return (
-                          <div onClick={(e) => e.stopPropagation()} style={{display:"flex",flexDirection:"column",gap:6,padding:"8px 10px",background:"#f59e0b0a",borderRadius:6,border:"1px solid #f59e0b20",marginTop:6}}>
-                            <div style={{display:"flex",alignItems:"center",gap:6}}>
-                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                              <span style={{fontSize:12,fontWeight:700,color:"#e5e7eb"}}>Estimate {totalH != null ? `${totalH}j (${Math.ceil(totalH/8)}h)` : ""}</span>
-                              {est && <span style={{marginLeft:"auto",fontSize:9,fontWeight:700,color:confColor,border:`1px solid ${confColor}55`,borderRadius:4,padding:"1px 5px"}}>{(est.category==="new"?"baru":est.category==="update"?"update":"?")} · {est.confidence||"?"}</span>}
-                            </div>
-                            {!est && !running && <div style={{fontSize:10,color:"#64748b"}}>Belum diestimasi. Klik tombol untuk hitung dari repo real.</div>}
-                            {running && <div style={{fontSize:10,color:"#f59e0b"}}>⏳ Hermes menganalisa repo BE+FE… (bisa 1-4 menit)</div>}
-                            {typeof st === "string" && st !== "running" && <div style={{fontSize:10,color:"#ef4444"}}>⚠ {st}</div>}
-                            {est && (
-                              <>
-                                <div style={{display:"flex",alignItems:"center",gap:8,fontSize:11,color:"#cbd5e1"}}>
-                                  <span style={{color:"#8B93A7"}}>Dev</span>
-                                  <input type="number" min="0" value={eff.dev != null ? eff.dev : ""} placeholder={est.devHours != null ? String(est.devHours) : "—"} onChange={(e) => setEstOverride(wp.id, "devHours", e.target.value)} style={inp} /><span style={{color:"#64748b"}}>jam</span>
-                                  <span style={{color:"#8B93A7",marginLeft:4}}>QA</span>
-                                  <input type="number" min="0" value={eff.qa != null ? eff.qa : ""} placeholder={est.qaHours != null ? String(est.qaHours) : "—"} onChange={(e) => setEstOverride(wp.id, "qaHours", e.target.value)} style={inp} /><span style={{color:"#64748b"}}>jam</span>
-                                  {eff.src === "manual" && <span title="di-override manual" style={{fontSize:9,color:"#f59e0b",fontWeight:700}}>✎ manual</span>}
-                                </div>
-                                {est.reasoning && <div style={{fontSize:10,color:"#94a3b8",lineHeight:1.4}}>{est.reasoning}</div>}
-                                {!!(est.evidence && est.evidence.length) && (
-                                  <details style={{fontSize:10}}>
-                                    <summary style={{cursor:"pointer",color:"#3b82f6"}}>Evidence ({est.evidence.length} file)</summary>
-                                    <div style={{display:"flex",flexDirection:"column",gap:2,marginTop:3}}>
-                                      {est.evidence.map((ev, i) => <code key={i} style={{color:"#8B93A7",fontSize:9,wordBreak:"break-all"}}>{ev}</code>)}
-                                    </div>
-                                  </details>
-                                )}
-                                {!!(est.assumptions && est.assumptions.length) && (
-                                  <details style={{fontSize:10}}>
-                                    <summary style={{cursor:"pointer",color:"#a78bfa"}}>Asumsi ({est.assumptions.length})</summary>
-                                    <ul style={{margin:"3px 0 0 14px",padding:0,color:"#8B93A7",fontSize:9}}>{est.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
-                                  </details>
-                                )}
-                                {!!(est.researchCited && est.researchCited.length) && (
-                                  <div style={{fontSize:9,color:"#64748b"}}>Sumber: {est.researchCited.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" style={{color:"#3b82f6",marginRight:6}}>[{i+1}]</a>)}</div>
-                                )}
-                                <div style={{fontSize:9,color:"#475569"}}>Draft AI · {est.ts ? new Date(est.ts).toLocaleString() : ""}</div>
-                              </>
-                            )}
-                            <button type="button" onClick={() => estimateWp(wp)} disabled={running} style={{alignSelf:"flex-start",background:running?"#1e293b":"transparent",color:running?"#64748b":"#f59e0b",border:"1px solid #f59e0b",borderRadius:5,padding:"3px 11px",fontSize:10,fontWeight:700,cursor:running?"default":"pointer"}}>{running ? "Menghitung…" : est ? "⚡ Estimasi ulang" : "⚡ Estimasi (AI)"}</button>
-                            <div style={{fontSize:9,color:"#475569"}}>Fallback H/M/L: Dev {(DEV_WEEKS[v.effort]||4)}w · QA {(QA_WEEKS[v.testing]||2)}w = {estW}w</div>
-                          </div>
-                          );
-                        })()}
+                        {/* ── Estimate (AI) — komponen mandiri (state lokal, anti re-render 94K node). ── */}
+                        <EstimatePanel wp={wp}
+                          ctx={{ subject: v.subject || wp.subject || "", description: v.desc || String(wp.description || ""),
+                            area: (msDocs[wp.id] && msDocs[wp.id].area) || "", category: (msDocs[wp.id] && msDocs[wp.id].category) || "", typeName: v.opType || wp.typeName || "" }}
+                          effortFb={DEV_WEEKS[v.effort]||4} testingFb={QA_WEEKS[v.testing]||2} estWFb={estW} />
                         <div style={OS.div}/>
                         <div style={OS.sec}>
                           <h5 style={OS.secH}>
