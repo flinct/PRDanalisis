@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precedence Preview — Manual vs Auto-schedule</title>
+<style>
+  :root{--bg:#0B0F15;--panel:#0f172a;--panel2:#111827;--border:#1e293b;--border2:#263244;--txt:#E6EAF1;--muted:#94a3b8;--dim:#475569;--dim2:#64748b;--accent:#3b82f6;--amber:#f59e0b;--green:#22c55e;--purple:#a78bfa;--red:#ef4444;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 -apple-system,Segoe UI,Roboto,Inter,sans-serif;}
+  h1{font-size:16px;margin:0}
+  .wrap{padding:14px 20px;}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+  .sub{color:var(--muted);font-size:11px;max-width:900px}
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;background:var(--panel);border:1px solid var(--border);border-radius:10px;margin:10px 0}
+  .fld{display:flex;flex-direction:column;gap:3px}
+  .fld label{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim2);font-weight:700}
+  .fld input{background:#0b1220;border:1px solid var(--border2);border-radius:6px;color:var(--txt);padding:5px 8px;font-size:12px;outline:none}
+  .fld input[type=date]{color-scheme:dark}
+  .div{width:1px;height:30px;background:var(--border)}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer}
+  .btn.amber{background:var(--amber);color:#1c1917}
+  .btn.ghost{background:transparent;border:1px solid var(--border2);color:var(--muted)}
+  .chk{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);cursor:pointer}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:6px 0 8px;align-items:center}
+  .legend .b{display:inline-block;width:26px;height:11px;border-radius:5px;margin-right:5px;vertical-align:middle}
+  .solidbar{background:#3b82f6}
+  .hatchbar{background:#1e3a8a;background-image:repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 3px,transparent 3px,transparent 7px);border:1px solid #60a5fa}
+  .tag{font-size:9px;font-weight:800;padding:1px 6px;border-radius:4px}
+  .tag.manual{background:#3b82f633;color:#93c5fd}
+  .tag.auto{background:#f59e0b33;color:#fbbf24}
+  .tag.over{background:#a78bfa33;color:#c4b5fd}
+
+  .rm{overflow:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;max-height:72vh}
+  .rm-inner{display:inline-block;min-width:100%}
+  .rm-head{display:flex;align-items:center;gap:4px;padding:7px 12px;white-space:nowrap;background:#111827;border-radius:8px;margin:8px;position:sticky;top:0;z-index:7}
+  .row{display:flex;align-items:stretch;gap:4px;padding:0 12px;white-space:nowrap}
+  .row.main{padding-top:5px}
+  .row.ghost{padding-bottom:6px;opacity:.95}
+  .row:hover{background:#0f172a44}
+  .c-id{width:46px;flex:0 0 46px;color:var(--dim);font-size:10px;display:flex;align-items:center}
+  .c-task{width:230px;flex:0 0 230px;color:#f1f5f9;font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+  .c-tag{width:78px;flex:0 0 78px;display:flex;align-items:center;gap:3px}
+  .c-est{width:92px;flex:0 0 92px;font-size:10px;color:var(--muted);display:flex;align-items:center}
+  .hdr{font-size:10px;font-weight:700;color:#e5e7eb;display:flex;align-items:center}
+  .ghostlabel{width:46px;flex:0 0 46px}
+  .ghosthint{flex:0 0 308px;font-size:9px;color:var(--dim2);display:flex;align-items:center;gap:5px;padding-left:46px}
+
+  .tl-head{display:flex;flex-direction:column;flex:0 0 auto}
+  .tl-mrow,.tl-wrow{display:flex}
+  .tl-mlabel{font-size:9px;font-weight:800;color:var(--muted);padding:2px 0 3px;border-left:1px solid var(--border);border-bottom:1px solid var(--border);text-align:center;flex:0 0 auto}
+  .tl-wk{font-size:8px;color:var(--dim);text-align:center;border-left:1px solid #16202e;padding:2px 0;flex:0 0 auto}
+  .tl-cell{position:relative;flex:0 0 auto;border-left:1px solid var(--border);background-image:linear-gradient(to right,#121c29 1px,transparent 1px);background-repeat:repeat-x}
+  .tl-cell.main{height:30px}
+  .tl-cell.ghost{height:22px}
+  .bar{position:absolute;border-radius:5px;display:flex;align-items:center;overflow:hidden}
+  .bar b{font-size:7px;color:#fff;padding:0 4px;font-weight:700;white-space:nowrap}
+  /* manual solid */
+  .bar.m-dev{background:#3b82f6;height:10px;top:4px}
+  .bar.m-qa{background:#22c55e;height:9px;top:17px}
+  /* auto hatched */
+  .bar.a-dev{background:#1e3a8a;background-image:repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 3px,transparent 3px,transparent 7px);border:1px solid #60a5fa;height:10px;top:3px}
+  .bar.a-qa{background:#14532d;background-image:repeating-linear-gradient(45deg,#4ade80 0,#4ade80 3px,transparent 3px,transparent 7px);border:1px solid #4ade80;height:9px;top:14px}
+  .vline{position:absolute;top:0;bottom:0;width:2px;pointer-events:none}
+  .vline.anchor{background:var(--amber);z-index:4}.vline.today{background:var(--red);z-index:5}
+  .note{font-size:10px;color:var(--dim2)}
+  .kpis{display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 6px}
+  .pill{background:var(--panel2);border:1px solid var(--border);border-radius:16px;padding:4px 11px;font-size:11px;font-weight:700;display:flex;gap:5px;align-items:center}
+  .pill .n{font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Precedence Preview</h1>
+    <span class="sub">prototype — aturan <b>Manual &gt; Auto-schedule</b>. Semua task dihitung auto-schedule, tapi task yang punya bar manual tetap pakai manual (solid). Usulan auto untuk task itu dirender sebagai <b>ghost hatched di sub-baris DI BAWAH</b> baris manual-nya, biar selisih kelihatan. Scheduler 1:1 PlannerEngine.</span>
+  </div>
+
+  <div class="toolbar">
+    <div class="fld"><label>Anchor date</label><input type="date" id="anchor" value="2026-10-05"></div>
+    <div class="fld"><label>Jam / hari</label><input type="number" id="wh" min="1" max="24" value="8" style="width:56px"></div>
+    <div class="fld"><label>Dev</label><input type="number" id="ndev" min="1" max="9" value="1" style="width:46px"></div>
+    <div class="fld"><label>QA</label><input type="number" id="nqa" min="1" max="9" value="1" style="width:46px"></div>
+    <button class="btn amber" id="run">⚡ Auto-schedule semua</button>
+    <div class="div"></div>
+    <label class="chk"><input type="checkbox" id="showGhost" checked> Tampilkan usulan auto (ghost) utk task manual</label>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+  <div class="legend">
+    <span><i class="b" style="background:#3b82f6"></i>Manual Dev (solid) — <b>menang</b></span>
+    <span><i class="b" style="background:#22c55e"></i>Manual QA (solid)</span>
+    <span><i class="b hatchbar"></i>Auto Dev/QA (hatched + border)</span>
+    <span><span class="tag manual">✋ manual</span></span>
+    <span><span class="tag auto">⚡ auto</span></span>
+    <span><span class="tag over">✋+⚡ override</span></span>
+    <span><i class="b" style="background:var(--amber);width:3px"></i>Anchor</span>
+    <span><i class="b" style="background:var(--red);width:3px"></i>Hari ini</span>
+  </div>
+
+  <div class="rm" id="rm"><div class="rm-inner" id="rmInner"></div></div>
+  <div class="note" id="hint" style="margin-top:6px"></div>
+</div>
+
+<script>
+/* ===== scheduler 1:1 PlannerEngine (ringkas) ===== */
+var DAY_MS=86400000;
+function iso(d){return d.toISOString().slice(0,10);}
+function parseISO(s){return new Date(s+"T00:00:00Z");}
+function isWorkday(d){var w=d.getUTCDay();return w>=1&&w<=5;}
+function addDays(d,n){return new Date(d.getTime()+n*DAY_MS);}
+function maxISO(a){return a.slice().sort().pop();}
+function nthWorkday(s,n){var d=parseISO(s),c=0;while(c<n){if(isWorkday(d))c++;if(c<n)d=addDays(d,1);}return iso(d);}
+function nextWorkday(s){var d=addDays(parseISO(s),1);while(!isWorkday(d))d=addDays(d,1);return iso(d);}
+function hToD(h,wh){return Math.ceil((h||0)/(wh>0?wh:8));}
+var ORD_STATUS={now:0,next:1,backlog:2,done:3},ORD_PR={P0:0,P1:1,P2:2,P3:3},ORD_LV={H:3,M:2,L:1,"":0};
+function metricScore(t){var i=ORD_LV[t.impact]||0,e=ORD_LV[t.effort]||2,tt=ORD_LV[t.testing]||2;return i*100+(4-e)*10+(4-tt);}
+function orderCmp(a,b){return (ORD_STATUS[a.status]-ORD_STATUS[b.status])||((ORD_PR[a.priority]||3)-(ORD_PR[b.priority]||3))||metricScore(b)-metricScore(a);}
+function computeSchedule(tasks,ndev,nqa,anchor,wh){
+  wh=wh>0?wh:8;
+  var devFree=[],qaFree=[];for(var i=0;i<Math.max(1,ndev);i++)devFree.push(anchor);for(var j=0;j<Math.max(1,nqa);j++)qaFree.push(anchor);
+  function early(a){var b=0;for(var i=1;i<a.length;i++)if(a[i]<a[b])b=i;return b;}
+  var active=tasks.filter(function(t){return t.status!=="done"&&((t.devHours>0)||(t.qaHours>0));});
+  active=active.slice().sort(orderCmp);
+  var result={};
+  active.forEach(function(t){
+    var dl=early(devFree),dN=t.devHours>0?hToD(t.devHours,wh):0;
+    var ds=devFree[dl];while(!isWorkday(parseISO(ds)))ds=nextWorkday(ds);
+    var de=dN>0?nthWorkday(ds,dN):ds;devFree[dl]=nextWorkday(de);
+    var ql=early(qaFree),qN=t.qaHours>0?hToD(t.qaHours,wh):0;
+    var qs=maxISO([qaFree[ql],nextWorkday(de)]);while(!isWorkday(parseISO(qs)))qs=nextWorkday(qs);
+    var qe=qN>0?nthWorkday(qs,qN):qs;qaFree[ql]=nextWorkday(qe);
+    result[t.id]={devStart:ds,devEnd:de,qaStart:qs,qaEnd:qe,devDays:dN,qaDays:qN};
+  });
+  return result;
+}
+
+/* ===== data: skenario eksplisit — manual-only, auto-only, manual+auto ===== */
+var TASKS=[
+  {id:101,subject:"Collaborator role",status:"now",priority:"P0",impact:"H",effort:"M",testing:"M",devHours:40,qaHours:24,
+   manual:{startDate:"2026-10-05",dueDate:"2026-10-16"}},                 // manual + auto (override)
+  {id:102,subject:"Snooze Conversation",status:"now",priority:"P0",impact:"H",effort:"M",testing:"L",devHours:32,qaHours:8,
+   manual:null},                                                          // auto-only
+  {id:103,subject:"Hold state (SLA)",status:"next",priority:"P1",impact:"H",effort:"H",testing:"H",devHours:80,qaHours:40,
+   manual:{startDate:"2026-11-02",dueDate:"2026-12-11"}},                 // manual + auto (override, beda jauh)
+  {id:104,subject:"Related Conversations",status:"next",priority:"P1",impact:"M",effort:"H",testing:"M",devHours:56,qaHours:24,
+   manual:null},                                                          // auto-only
+  {id:105,subject:"Room Reminder",status:"backlog",priority:"P2",impact:"M",effort:"L",testing:"L",devHours:16,qaHours:8,
+   manual:{startDate:"2026-10-19",dueDate:"2026-10-23"}},                 // manual-only feel (auto juga ada)
+  {id:106,subject:"Dok teknis (no estimate)",status:"backlog",priority:"P3",impact:"L",effort:"L",testing:"L",devHours:null,qaHours:null,
+   manual:null},                                                          // no estimate → tak terjadwal
+];
+
+var MON=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+var WK_PX=46,MIN_MONTHS=4;
+var state={sched:null,showGhost:true};
+function $(id){return document.getElementById(id);}
+function fmtD(s){var d=parseISO(s);return d.getUTCDate()+" "+MON[d.getUTCMonth()];}
+function weeksInMonth(y,m){return Math.ceil(new Date(Date.UTC(y,m+1,0)).getUTCDate()/7);}
+function monthsSpan(f,t){var a=parseISO(f),y=a.getUTCFullYear(),m=a.getUTCMonth(),o=[];var b=parseISO(t),ey=b.getUTCFullYear(),em=b.getUTCMonth(),g=0;while((y<ey||(y===ey&&m<=em))&&g++<60){o.push({y:y,m:m});m++;if(m>11){m=0;y++;}}return o;}
+function dateToX(ms,s){var d=parseISO(s),dy=d.getUTCFullYear(),dm=d.getUTCMonth(),dd=d.getUTCDate(),x=0;for(var i=0;i<ms.length;i++){var mw=weeksInMonth(ms[i].y,ms[i].m);if(ms[i].y===dy&&ms[i].m===dm)return x+((dd-1)/7)*WK_PX;x+=mw*WK_PX;}return x;}
+
+function render(){
+  var sched=state.sched,anchor=$("anchor").value||"2026-10-05";
+  // window
+  var minISO=anchor,maxEnd=anchor;
+  TASKS.forEach(function(t){var r=sched&&sched[t.id];if(t.manual){if(t.manual.startDate<minISO)minISO=t.manual.startDate;if(t.manual.dueDate>maxEnd)maxEnd=t.manual.dueDate;}if(r){if(r.devStart<minISO)minISO=r.devStart;if(r.qaEnd>maxEnd)maxEnd=r.qaEnd;}});
+  var months=monthsSpan(minISO.slice(0,8)+"01",maxEnd);
+  if(months.length<MIN_MONTHS){var last=months[months.length-1]||{y:2026,m:9},y=last.y,m=last.m;while(months.length<MIN_MONTHS){m++;if(m>11){m=0;y++;}months.push({y:y,m:m});}}
+  var tlW=months.reduce(function(a,mo){return a+weeksInMonth(mo.y,mo.m)*WK_PX;},0);
+  var ax=dateToX(months,anchor),todayX=dateToX(months,iso(new Date()));
+
+  // header
+  var tlHead="<div class='tl-head'><div class='tl-mrow'>";
+  months.forEach(function(mo){tlHead+="<div class='tl-mlabel' style='width:"+(weeksInMonth(mo.y,mo.m)*WK_PX)+"px'>"+MON[mo.m]+" "+mo.y+"</div>";});
+  tlHead+="</div><div class='tl-wrow'>";
+  months.forEach(function(mo){var mw=weeksInMonth(mo.y,mo.m);for(var k=1;k<=mw;k++)tlHead+="<div class='tl-wk' style='width:"+WK_PX+"px'>W"+k+"</div>";});
+  tlHead+="</div></div>";
+  var head="<div class='rm-head'><div class='c-id hdr'>#</div><div class='c-task hdr'>Task</div><div class='c-tag hdr'>Source</div><div class='c-est hdr'>Est d/q</div>"+tlHead+"</div>";
+
+  var vlines="<div class='vline anchor' style='left:"+ax+"px'></div>"+((todayX>=0&&todayX<=tlW)?"<div class='vline today' style='left:"+todayX+"px'></div>":"");
+  function gridcell(cls){return "<div class='tl-cell "+cls+"' style='width:"+tlW+"px;background-size:"+WK_PX+"px 100%'>";}
+
+  var out="",nOver=0,nAuto=0,nManual=0,nNo=0;
+  TASKS.sort(orderCmp).forEach(function(t){
+    var r=sched?sched[t.id]:null;
+    var hasManual=!!t.manual, hasAuto=!!r;
+    var tag,tagTxt;
+    if(hasManual&&hasAuto){tag="over";tagTxt="✋+⚡ override";nOver++;}
+    else if(hasManual){tag="manual";tagTxt="✋ manual";nManual++;}
+    else if(hasAuto){tag="auto";tagTxt="⚡ auto";nAuto++;}
+    else {tag="";tagTxt="— no est";nNo++;}
+    var est=(t.devHours!=null?t.devHours+"h":"—")+" / "+(t.qaHours!=null?t.qaHours+"h":"—");
+
+    // ── MAIN row: winner bar (manual if exists, else auto) ──
+    var mainCell=gridcell("main");
+    if(hasManual){
+      var dx1=dateToX(months,t.manual.startDate),dx2=dateToX(months,t.manual.dueDate),dw=Math.max(14,dx2-dx1+WK_PX*0.4);
+      mainCell+="<div class='bar m-dev' style='left:"+dx1+"px;width:"+dw+"px' title='MANUAL "+fmtD(t.manual.startDate)+"→"+fmtD(t.manual.dueDate)+"'><b>✋ "+fmtD(t.manual.startDate)+"</b></div>";
+    } else if(hasAuto){
+      var ax1=dateToX(months,r.devStart),ax2=dateToX(months,r.devEnd),aw=Math.max(12,ax2-ax1+WK_PX*0.4);
+      mainCell+="<div class='bar a-dev' style='left:"+ax1+"px;width:"+aw+"px' title='AUTO dev "+fmtD(r.devStart)+"→"+fmtD(r.devEnd)+"'><b>⚡ "+fmtD(r.devStart)+"</b></div>";
+      if(r.qaDays>0){var aq1=dateToX(months,r.qaStart),aq2=dateToX(months,r.qaEnd),aqw=Math.max(10,aq2-aq1+WK_PX*0.4);
+        mainCell+="<div class='bar a-qa' style='left:"+aq1+"px;width:"+aqw+"px' title='AUTO qa "+fmtD(r.qaStart)+"→"+fmtD(r.qaEnd)+"'><b>QA</b></div>";}
+    }
+    mainCell+=vlines+"</div>";
+    out+="<div class='row main'><div class='c-id'>#"+t.id+"</div><div class='c-task' title='"+t.subject+"'>"+t.subject+"</div><div class='c-tag'><span class='tag "+tag+"'>"+tagTxt+"</span></div><div class='c-est'>"+est+"</div>"+mainCell+"</div>";
+
+    // ── GHOST sub-row: auto suggestion for a MANUAL task (only when both exist & toggle on) ──
+    if(hasManual&&hasAuto&&state.showGhost){
+      var g=gridcell("ghost");
+      var gx1=dateToX(months,r.devStart),gx2=dateToX(months,r.devEnd),gw=Math.max(12,gx2-gx1+WK_PX*0.4);
+      g+="<div class='bar a-dev' style='left:"+gx1+"px;width:"+gw+"px' title='USULAN AUTO dev "+fmtD(r.devStart)+"→"+fmtD(r.devEnd)+"'><b>⚡ "+fmtD(r.devStart)+"</b></div>";
+      if(r.qaDays>0){var gq1=dateToX(months,r.qaStart),gq2=dateToX(months,r.qaEnd),gqw=Math.max(10,gq2-gq1+WK_PX*0.4);
+        g+="<div class='bar a-qa' style='left:"+gq1+"px;width:"+gqw+"px' title='USULAN AUTO qa'><b>QA</b></div>";}
+      g+=vlines+"</div>";
+      var delta=dateDiff(t.manual.dueDate,r.qaEnd);
+      out+="<div class='row ghost'><div class='ghosthint'>↳ usulan auto: "+fmtD(r.devStart)+" → "+fmtD(r.qaEnd)+" "+(delta!==0?"<span style='color:#fbbf24'>("+(delta>0?"+":"")+delta+"h vs manual)</span>":"<span style='color:#22c55e'>(sama)</span>")+"</div>"+g+"</div>";
+    }
+  });
+  $("rmInner").innerHTML=head+out;
+
+  $("kpis").innerHTML=pill(TASKS.length,"Task")+pill(nManual,"Manual only","#93c5fd")+pill(nAuto,"Auto only","#fbbf24")+pill(nOver,"Override (✋+⚡)","#c4b5fd")+pill(nNo,"No estimate","#64748b");
+  $("hint").innerHTML="Aturan: <b>manual solid menang</b> di baris task. Untuk task override, usulan auto muncul sebagai <b>ghost hatched di sub-baris bawahnya</b> + selisih hari. Toggle ghost di toolbar. Semua task tetap dihitung auto (data tak hilang) — hanya render yang mengalah ke manual.";
+}
+function dateDiff(a,b){return Math.round((parseISO(b)-parseISO(a))/DAY_MS);}
+function pill(n,l,c){return "<div class='pill'><span class='n' style='color:"+(c||"#E6EAF1")+"'>"+n+"</span>"+l+"</div>";}
+
+function run(){state.sched=computeSchedule(TASKS.slice(),+$("ndev").value||1,+$("nqa").value||1,$("anchor").value,+$("wh").value||8);render();}
+$("run").addEventListener("click",run);
+["anchor","wh","ndev","nqa"].forEach(function(id){$(id).addEventListener("change",function(){if(state.sched)run();});});
+$("showGhost").addEventListener("change",function(){state.showGhost=this.checked;render();});
+run();
+</script>
+</body>
+</html>
