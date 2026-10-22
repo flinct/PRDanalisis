@@ -2,8 +2,17 @@
 
 **Tanggal:** 2026-10-22
 **File target:** `Test/modules/ui-roadmap.js` (+ mungkin `ui-planner.js`)
-**Status:** PLAN (belum eksekusi). Read-only dari OP — TIDAK menulis OP.
-**Checkpoint sebelum eksekusi:** git commit + backup file.
+**Status:** ✅ Opsi C (label) + Scheduler Model B + Hybrid interaction SELESAI. Commit `f5eb74b`, `0b102e1`, `d5d5658`. Read-only dari OP.
+**Checkpoint:** git `d928615` + backup `ui-roadmap.js.bak-20261022d`.
+
+## ✅ EKSEKUSI Opsi C (2026-10-22) — commit `f5eb74b`
+- Reuse `opTree` existing ({rows,byId,childrenOf,roots}). Tambah helper `opChildCount`, `opParentOf`, `opRelLabel`.
+- Task cell (Month View + All View) jadi 2-baris: subject + sub-label.
+  - Child: `↳ #<parentId> <parentSubject>` (abu-abu, ellipsis, title tooltip).
+  - Parent (punya child): `⊞ N sub-task`.
+- Grouping TIDAK diubah (flat), count section = parent+child otomatis.
+- **Verifikasi (dashboard asli):** All View — badge "⊞ 4/10/3 sub-task", child "↳ #3305/#3727/#4528...". Month View 2.8.3 — 3 parent badge, 15 child label (match OP). Kategori + Status→Kategori mode — label persist, no error. Vision-confirmed: label rapi, tak overflow, NOW 29 (naik dari 18 = child ikut terhitung). Non-breaking.
+- **Belum:** scheduler child-aware (jadwalkan leaf, parent opsional skip) — fase lanjut kalau perlu.
 
 ---
 

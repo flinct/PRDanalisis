@@ -1,35 +1,35 @@
-# Grafana Error Pull — last run 2026-10-22T13:13:14
+# Grafana Error Pull — last run 2026-10-22T22:31:30
 Window: 5m | total errors: 5000 (TRUNCATED at limit)
 
 | n | kategori |
 |---|---|
-| 603 | whatsapp | - | error: { |
-| 248 | whatsapp | - | Error: connect ENETUNREACH 2a03:2880:f34b:120:face:b00c:0:167:443 - Local (:::0) |
-| 248 | whatsapp | - | [90m    at createConnectionError (node:net:1678:14)[39m |
-| 248 | whatsapp | - | Error: connect ETIMEDOUT 57.144.151.32:443 |
-| 248 | whatsapp | - | [errors]: [ |
-| 243 | whatsapp | - | message: [32m'WebSocket Error ()'[39m |
-| 243 | whatsapp | - | error: [32m'Request Time-out'[39m, |
-| 243 | whatsapp | - | [90m    at TLSSocket.socketErrorListener (node:_http_client:518:5)[39m |
-| 243 | whatsapp | - | [90m    at emitErrorEvent (node:_http_client:105:11)[39m |
-| 243 | whatsapp | - | at emitErrorAndClose [90m(/app/[39mnode_modules/[4mws[24m/lib/websocket.js:1041:13[90m)[39m |
-| 40 | whatsapp | - | message: [32m'Stream Errored (conflict)'[39m |
-| 40 | whatsapp | - | error: [32m'Unknown'[39m, |
-| 36 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:42 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39mNotFoundException: Not Found Exception |
-| 36 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:42 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39m[31mFailed to drain history-sync message <hex> |
-| 34 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:13:01 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39mNotFoundException: Not Found Exception |
-| 34 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:13:01 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39m[31mFailed to drain history-sync message <hex> |
-| 30 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:13:07 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39mNotFoundException: Not Found Exception |
-| 30 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:13:07 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39m[31mFailed to drain history-sync message <hex> |
-| 30 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:46 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39mNotFoundException: Not Found Exception |
-| 30 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:46 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39m[31mFailed to drain history-sync message <hex> |
-| 30 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:45 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39mNotFoundException: Not Found Exception |
-| 30 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:45 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39m[31mFailed to drain history-sync message <hex> |
-| 28 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:03 AM [31m  ERROR[39m [38;5;3m[WhatsAppMessageService] [39mError: error:1C800064:Provider routines::bad dec |
-| 28 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:03 AM [31m  ERROR[39m [38;5;3m[WhatsAppMessageService] [39m[31mdownloadAndUploadMedia failed for <hex> (im |
-| 27 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:13:03 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39mNotFoundException: Not Found Exception |
-| 27 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:13:03 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39m[31mFailed to drain history-sync message <hex> |
-| 27 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:38 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39mNotFoundException: Not Found Exception |
-| 27 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:38 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39m[31mFailed to drain history-sync message <hex> |
-| 24 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:57 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39mNotFoundException: Not Found Exception |
-| 24 | whatsapp | - | [31m[Nest] 7  - [39m10/22/2026, 6:12:57 AM [31m  ERROR[39m [38;5;3m[HistorySyncDrainService] [39m[31mFailed to drain history-sync message <hex> |
+| 473 | whatsapp | - | Error: connect ENETUNREACH 2a03:2880:f34b:120:face:b00c:0:167:443 - Local (:::0) |
+| 472 | whatsapp | - | [90m    at createConnectionError (node:net:1678:14)[39m |
+| 472 | whatsapp | - | Error: connect ETIMEDOUT 57.144.151.32:443 |
+| 472 | whatsapp | - | [errors]: [ |
+| 471 | whatsapp | - | message: [32m'WebSocket Error ()'[39m |
+| 471 | whatsapp | - | error: [32m'Request Time-out'[39m, |
+| 470 | whatsapp | - | [90m    at TLSSocket.socketErrorListener (node:_http_client:518:5)[39m |
+| 470 | whatsapp | - | [90m    at emitErrorEvent (node:_http_client:105:11)[39m |
+| 470 | whatsapp | - | at emitErrorAndClose [90m(/app/[39mnode_modules/[4mws[24m/lib/websocket.js:1041:13[90m)[39m |
+| 12 | whatsapp | - | error: [32m'Precondition Required'[39m, |
+| 7 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:28:51 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
+| 7 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:28:51 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
+| 7 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:28:51 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
+| 5 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:30:25 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
+| 5 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:30:25 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
+| 5 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:30:25 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
+| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:30:28 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
+| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:30:28 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
+| 4 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:30:28 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
+| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:29:05 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
+| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:29:05 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
+| 4 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:29:05 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
+| 4 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:28:26 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
+| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:27:59 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
+| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:27:59 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
+| 4 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:27:59 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
+| 3 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:31:20 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
+| 3 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:31:20 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
+| 3 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:31:20 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
+| 3 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:30:52 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |

@@ -4343,8 +4343,8 @@
       "dueDate": "2048-05-13"
     },
     "1796": {
-      "startDate": "2028-01-12",
-      "dueDate": "2028-02-23"
+      "startDate": "2026-11-01",
+      "dueDate": "2026-11-30"
     },
     "1800": {
       "startDate": "2031-03-12",
@@ -4621,7 +4621,9 @@
       "impact": "M",
       "effort": "M",
       "testing": "M",
-      "prio": "P1"
+      "prio": "P1",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-11-30"
     },
     "2910": {
       "startDate": "2042-03-19",
@@ -4638,8 +4640,8 @@
       "impact": "H",
       "effort": "H",
       "testing": "H",
-      "startDate": "2026-10-01",
-      "dueDate": "2026-10-31"
+      "startDate": "2026-11-02",
+      "dueDate": "2026-11-30"
     },
     "2974": {
       "startDate": "2063-05-23",
@@ -4649,12 +4651,23 @@
       "startDate": "2030-08-14",
       "dueDate": "2030-09-25"
     },
+    "3146": {
+      "impact": "H",
+      "effort": "H",
+      "testing": "H"
+    },
     "3161": {
-      "status": "now"
+      "status": "now",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
     },
     "3162": {
       "startDate": "2042-12-24",
       "dueDate": "2043-02-04"
+    },
+    "3183": {
+      "status": "backlog",
+      "prio": "P1"
     },
     "3199": {
       "impact": "H",
@@ -4687,6 +4700,11 @@
       "devEffortHours": 80,
       "qaTestingHours": 40
     },
+    "3327": {
+      "impact": "L",
+      "effort": "L",
+      "testing": "L"
+    },
     "3412": {
       "startDate": "2037-10-21",
       "dueDate": "2037-12-02"
@@ -4712,7 +4730,10 @@
     "3727": {
       "impact": "H",
       "effort": "H",
-      "testing": "M"
+      "testing": "M",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-11-30",
+      "status": "now"
     },
     "3732": {
       "impact": "H",
@@ -4750,7 +4771,7 @@
       "effort": "H",
       "testing": "H",
       "startDate": "2026-10-01",
-      "dueDate": "2026-10-24"
+      "dueDate": "2026-11-30"
     },
     "4046": {
       "startDate": "2027-07-21",
@@ -4768,7 +4789,7 @@
       "effort": "H",
       "testing": "L",
       "startDate": "2026-10-01",
-      "dueDate": "2026-10-17"
+      "dueDate": "2026-10-31"
     },
     "4171": {
       "startDate": "2029-01-31",
@@ -4790,8 +4811,11 @@
       "dueDate": "2037-09-23"
     },
     "4432": {
-      "startDate": "2034-11-01",
-      "dueDate": "2034-12-13"
+      "startDate": "2026-11-02",
+      "dueDate": "2026-11-30",
+      "impact": "M",
+      "effort": "H",
+      "testing": "M"
     },
     "4433": {
       "startDate": "2037-07-08",
@@ -4822,53 +4846,58 @@
       "dueDate": "2037-01-21"
     },
     "4440": {
-      "startDate": "2036-11-05",
-      "dueDate": "2036-12-17",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
       "impact": "M",
       "effort": "M",
       "testing": "H"
     },
     "4441": {
-      "startDate": "2036-10-01",
-      "dueDate": "2036-11-12",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
       "impact": "M",
       "effort": "M",
-      "testing": "H"
+      "testing": "H",
+      "prio": "P1"
     },
     "4442": {
-      "startDate": "2036-08-27",
-      "dueDate": "2036-10-08",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
       "impact": "M",
       "effort": "M",
       "testing": "H"
     },
     "4443": {
-      "startDate": "2036-07-23",
-      "dueDate": "2036-09-03",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
       "impact": "M",
       "effort": "M",
       "testing": "H"
     },
     "4444": {
-      "startDate": "2036-06-18",
-      "dueDate": "2036-07-30",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
       "impact": "M",
       "effort": "M",
       "testing": "H"
     },
     "4445": {
-      "startDate": "2036-05-14",
-      "dueDate": "2036-06-25",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
       "impact": "M",
       "effort": "M",
       "testing": "H"
     },
     "4446": {
-      "startDate": "2036-04-09",
-      "dueDate": "2036-05-21",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
       "impact": "M",
       "effort": "M",
-      "testing": "H"
+      "testing": "H",
+      "assigneeId": 16,
+      "qa": [
+        5
+      ]
     },
     "4451": {
       "impact": "M",
@@ -4879,7 +4908,9 @@
       "prio": "P1",
       "impact": "M",
       "testing": "H",
-      "effort": "M"
+      "effort": "M",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21"
     },
     "4456": {
       "impact": "H",
@@ -4889,25 +4920,40 @@
     "4457": {
       "impact": "H",
       "effort": "H",
-      "testing": "H"
+      "testing": "H",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-11-30",
+      "prio": "P1"
     },
     "4458": {
       "impact": "M",
       "prio": "P1",
       "effort": "M",
-      "testing": "H"
+      "testing": "H",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21"
     },
     "4459": {
       "prio": "P1",
       "impact": "M",
       "effort": "M",
-      "testing": "H"
+      "testing": "H",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21"
     },
     "4517": {
       "status": "now",
       "impact": "M",
       "effort": "M",
       "testing": "H",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
+    },
+    "4523": {
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
+    },
+    "4524": {
       "startDate": "2026-10-01",
       "dueDate": "2026-10-31"
     },
@@ -4934,16 +4980,53 @@
     },
     "4625": {
       "responsibleId": 14,
-      "startDate": "2026-10-01",
-      "dueDate": "2026-10-31",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
       "impact": "M",
       "effort": "H",
       "testing": "H"
     },
     "4659": {
       "impact": "M",
+      "effort": "L",
+      "testing": "L",
+      "startDate": "2026-11-02",
+      "dueDate": "2026-11-30"
+    },
+    "4862": {
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
+      "impact": "M",
       "effort": "M",
-      "testing": "L"
+      "testing": "H"
+    },
+    "4863": {
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4864": {
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4865": {
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
+    },
+    "4866": {
+      "startDate": "2026-11-02",
+      "dueDate": "2026-12-21",
+      "impact": "M",
+      "effort": "M",
+      "testing": "H"
     }
   },
   "roadmap_op_estimate_v1": {
@@ -5274,6 +5357,40 @@
       "ts": 1792556421519,
       "override": {}
     },
+    "3727": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 48,
+      "qaHours": 24,
+      "evidence": [
+        "apps/sales-service/src/app/controllers/lead.controller.ts",
+        "apps/sales-service/src/app/controllers/visit.controller.ts",
+        "apps/sales-service/src/app/controllers/comment.controller.ts",
+        "apps/sales-service/src/app/services/lead.service.ts",
+        "apps/sales-service/src/app/services/visit.service.ts",
+        "apps/sales-service/src/app/schemas/lead.schema.ts",
+        "apps/api-gateway/src/app/sales/lead.controller.ts",
+        "apps/api-gateway/src/app/sales/dtos/lead.dto.ts",
+        "../FE:apps/omnichannel/hooks/sales/use-manage-sales-api-request.ts",
+        "../FE:apps/omnichannel/services/sales/index.ts",
+        "../FE:apps/omnichannel/components/pages/leads/ManageLeadsPage.tsx",
+        "../FE:apps/omnichannel/components/pages/leads/ManageLeadDetailPage.tsx",
+        "../FE:apps/omnichannel/components/molecules/sales/table/LeadTableColumns.tsx",
+        "../FE:apps/omnichannel/stores/sales/lead.store.ts",
+        "../FE:apps/omnichannel/types/sales.ts"
+      ],
+      "analogs": [],
+      "reasoning": "Match kuat: modul Sales sudah ada lengkap di dua repo — BE punya microservice sales-service (22 file, ~4.4k LOC: lead/visit/comment controller-service-repo-schema) + modul api-gateway/sales (10 file, ~1.4k LOC, 13 endpoint REST), FE punya modul sales utuh (~50 file, ~7.3k LOC: types/stores/hooks/services/components + halaman /leads dan /leads/[id]) — jadi kategori 'update' dengan blast radius satu modul penuh lintas BE+FE. Test existing nyaris nihil (BE cuma 2 spec util/db ~80 baris, FE 0), jadi QA harus bangun cakupan dari nol untuk alur Leads CRUD, Visit approve/reject/check-in, dan Comments. Estimasi dev 48 jam (improvement lintas 13 endpoint + UI leads/visit) dan QA 24 jam (regresi manual + smoke otomasi, meta Testing=M).",
+      "assumptions": [
+        "Scope 'improvement' tidak dirinci di description (hanya meta H/H/M), diasumsikan improvement menyeluruh wajar atas modul: polish UI + perbaikan alur lead/visit/comment tanpa penambahan entitas baru besar",
+        "Tidak ada perubahan skema data signifikan atau integrasi channel baru",
+        "QA mencakup regresi manual 3 area utama (Leads, Visits, Comments) + validasi RBAC/permission",
+        "Satu sprint kerja dev 6 hari + QA 3 hari (OP workday 8 jam)"
+      ],
+      "researchCited": [],
+      "ts": 1792652908183,
+      "override": {}
+    },
     "3732": {
       "category": "update",
       "confidence": "high",
@@ -5486,6 +5603,46 @@
       "ts": 1792560558235,
       "override": {}
     },
+    "4432": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 38,
+      "qaHours": 24,
+      "evidence": [
+        "apps/sales-service/src/app/services/lead.service.ts",
+        "apps/sales-service/src/app/services/visit.service.ts",
+        "apps/sales-service/src/app/repositories/lead.repository.ts",
+        "apps/sales-service/src/app/utils/permission.util.ts",
+        "apps/sales-service/src/app/utils/permission.util.spec.ts",
+        "apps/sales-service/src/app/constants/sales.constant.ts",
+        "apps/api-gateway/src/app/sales/lead.controller.ts",
+        "apps/api-gateway/src/app/sales/dtos/lead.dto.ts",
+        "proto/sales.proto",
+        "libs/common/src/lib/enums/index.ts",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/sales/table/LeadPipelineStatusCell.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/sales/modal/AssignLeadTeamModal.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/services/sales/use-action-change-lead-team-inbox.service.ts",
+        "omnichannel-satuinbox-fe/apps/omnichannel/services/sales/use-action-update-lead.service.ts",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/pages/leads/ManageLeadsPage.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/pages/leads/ManageLeadDetailPage.tsx"
+      ],
+      "analogs": [
+        "apps/sales-service/src/app/services/lead.service.ts (scope check getLeadById/updateLead/deleteLead = baseline security scope)",
+        "apps/sales-service/src/app/utils/permission.util.ts + LeadPermission enum (mekanisme permission existing)",
+        "omnichannel-satuinbox-fe/apps/omnichannel/services/sales/use-action-approve-visit.service.ts (pola guarded status action)"
+      ],
+      "reasoning": "Modul sales SUDAH ada di BE (sales-service: lead/visit/comment, lead.service.ts 1369 baris, 16 rpc di sales.proto) dan FE (~35 file sales/leads) → kategori update, confidence high. Tiga P0 = patch terarah: transition guard belum ada sama sekali (buildUpdateData lead.service.ts:801 terima pipelineStatus apa pun dari 7 enum), team transfer (changeLeadTeamInbox sudah ada tapi minim validasi: tidak cek tim sama, assignees di-clear tanpa guard), dan hardening security scope (scope check sudah parsial di read/update/delete tapi belum konsisten + FE belum gate aksi per permission). Dev ~38 jam: PRD P0 ~6j + guard matrix BE+FE ~12j + scope hardening ~12j + team transfer ~8j; QA ~24 jam karena coverage test nyaris nol (hanya permission.util.spec.ts + db-connection.spec.ts, lead.service tanpa test) jadi suite regresi harus dibangun.",
+      "assumptions": [
+        "Transition guard yang dimaksud = lead pipeline status (7 status: new→contacted→qualified→proposal→negotiation→won/lost), bukan visit status",
+        "PRD authoring termasuk dalam jam dev (PM/engineering joint), penulisan dokumen ~6 jam",
+        "Scope fix mencakup penyeragaman scope check BE (create/comment/visit) + gating tombol aksi di FE berdasarkan LeadPermission",
+        "Tidak ada perubahan kontrak proto/gRPC — hanya behavior guard di layer service + validasi DTO",
+        "QA mencakup pembuatan test case baru (pre) dan eksekusi regresi (post); automation e2e sixV2Automation di luar scope WP ini"
+      ],
+      "researchCited": [],
+      "ts": 1792653148616,
+      "override": {}
+    },
     "4440": {
       "category": "update",
       "confidence": "medium",
@@ -5595,6 +5752,289 @@
       ],
       "researchCited": [],
       "ts": 1792576496312,
+      "override": {}
+    },
+    "4443": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 24,
+      "qaHours": 18,
+      "evidence": [
+        "apps/api-gateway/src/app/broadcast/dto/post-open-api-broadcast.dto.ts",
+        "apps/api-gateway/src/app/broadcast/broadcast.open.controller.ts",
+        "apps/api-gateway/src/app/broadcast/broadcast.open.controller.spec.ts",
+        "libs/proto-types/src/lib/broadcast.ts",
+        "libs/common/src/lib/dto/index.ts",
+        "libs/common/src/lib/interfaces/index.ts",
+        "apps/broadcast-service/src/app/controllers/broadcast.controller.ts",
+        "apps/broadcast-service/src/app/services/broadcast.service.ts",
+        "apps/broadcast-service/src/app/services/broadcast.service.spec.ts",
+        "apps/broadcast-service/src/app/processors/broadcast.processor.ts",
+        "apps/broadcast-service/src/app/processors/broadcast-retry.processor.ts",
+        "apps/broadcast-service/src/app/adapters/whatsapp-web.adapter.ts",
+        "apps/broadcast-service/src/app/adapters/whatsapp-api.adapter.ts",
+        "apps/broadcast-service/src/app/types/index.ts",
+        "apps/whatsapp/src/app/app.controller.ts",
+        "apps/whatsapp-api/src/app/controllers/core.controller.ts"
+      ],
+      "analogs": [
+        "apps/broadcast-service/src/app/services/broadcast.service.ts (MediaServiceClient.getMediaStream + MediaResource.BROADCASTS_MEDIA_RESOURCE + MediaStreamPayload)",
+        "apps/whatsapp/src/app/utils/media.util.ts + apps/whatsapp/src/app/utils/baileys.util.ts (media type map imageMessage/videoMessage/documentMessage)",
+        "libs/common/src/lib/dto/index.ts (MessageAttachmentDto + MessageAttachmentTypeEnum + MessageTypeEnum media types)",
+        "apps/messenger/src/app/services/messenger.service.ts (isMediaAttachment -> message.attachment.payload.url)"
+      ],
+      "reasoning": "Ini 'update', bukan baru: endpoint postOpenApiBroadcast, OpenApiBroadcastDto, broadcast-service, MediaServiceClient, dan kedua channel adapter (whatsapp-web + whatsapp-api) sudah ada (confidence high). Gap riil hanya field attachment yang belum ada di OpenApiBroadcastDto dan BroadcastMessageDto, sehingga harus di-threading lintas ~13 file / 4 package (api-gateway, common, proto-types, broadcast-service) plus 2 jalur kirim channel; bagian tersulit = media send di broadcast path untuk WhatsApp Web (baileys) & WhatsApp API yang saat ini text-only. Response juga perlu ditambah createdAt + title (SendBroadcastRequestResponse baru berisi broadcastId/status/sendAt). Media infra & analog attachment (conversation/messenger) sudah kuat sehingga bisa reuse, tapi scope 2 channel x 4 tipe media + retry + regresi membuat dev ~24 jam dan QA ~18 jam (testing H).",
+      "assumptions": [
+        "Attachment = single file via file URL atau media ID; tipikal image/video/audio/document mengikuti MessageTypeEnum yang ada",
+        "Media upload/download memakai MediaService yang sudah ada (MediaResource), bukan bikin storage baru",
+        "Response Open API ditambah createdAt + title sesuai brief (saat ini SendBroadcastRequestResponse hanya broadcastId/status/sendAt)",
+        "Fitur murni backend Open API — FE tidak tersentuh (tidak ada UI broadcast-create baru)",
+        "Regresi wajib: flow broadcast text & template yang sudah jalan tidak boleh berubah"
+      ],
+      "researchCited": [],
+      "ts": 1792660943278,
+      "override": {}
+    },
+    "4444": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 18,
+      "qaHours": 8,
+      "evidence": [
+        "apps/omnichannel/app/[locale]/(main)/broadcast/messages/create/page.tsx",
+        "apps/omnichannel/components/pages/broadcast/ManageBroadcastFormPage.tsx",
+        "apps/omnichannel/hooks/broadcast/use-broadcast-form.ts",
+        "apps/omnichannel/validations/broadcast/create-broadcast.schema.ts",
+        "apps/omnichannel/hooks/broadcast/use-manage-broadcast-api.ts",
+        "apps/omnichannel/components/pages/ticketing/ManageTicketingPage.tsx",
+        "apps/omnichannel/app/api/csat/settings/route.ts",
+        "apps/broadcast-service/src/app/dto/create-broadcast.dto.ts",
+        "apps/broadcast-service/src/app/controllers/broadcast.controller.ts"
+      ],
+      "analogs": [
+        "apps/omnichannel/components/pages/ticketing/ManageTicketingPage.tsx (deep-link query param ticketId + strip-after-read)",
+        "apps/omnichannel/hooks/broadcast/use-broadcast-form.ts populateDraft() (prefill form dari draft)",
+        "apps/omnichannel/app/api/csat/settings/route.ts (baca token dari searchParams)"
+      ],
+      "reasoning": "Create Broadcast sudah ada penuh (page, form react-hook-form+zod, service, BE CreateBroadcastDto), jadi ini update: tambah parsing query param deep link + prefill — pola deep-link sudah ada di ManageTicketingPage (ticketId). Param title/recipient/channel/message langsung map ke field form existing; attachment tidak ada di form/DTO (hanya media di template header), customProperties tidak ada di FE, referenceId hanya ada di domain contact — ketiganya butuh plumbing baru (schema + payload metadata; DTO sudah punya metadata[] tapi schema broadcast tidak persist). Dev ~18h (parser+sanitasi 3h, prefill 4h, field baru attachment/customProps/referenceId + mapping 8h, edge case 3h), QA ~8h manual + opsi Playwright karena tidak ada test FE existing.",
+      "assumptions": [
+        "Attachment = media URL/field terbatas di form, bukan full upload UI baru (kalau wajib upload, dev naik signifikan)",
+        "Custom properties & reference ID dikirim sebagai metadata[] ke API (DTO CreateBroadcastDto sudah mendukung metadata; persistensi ke schema mungkin perlu patch kecil BE)",
+        "User review sebelum kirim = form create existing, tidak perlu layar review baru",
+        "Deep link dari Lincah butuh redirect login jika belum auth — diasumsikan tanggung jawab auth existing"
+      ],
+      "researchCited": [],
+      "ts": 1792660598411,
+      "override": {}
+    },
+    "4445": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 36,
+      "qaHours": 22,
+      "evidence": [
+        "libs/common/src/lib/enums/index.ts (BroadcastPlatformEnum: hanya WHATSAPP_WEB/WHATSAPP_API)",
+        "libs/common/src/lib/dto/index.ts (BroadcastMessageDto: content string only, tanpa attachments)",
+        "apps/broadcast-service/src/app/dto/create-broadcast.dto.ts (content?: string only)",
+        "apps/broadcast-service/src/app/adapters/whatsapp-web.adapter.ts",
+        "apps/broadcast-service/src/app/adapters/whatsapp-api.adapter.ts",
+        "apps/broadcast-service/src/app/services/broadcast.service.ts",
+        "apps/broadcast-service/src/app/processors/broadcast.processor.ts",
+        "apps/whatsapp/src/app/services/whatsapp-message.service.ts (buildMessagePayload sudah dukung attachments via buildMediaPayload)",
+        "apps/whatsapp/src/app/utils/media.util.ts (buildMediaPayload: image/video/audio/document)",
+        "apps/whatsapp/src/app/utils/baileys.util.ts (getWhatsAppId/verifyId sudah handle @g.us)",
+        "apps/api-gateway/src/app/broadcast/dto/post-open-api-broadcast.dto.ts (Open API untuk Lincah)",
+        "apps/broadcast-service/src/app/schemas/broadcast.schema.ts (scheduleAt one-shot sudah ada)",
+        "apps/omnichannel/hooks/broadcast/use-broadcast-form.ts (TO_API mapping channel)",
+        "apps/omnichannel/components/molecules/broadcast/create/BroadcastChannelCard.tsx",
+        "apps/omnichannel/constants/file.ts (BULK_BROADCAST + MIME types)"
+      ],
+      "analogs": [
+        "apps/whatsapp/src/app/utils/media.util.ts (pipeline media payload siap pakai)",
+        "apps/whatsapp-api/src/app/senders/document-message.sender.ts + image/video/audio sender (attachment per tipe via Cloud API)",
+        "apps/media-service (upload/attachment infra)",
+        "apps/broadcast-service scheduleAt + shift-interval scheduling (baseline penjadwalan)"
+      ],
+      "reasoning": "Kategori 'update': broadcast-service, BroadcastPlatformEnum, DTO Open API, dan FE broadcast (51 file di modul broadcast) sudah ada — blast radius nyata ±20 file BE + ±15 file FE. Enabler utama sudah ada: buildMediaPayload & WA-API senders sudah kirim image/video/audio/document (Excel/PDF/DOC = DOCUMENT), dan Baileys sudah kenal JID group (@g.us) — jadi attachment & group sebagian besar plumbing DTO/schema/processor/adapter + FE upload UI, bukan bangun dari nol. Sisa baru: WHATSAPP_GROUP di enum + group delivery semantics (skip validateNumber, audience=group JID, status per-group) dan attachment field di sepanjang pipeline. Estimate 36h dev + 22h QA (Testing=H: matrix 2 platform x group/1:1 x 6 tipe attachment x dengan/tanpa text x scheduled/immediate + regresi broadcast existing + update 8 spec + 1 e2e yang sudah ada).",
+      "assumptions": [
+        "Recurring schedule (per jam/per hari) dimiliki Lincah — SatuInbox hanya terima via Create Broadcast API (scheduleAt sudah ada); jika SatuInbox harus punya scheduler recurring sendiri, tambah ~8-10h dev",
+        "Excel/PDF/DOC/file umum dipetakan ke MessageAttachmentTypeEnum.DOCUMENT (mimetype membedakan); 'link report' = konten URL/link-preview, bukan tipe attachment baru",
+        "Group audience berupa group JID (@g.us) hasil seleksi group di FE, validasi nomor dilewati untuk group",
+        "Email channel P2 deferred, tidak dihitung"
+      ],
+      "researchCited": [],
+      "ts": 1792660290154,
+      "override": {}
+    },
+    "4446": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 40,
+      "qaHours": 24,
+      "evidence": [
+        "apps/api-gateway/src/app/broadcast/broadcast.open.controller.ts",
+        "apps/api-gateway/src/app/broadcast/dto/broadcast-list.response.ts",
+        "apps/broadcast-service/src/app/schemas/broadcast.schema.ts",
+        "apps/broadcast-service/src/app/schemas/broadcast-batch.schema.ts",
+        "apps/broadcast-service/src/app/processors/broadcast-retry.processor.ts",
+        "apps/broadcast-service/src/app/services/broadcast.service.ts",
+        "proto/broadcast.proto",
+        "libs/common/src/lib/enums/index.ts",
+        "apps/omnichannel/app/[locale]/(main)/broadcast/messages/page.tsx",
+        "apps/omnichannel/components/pages/broadcast/ManageBroadcastMessagePage.tsx"
+      ],
+      "analogs": [
+        "apps/api-gateway/src/app/broadcast/broadcast.open.controller.ts (GET list + mapApiStatusToInternal/API_STATUS_TO_INTERNAL)",
+        "apps/broadcast-service/src/app/processors/broadcast.processor.ts (enqueue kirim ulang)",
+        "proto/broadcast.proto rpc GetBroadcastSummary (agregasi status)",
+        "apps/api-gateway/src/app/broadcast/dto/broadcast-list.response.ts (mapBroadcastToListItem)"
+      ],
+      "reasoning": "Ini update, bukan baru: BroadcastOpenApiController (@ApiKeyAuth, GET list/POST) sudah ada dan tinggal ditambah 3 endpoint; skema Broadcast sudah per-recipient (messageStatus, reason, sendAt) sehingga status breakdown tinggal agregasi. Blast radius: proto/broadcast.proto (3 rpc baru: detail, status-per-recipient, retry), broadcast-service (service+controller), api-gateway open controller+DTO+mapper, dan FE (route broadcast/messages/[id] belum ada, harus dibuat untuk deep link). Perkiraan dev: status 8j + detail+deep-link 14j (termasuk FE detail page) + retry 16j (logic re-enqueue failed & link ke batch asli belum ada — BroadcastRetryProcessor hanya retry-until-reply) = 38~40j; QA 24j (mapping status, retry failed-only vs all, idempotensi retry, tenant isolation, open-api auth, regresi GET list).",
+      "assumptions": [
+        "'Deep link ke detail page' berarti FE route broadcast/messages/[id] dibuat baru (belum ada di app/[locale]/(main)/broadcast); jika cukup link ke halaman list existing, kurangi ~6j dev",
+        "Retry = re-enqueue penerima berstatus failed (bukan retry-until-reply yang sudah ditangani BroadcastRetryProcessor); butuh logic baru + field penghubung (mis. retryOf) di BroadcastBatch",
+        "Mapping status internal (pending/processing/sent/delivered/read/failed/retry) ke API (Pending/Queued/Sent/Failed/Cancelled) dibuat baru di layer open API",
+        "Reuse pola auth @ApiKeyAuth + LogOpenApiRequest + interceptor yang sudah ada tanpa perubahan"
+      ],
+      "researchCited": [],
+      "ts": 1792661215121,
+      "override": {}
+    },
+    "4455": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 56,
+      "qaHours": 28,
+      "evidence": [
+        "apps/ticket-service/src/app/services/webhook.service.ts",
+        "apps/ticket-service/src/app/services/ticket.service.ts",
+        "apps/ticket-service/src/app/services/message.service.ts",
+        "libs/common/src/lib/constants/webhook.constant.ts",
+        "apps/conversation-service/src/app/services/inbound-webhook.service.ts",
+        "apps/conversation-service/src/app/processors/inbound-message.processor.ts",
+        "apps/conversation-service/src/app/processors/webhook-delivery.processor.ts",
+        "apps/conversation-service/src/app/services/inbound-webhook.service.spec.ts",
+        "proto/ticket.proto",
+        "libs/common/src/lib/interfaces/inbound-webhook.interface.ts"
+      ],
+      "analogs": [
+        "apps/conversation-service/src/app/services/livechat-transcript-webhook.service.ts",
+        "apps/conversation-service/src/app/services/inbound-webhook.service.ts (retry loop + delivery logs + SSRF)",
+        "docs/messaging-webhook.md (BACKOFF_MS 1s/5s/30s/2m, RETRY_COUNT=5)"
+      ],
+      "reasoning": "Match kuat: WebhookService (TICKET_CREATED/UPDATED/MESSAGE_CREATED + eventId + delivery logs) dan InboundWebhookService (queue-based, signature, retry) sudah ada → update, bukan baru. Biaya utama: (1) retry 8 attempt/24 jam tidak bisa pakai loop in-process yang ada (RETRY_COUNT=3 fixed 5s) — butuh deferred retry via nextAttemptAt/cron sweep atas delivery log untuk kedua jalur; (2) MESSAGE_INBOUND saat ini di-gate exclude group dan allowlist hanya WHATSAPP_WEB (webhook.constant.ts:117) — WA Group+Email butuh ekspansi gate + sender identity/attachment/broadcast-ref (dto sudah bawa conversationId tapi belum dipetakan di buildPayload); (3) payload ticket add-only (external refs + Custom Properties dari 11A) + proto regen. Estimasi dev: A=14h, B=22h, C=20h; QA 28h (add-only contract regression, retry/backoff behavior, WA Group+Email coverage, zero-query hot-path check, unit test baru untuk webhook.service yang belum punya spec).",
+      "assumptions": [
+        "Dependency 11A (model Custom Properties) sudah selesai; tugas di sini hanya pass-through ke payload webhook",
+        "Retry 8/24h diimplementasi dengan nextAttemptAt + scheduled sweep atas collection delivery log existing, tanpa infra queue baru",
+        "Loop guard cukup flag source/emit tetap jalan + dokumentasi dedup event_id di sisi Lincah (mengikuti OQ-5e)",
+        "FE tidak tersentuh (0 match 'webhook' di FE apps) — murni BE",
+        "Email inbound masuk lewat pipeline conversation-service yang sama; perluasan allowlist + verifikasi channel"
+      ],
+      "researchCited": [],
+      "ts": 1792674868576,
+      "override": {}
+    },
+    "4457": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 120,
+      "qaHours": 64,
+      "evidence": [
+        "apps/sales-service/src/app/services/lead.service.ts",
+        "apps/sales-service/src/app/services/visit.service.ts",
+        "apps/sales-service/src/app/controllers/lead.controller.ts",
+        "apps/api-gateway/src/app/sales/lead.controller.ts",
+        "apps/api-gateway/src/app/sales/visit.controller.ts",
+        "proto/sales.proto",
+        "apps/omnichannel/components/pages/leads/ManageLeadsPage.tsx",
+        "apps/omnichannel/components/pages/leads/ManageLeadDetailPage.tsx",
+        "apps/omnichannel/components/molecules/sales/modal/AddLeadModal.tsx",
+        "apps/omnichannel/components/molecules/sales/detail/LeadVisitHistory.tsx",
+        "apps/omnichannel/services/sales/use-action-update-lead.service.ts",
+        "apps/omnichannel/types/sales.ts",
+        "apps/omnichannel/stores/sales/lead.store.ts"
+      ],
+      "analogs": [
+        "apps/omnichannel/components/molecules/sales (25 komponen existing = baseline UI yang di-revamp)",
+        "apps/api-gateway/src/app/client-contact (pola controller+DTO mirror untuk sales)",
+        "apps/sales-service/src/app/repositories/lead.repository.ts (pola workflow lead/visit existing)"
+      ],
+      "reasoning": "Match kuat 'update': sales module sudah eksis end-to-end — BE sales-service (~4.200 LOC core + proto) dengan lead/visit/comment, api-gateway sales (~892 LOC), dan FE lengkap (25 komponen + 2 halaman + 17 service hooks + store/types, total ~7.100 LOC terukur). Revamp UI/workflow berarti rework besar komponen-komponen berat (AddLeadModal 978 LOC, useAddLeadForm 892 LOC, LeadAttachContactModal 1133 LOC) plus perubahan workflow di lead.service (1.369 LOC) dan visit.service (1.092 LOC). Test existing nyaris nol (FE 0 spec, BE hanya permission.util.spec + db-connection), jadi QA harus hitung regresi manual penuh atas alur lead CRUD, visit check-in/approve/reject, comment, attach contact, dan assign team.",
+      "assumptions": [
+        "Scope 'revamp UI/workflow' mencakup redesign mayoritas komponen sales + penyesuaian alur lead/visit di BE, bukan rewrite 100%",
+        "Workflow change diasumsikan menyentuh lead.service/visit.service + DTO api-gateway, tanpa migrasi skema data besar",
+        "Estimasi untuk 1 feature dev + 1 QA reguler (OP 8 jam/hari); cross-service (people-service contact-reference, auth-scope) hanya perlu regresi, tidak diubah besar"
+      ],
+      "researchCited": [],
+      "ts": 1792653291782,
+      "override": {}
+    },
+    "4458": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 10,
+      "qaHours": 8,
+      "evidence": [
+        "apps/api-gateway/src/app/ticket/ticket.open.controller.ts",
+        "apps/ticket-service/src/app/services/ticket.service.ts",
+        "apps/ticket-service/src/app/repositories/ticket.repository.ts",
+        "apps/ticket-service/src/app/services/webhook.service.ts",
+        "apps/api-gateway/src/decorators/log-open-api-request.decorator.ts",
+        "apps/api-gateway/src/interceptors/open-api-log.interceptor.ts",
+        "apps/api-gateway/src/app/conversation/conversation.open.controller.ts",
+        "apps/api-gateway/src/app/conversation/conversation.controller.ts",
+        "proto/conversation.proto",
+        "libs/common/src/lib/enums/index.ts",
+        "apps/audit-service/src/app/services/open-api-log.service.ts",
+        "apps/omnichannel/app/[locale]/(main)/settings/inbox/team-inbox/[id]/page.tsx"
+      ],
+      "analogs": [
+        "apps/api-gateway/src/app/broadcast/broadcast.open.controller.ts (satu-satunya pemakai @LogOpenApiRequest — template audit trail)",
+        "apps/ticket-service/src/app/services/ticket.service.ts closeTicket/reopenTicket (emitTicketUpdatedWebhook fire-and-forget)",
+        "proto/conversation.proto AssignConversationRequest.teamId + UnAssignConversationRequest.removeTeam (RPC assign team conversation sudah ada)",
+        "apps/ticket-service/src/app/repositories/ticket.repository.ts updateTicketTeam (team snapshot linkage people-service)"
+      ],
+      "reasoning": "Match kuat 'update': PATCH /open-api/ticket/:id/team sudah ada (ticket.open.controller.ts:471 → ticket.service.assignTeam:1673 → ticket.repository.updateTicketTeam:1403), dan AssignConversation RPC sudah support teamId. Tiga gap nyata dari blast radius: (1) assignTeam TIDAK memanggil emitTicketUpdatedWebhook (berbeda dengan close/reopen) dan tidak sync team ke conversation terkait; (2) audit trail open-api-log interceptor baru dipakai broadcast.open.controller, endpoint ticket/conversation team belum ter-log; (3) conversation.open.controller PATCH :id hanya metadata+status, team belum exposed. Semua pola sudah ada sbg analog (decorator, webhook builder TICKET_UPDATED, RPC assign), jadi kerjaan wiring + DTO + tests, tanpa endpoint/skema baru besar; 0 test existing untuk assignTeam/updateTicketTeam.",
+      "assumptions": [
+        "'Webhook ke Lincah' = TICKET_UPDATED ke company webhook URL yang sudah dikonfigurasi (WebhookEventTypeEnum), cukup extend payload team — tidak perlu event type baru",
+        "'Maintain linkage' = sync team snapshot ticket ↔ conversation (ticket-service sudah punya conversationService gRPC client) + team snapshot people-service",
+        "Scope Open API saja — FE team-inbox management sudah ada, dampak FE minimal/none",
+        "QA mencakup E2E open-api + verifikasi log di audit-service + mock webhook receiver + regression assign internal"
+      ],
+      "researchCited": [],
+      "ts": 1792659267100,
+      "override": {}
+    },
+    "4459": {
+      "category": "new",
+      "confidence": "high",
+      "devHours": 5,
+      "qaHours": 2,
+      "evidence": [
+        "proto/ticket.proto",
+        "libs/proto-types/src/lib/ticket.ts",
+        "proto/payment.proto",
+        "apps/api-gateway/src/app/ticket/dtos/update-ticket-custom-attributes.dto.ts",
+        "apps/api-gateway/src/app/ticket/dtos/create-ticket-open-api.dto.ts",
+        "apps/api-gateway/src/app/broadcast/validations/sender.validation.ts",
+        "apps/conversation-service/src/app/repositories/custom-attribute-field-history.repository.ts",
+        "docs/contact-area-context-api-contract-diff.md",
+        "apps/omnichannel/components/molecules/tracking/TrackingSection.tsx"
+      ],
+      "analogs": [
+        "docs/messaging-webhook.md",
+        "docs/contact-area-context-api-contract-diff.md",
+        "docs/contact-area-context-rbac-spec.md"
+      ],
+      "reasoning": "Dokumen identifier reference belum ada sama sekali (grep 'integration identifier' 0 hit di BE+FE), jadi ini artefak baru — bukan update. Anchor kode tiap identifier sudah terverifikasi: awb ada sebagai field proto (ticket.proto:878) + relation label 'rel.awb.*', custom attribute system luas (61 file), broadcast_id ada di payment.proto, team_inbox di sender.validation/docs, contactId/conversationId/ticketId menyebar di proto+DTO. Estimasi: dev 5 jam untuk tracing 7 identifier lintas proto/DTO/schema/FE lalu menulis reference doc dengan convention seller_id/awb sebagai custom attribute keys; QA 2 jam untuk verifikasi akurasi doc terhadap kode.",
+      "assumptions": [
+        "Output berupa 1 file markdown reference doc di docs/ (BE) atau folder dokumentasi yang disepakati, tanpa perubahan kode sama sekali",
+        "seller_id dan awb ditulis sebagai custom attribute key convention (seller_id tidak ditemukan di kode, konsisten dengan brief)",
+        "QA = review akurasi teknis doc terhadap kode, bukan pengujian runtime",
+        "Tim penulis sudah punya akses kedua repo dan familiar dengan domain Lincah (brief Lincah §10A sebagai sumber konteks eksternal)"
+      ],
+      "researchCited": [],
+      "ts": 1792658883898,
       "override": {}
     },
     "4517": {
@@ -5797,6 +6237,193 @@
       ],
       "researchCited": [],
       "ts": 1792562760941,
+      "override": {}
+    },
+    "4862": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 40,
+      "qaHours": 26,
+      "evidence": [
+        "apps/ticket-service/src/app/schemas/ticket.schema.ts",
+        "proto/ticket.proto",
+        "libs/proto-types/src/lib/ticket.ts",
+        "apps/api-gateway/src/app/ticket/ticket.open.controller.ts",
+        "apps/api-gateway/src/app/ticket/dtos/create-ticket-open-api.dto.ts",
+        "apps/api-gateway/src/app/ticket/dtos/update-ticket-custom-attributes.dto.ts",
+        "apps/ticket-service/src/app/services/ticket.service.ts",
+        "apps/ticket-service/src/app/services/webhook.service.ts",
+        "apps/ticket-service/src/app/repositories/ticket.repository.ts",
+        "apps/ticket-service/src/app/constants/atlas-search-index.constant.ts",
+        "apps/ticket-service/src/app/repositories/pipelines/ticket-search-atlas.pipeline.ts",
+        "apps/ticket-service/src/app/repositories/ticket-search.repository.ts",
+        "docker/local/atlas-search/ticket-indexes.sh",
+        "apps/ticket-service/src/app/services/ticket.service.spec.ts",
+        "apps/ticket-service/src/app/repositories/ticket.repository.spec.ts",
+        "apps/omnichannel/types/ticket.ts",
+        "apps/omnichannel/components/molecules/ticketing/drawer/TicketDetailsDrawer.tsx",
+        "apps/omnichannel/components/molecules/ticketing/drawer/EditableAttribute.tsx",
+        "apps/omnichannel/components/molecules/ticketing/table/CustomAttributeCell.tsx"
+      ],
+      "analogs": [
+        "customAttributes end-to-end: proto Ticket.customAttributes=11 (proto/ticket.proto:92) + CustomAttributeValueDto (create-ticket-open-api.dto.ts) + validateCustomAttributes/mergeCustomAttributeValues (ticket.service.ts) + CustomAttributeUpdateDto (update-ticket-custom-attributes.dto.ts) + FE EditableAttribute/CustomAttributeCell",
+        "TICKET_UPDATED webhook infra siap pakai (webhook.service.ts:123 sendTicketUpdatedWebhook + buildTicketUpdatedRequest)",
+        "Atlas index idempotent via sentinel probe (atlas-search-index.constant.ts + ticket-indexes.sh, edit berpasangan)"
+      ],
+      "reasoning": "Match kuat ke domain ticket yang sudah ada: ticket.schema.ts, Ticket Open API (ticket.open.controller.ts + create-ticket-open-api.dto.ts), TICKET_UPDATED webhook, dan infra index Atlas semuanya eksis — pola customAttributes jadi template persis untuk array properties baru, jadi 'update' additive, bukan greenfield. Blast radius nyata ±20 file: proto+proto-types (Ticket message field baru), schema, DTO open API, guard enforcement di ticket.service/ticket.repository + update DTO + bulk-reply (whitelist/strip properties dari semua path agent), webhook payload+trigger, 3 file index (constant, pipeline, ticket-indexes.sh), dan FE read-only panel di TicketDetailsDrawer (analog EditableAttribute). Estimasi dev 40 jam = 8 proto/schema/DTO + 6 open API path + 8 guard enforcement nyata + 4 webhook + 8 index + 6 FE read-only; QA 26 jam = 6 desain kasus + 8 fungsional & negative guard (UI/bulk tak bisa ubah) + 4 webhook + 4 verifikasi lookup index + 4 regresi customAttributes & ticket lama; 12 spec file ticket-service sudah ada untuk regresi.",
+      "assumptions": [
+        "properties hanya ditulis via Ticket Open API create/update yang sudah ada — endpoint agent (update-ticket-custom-attributes, bulk update, bulk-reply) cukup strip/reject field, tidak perlu UI editor baru",
+        "FE scope hanya tampilan read-only di ticket details drawer (PRD: 'ditampilkan READ-ONLY'); kolom tabel/filter properties di luar scope WP ini",
+        "Index = perbarui Atlas search index (constant + pipeline + docker/local/atlas-search/ticket-indexes.sh sinkron) + Mongo lookup index untuk key dedup/discovery",
+        "Regen libs/proto-types mengikuti perubahan proto/ticket.proto; ticket lama tanpa properties tetap valid (additive)",
+        "Jam = jam-orang, OP workday 8 jam; dev 40h = 5d, QA 26h ≈ 3,25d (sedikit di atas 3d WP karena negative-test guard enforcement nyata + verifikasi index ganda)"
+      ],
+      "researchCited": [],
+      "ts": 1792676416277,
+      "override": {}
+    },
+    "4863": {
+      "category": "new",
+      "confidence": "high",
+      "devHours": 62,
+      "qaHours": 32,
+      "evidence": [
+        "apps/ticket-service/src/app/schemas/ticket.schema.ts",
+        "apps/ticket-service/src/app/repositories/ticket.repository.ts",
+        "apps/ticket-service/src/app/repositories/ticket-search.repository.ts",
+        "apps/ticket-service/src/app/repositories/pipelines/ticket-search-atlas.pipeline.ts",
+        "apps/ticket-service/src/app/constants/atlas-search-index.constant.ts",
+        "apps/conversation-service/src/app/repositories/conversation.repository.ts",
+        "apps/people-service/src/app/schemas/contact-reference.schema.ts",
+        "apps/people-service/src/app/schemas/client-contact.schema.ts",
+        "apps/api-gateway/src/app/ticket/ticket.open.controller.ts",
+        "libs/proto-types/src/lib/ticket.ts",
+        "apps/omnichannel/stores/ticket/ticket.store.ts",
+        "apps/omnichannel/components/molecules/ticket/filter/TicketFilterSheet.tsx"
+      ],
+      "analogs": [
+        "apps/ticket-service/src/app/repositories/ticket.repository.ts (buildTicketFilters/combineFilters — clause opsional baru, filter existing tak diubah)",
+        "apps/ticket-service/src/app/repositories/ticket-search.repository.ts + pipelines/ticket-search-atlas.pipeline.ts (search+index+RBAC Tenant/View scope)",
+        "apps/conversation-service/src/app/repositories/conversation.repository.ts findByContactId (discovery contact→conversation)",
+        "apps/people-service/src/app/schemas/contact-reference.schema.ts (sourceType 'ticket' sudah ada enum+index {contactId,sourceType}, belum diisi ticket-service)"
+      ],
+      "reasoning": "Grep BE+FE untuk external_client_id/externalStoreId/entity discovery = 0 hasil; ticket schema tidak punya contactId (konfirmasi breakdown s2 code-verified: §2.4 greenfield gap), jadi 'new' high confidence. Namun infra filter/status/customFields/search/sort/pagination/RBAC ticket list + Atlas search sudah solid dan ContactReference (link contact↔ticket) sudah ada sebagai model, jadi yang dibangun = stamp entity key opsional + clause/aggregation discovery lintas ticket+conversation. Dev 62h (≈7.75d): stamp+index 8h, filter discovery+proto/gateway 12h, agregasi lintas service+closed-inclusive 14h, search/index parity 8h, FE filter+hooks 12h, unit test 8h. QA 32h (4d): cross-service regression ticket+conversation+people + perf index/pagination zero-tolerance.",
+      "assumptions": [
+        "11A selesai: external_client_id/store_id tersedia sebagai lookup key ter-index di contact (dependency eksplisit WP)",
+        "Entity key di ticket bersifat opsional/additive, tanpa backfill wajib ticket lama (sesuai regression safety)",
+        "Discovery reuse TicketViewEnum RBAC + pagination existing, tidak ada permission model baru",
+        "Update Atlas index definition (TICKET_SEARCH_INDEX_DEFINITION) cukup redeploy, tanpa migrasi data",
+        "Ticket→contact link memakai ContactReference (sourceType 'ticket') yang sudah ada polanya di conversation-service",
+        "Termasuk unit test BE+FE; e2e Playwright di luar scope estimasi QA ini"
+      ],
+      "researchCited": [],
+      "ts": 1792676185447,
+      "override": {}
+    },
+    "4864": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 45,
+      "qaHours": 20,
+      "evidence": [
+        "apps/api-gateway/src/app/client-contact/client-contact.open.controller.ts",
+        "apps/api-gateway/src/app/client-contact/client-contact.controller.ts",
+        "apps/people-service/src/app/services/client-contact.service.ts",
+        "apps/people-service/src/app/schemas/client-contact.schema.ts",
+        "apps/people-service/src/app/repositories/client-contact.repository.ts",
+        "proto/people.proto",
+        "apps/audit-service/src/app/services/open-api-log.service.ts"
+      ],
+      "analogs": [
+        "apps/people-service/src/app/services/contact-sync-runner.service.ts",
+        "apps/api-gateway/src/app/client-contact/client-contact-sync.controller.ts",
+        "apps/people-service/src/app/utils/contact-sync.utils.ts"
+      ],
+      "reasoning": "Klasifikasi update: Contact Open API (upsert + ApiKeyAuth), search $or (name/phone/email/phoneLast4 di client-contact.service.ts:170-178), schema metaData, dan dedupe upsert by channelId+referenceId sudah ada — WP ini memperluasnya. Yang benar-benar baru: field external-ref terstruktur + index (metaData Mixed tak bisa di-index efisien), clause search external_client_id/external_store_id, perluasan dedupe ke identity phone/email/external, serta event audit perubahan mapping. Blast radius nyata: 2 service (api-gateway, people-service) + proto + audit-service, ±10 file, dengan test spec existing yang bisa diperluas, sehingga dev ±45 jam (5.5d) dan QA ±20 jam (2.5d, regression search existing + no-duplicate + history preservation).",
+      "assumptions": [
+        "11A sudah merge konvensi field external-ref; jika belum, tambah ±4-8 jam dev untuk finalisasi naming field",
+        "Lookup key Custom Properties = set field tetap yang dipromosikan (external_client_id/external_store_id), bukan indexing dynamic key arbitrary pada metaData",
+        "Scope Open API server-to-server saja — FE tidak berubah",
+        "Index baru dibuat additive tanpa drop index existing; backfill mapping dilakukan via API oleh Lincah, bukan migrasi DB",
+        "Audit log memakai pipeline audit-service (open-api-log) yang sudah ada, cukup tambah event perubahan mapping"
+      ],
+      "researchCited": [],
+      "ts": 1792675819762,
+      "override": {}
+    },
+    "4865": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 20,
+      "qaHours": 16,
+      "evidence": [
+        "apps/conversation-service/src/app/schemas/conversation.schema.ts",
+        "apps/conversation-service/src/app/repositories/conversation.repository.ts",
+        "apps/conversation-service/src/app/services/conversation.service.ts",
+        "apps/api-gateway/src/app/conversation/conversation.controller.ts",
+        "apps/api-gateway/src/app/conversation/conversation.open.controller.ts",
+        "proto/conversation.proto",
+        "libs/common/src/lib/enums/index.ts",
+        "apps/api-gateway/src/app/client-contact/client-contact.open.controller.ts",
+        "apps/omnichannel/components/molecules/conversations/chat-detail/custom-attribute/CollectionItem.tsx",
+        "apps/omnichannel/components/molecules/conversations/chat-detail/content/ConversationCustomAttributeContent.tsx",
+        "apps/omnichannel/services/conversation/action-conversation-session-detail.service.ts"
+      ],
+      "analogs": [
+        "apps/api-gateway/src/app/client-contact/client-contact.open.controller.ts (external ref + isGroup di Open API)",
+        "apps/api-gateway/src/app/ticket/ticket.open.controller.ts (pola expose customAttributes via Open API)",
+        "apps/omnichannel/components/molecules/conversations/chat-detail/custom-attribute/ (UI collection/field shipped)",
+        "Assessments/req-lincah-ticket/section-breakdown/s2-contact-entity-history-breakdown.md (verdict: §2.3 reuse, bukan greenfield)"
+      ],
+      "reasoning": "Fondasi `sessionDetails` CustomAttributeCollection sudah full-stack shipped (schema + repository CRUD 4555-4782 + 7 endpoint internal + field-history/audit + UI FE 25 file), jadi ini 'update' dengan confidence high. Yang benar-benar baru dan tidak ada di repo: konvensi 4 key external-ref (grep external_client_id/external_store_id/external_partner_id/external_namespace = 0 match di BE+FE), endpoint Open API read/write (conversation.open.controller.ts hanya 8 route, tanpa session-detail), dan guard group vs non-group (tidak ada guard saat ini). Dev ~20j: konvensi+guard (~4j), Open API controller+DTO mengikuti pola open controller existing (~8j), FE form 4 field + lookup external reference di modul custom-attribute yang sudah ada (~8j). QA ~16j: tidak ada spec test session-detail existing, jadi regression CRUD+UI existing, guard group, dan Open API read/write diuji dari nol.",
+      "assumptions": [
+        "Mapping external-ref disimpan sebagai field pada sessionDetails collection di conversation group (isGroup=true / GroupEnum.WHATSAPP_WEB_GROUP), bukan schema field baru",
+        "Endpoint Open API read/write mengikuti pola *.open.controller.ts yang sudah ada (open-api-router.module.ts mount /open-api)",
+        "Dependency 11A (keys external-ref konsisten) selesai dulu sehingga tinggal adopt konvensi",
+        "'Cari dari external reference existing' memakai data client-contact referenceId/metaData yang sudah ada",
+        "Ubah mapping = update field + audit history via getSessionDetailFieldHistory, tanpa perubahan perilaku CRUD existing"
+      ],
+      "researchCited": [],
+      "ts": 1792675523704,
+      "override": {}
+    },
+    "4866": {
+      "category": "new",
+      "confidence": "medium",
+      "devHours": 72,
+      "qaHours": 24,
+      "evidence": [
+        "libs/common/src/lib/enums/index.ts",
+        "libs/common/src/lib/dto/index.ts",
+        "libs/common/src/lib/interfaces/index.ts",
+        "apps/broadcast-service/src/app/factories/broadcast-adapter.factory.ts",
+        "apps/broadcast-service/src/app/adapters/whatsapp-web.adapter.ts",
+        "apps/broadcast-service/src/app/adapters/whatsapp-api.adapter.ts",
+        "apps/conversation-service/src/app/adapters/email-smtp.adapter.ts",
+        "apps/email/src/app/app.controller.ts",
+        "apps/api-gateway/src/app/broadcast/dto/post-open-api-broadcast.dto.ts",
+        "apps/broadcast-service/src/app/schemas/broadcast.schema.ts",
+        "apps/broadcast-service/src/app/processors/broadcast-retry.processor.ts",
+        "apps/broadcast-service/src/app/services/broadcast.service.ts",
+        "FE:apps/omnichannel/types/broadcast/broadcast-message.types.ts",
+        "FE:apps/omnichannel/components/molecules/broadcast/create/BroadcastChannelCard.tsx",
+        "FE:apps/omnichannel/validations/broadcast/create-broadcast.schema.ts"
+      ],
+      "analogs": [
+        "BE: broadcast adapter factory + WhatsAppWeb/WhatsAppApi adapter (IChannelBroadcastAdapter, tinggal tambah BroadcastEmailAdapter)",
+        "BE: EmailSmtpAdapter + apps/email EMAIL_SEND_MESSAGE (MessageOutboundDto sudah punya subject, htmlContent, attachments)",
+        "BE: broadcast.schema.ts sudah punya status per recipient + reason + failedAt + processor retry/DLQ",
+        "FE: create-broadcast form + BroadcastChannelCard + bulk-broadcast (template xlsx) sebagai base UI channel"
+      ],
+      "reasoning": "Email broadcast benar-benar baru (BroadcastPlatformEnum hanya WHATSAPP_WEB/WHATSAPP_API, AudienceValidator hardcode nomor WA, FE BroadcastChannelType hanya WA) tapi pipeline broadcast (adapter factory, batch, retry, status per recipient) dan infra kirim email (SMTP via apps/email dengan subject/HTML/attachment, email-connection config) sudah ada, jadi bukan greenfield penuh. Dev 72h = BE ~42h (adapter email + conditional validator + branching broadcast.service 1744 baris + mapping failure/bounce + sending config) + FE ~30h (channel EMAIL, form subject/body HTML/attachment, input multi-email, status per recipient). QA 24h = e2e broadcast-service-e2e + skenario retry-skip-sukses, valid/bounce, dan regression WA.",
+      "assumptions": [
+        "11A Custom Properties dan infra attachment (shared 4A/6A) sudah siap saat dikerjakan; jika belum, +12-16h",
+        "Spike provider DKIM/SPF/bounce dihitung terpisah (~8-16h), tidak termasuk devHours",
+        "Broadcast WhatsApp existing tidak diubah behavior-nya (hanya enum value baru + validator conditional)",
+        "Retry email gagal memakai infra batch/retry/DLQ yang sudah ada, cukup adaptasi aturan skip penerima sukses"
+      ],
+      "researchCited": [],
+      "ts": 1792675150518,
       "override": {}
     }
   }

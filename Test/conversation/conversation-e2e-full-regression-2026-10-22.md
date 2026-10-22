@@ -43,7 +43,7 @@ Rate-limit / session-takeover **tuntas** via storageState — tak ada satu pun `
 | **C1 setInputFiles strict-mode** | 19 | room 074–094 (img/vid/file upload) | `locator('input[type=file]')` resolve >1 elemen | `.first()` / scope ke input area — class tunggal, mudah |
 | **C2 bubble media/reply toBeVisible** | ~45 | room 109–115+, supplement | butuh inbound customer/real WA device — tak ada fixture | 🔴 un-automatable (konsisten dgn skill: bubble media/inbound = device-gated) |
 | **C3 detail accordion click Timeout** | 13 | detail-panel | toggle/accordion klik gagal (sama spt scrape tak bisa buka Chat-Detail via header btn) | 🟡 investigasi toggle selector |
-| **C4 state-residue star/pin/spam** | ~9 | list-overview 026–031 | index-1 fragile + no state reset (kartu sudah ter-pin/star dari test lain) | ✅ name-based locator + self-reset guard |
+| **C4 state-residue star/pin/spam** | ~9 | list-overview 026–031 | **TEMUAN PRODUK (bukan test-bug): quick-action star/pin tidak reliable di dev-v2** — lihat §C4-investigasi | ⛔ bukan perbaikan test |
 | **C5 team-HUD / sessions thin** | ~15 | supplement | team-surface / seeded-data dependent | 🟡 sebagian butuh akun supervisor/seed |
 | **C6 assert value toBe** | 5 | room | nilai spesifik | 🟡 per-kasus |
 | **C7 network blip** | 4 | room | `net::ERR_NAME_NOT_RESOLVED` | ⬜ ENV, bukan bug — rerun |
@@ -61,3 +61,19 @@ Rate-limit / session-takeover **tuntas** via storageState — tak ada satu pun `
 4. **Rate-limit → storageState** (setup project + idempotent `AuthPage.login`) — convo-nav 54/20 → 73/0
 
 > Dokumentasi: `sixV2Automation/AGENTS.md` §4 + skill `satuinbox-automation-page-objects` di-update.
+
+## §C4-investigasi — quick-action star/pin tidak reliable (TEMUAN PRODUK)
+
+Live scrape dev-v2 (`cekerayam01`, session terpisah) saat investigasi C4:
+
+1. **Badge icon tak render**: card1 state = pinned (menu tampil "Lepas sematan percakapan"), tapi `chat-list-1-pinned-icon` **count=0**. `card1Hooks` tak punya `starred-icon`/`pinned-icon` sama sekali. → test yang assert badge-icon tak akan pernah pass.
+2. **Action tak idempotent** (lebih dalam dari badge):
+   - star: `Hapus bintang` → klik → `Beri bintang` (flip ✓) → klik lagi → `Beri bintang` (**tak flip** ✗)
+   - pin: `Lepas sematan` → klik → `Lepas sematan` (**tak flip sama sekali** ✗)
+3. **Count race**: mark-spam tak mengurangi list count dalam 8s (030: 10 vs 11, 031: 3 vs 4).
+
+**Kesimpulan:** C4 bukan test-bug. Mengubah assertion badge→menu-label (rencana awal) TIDAK menstabilkan karena akarnya action star/pin gagal/inkonsisten di dev-v2 — menu-label pun tak reliable. Ini kandidat **bug report produk** (quick-action star/pin tidak konsisten), bukan perbaikan automation. Opsi automation: skip+label 026–031 sebagai `[FE-UNRELIABLE]` sampai action diperbaiki/dikonfirmasi PM.
+
+## Status fix lanjutan (sesi ini, lanjutan)
+- **C1 ✓ FIXED & verified** — `inbox.page.js` `fileInput` scoped ke `Input-Area-Container` + `.first()`. Re-run upload 074–095: **20 pass / 0 fail** (dari 19 fail).
+- **C4 ⛔ bukan perbaikan test** — temuan produk (lihat §C4-investigasi). Menunggu keputusan: bug report + skip, atau tunggu FE.
