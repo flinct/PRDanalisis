@@ -490,6 +490,45 @@ const qlScopeLabel = (scope, months) => {
   if (scope.type === "weeks") return "W" + (scope.weeks || []).join("");
   return "";
 };
+// ── per-month qLink storage (hybrid, 2026-10-22) ──
+// qLink is keyed PER MONTH: `${qLabel}|${mi}` (mi 0..2). Each month stores its OWN
+// {versions,scope}. Linking one month no longer overwrites sibling months.
+// Legacy entries keyed by bare quarter label are read as a fallback (migrated lazily on write).
+const qlKey = (qLabel, mi) => qLabel + "|" + mi;
+// read a month's link; fall back to a legacy quarter-wide entry if the per-month key is absent
+const qlGetMonth = (qLink, qLabel, mi) => (qLink && (qLink[qlKey(qLabel, mi)] || qLink[qLabel])) || null;
+// union of all 3 months' versions in a quarter → one normalized {versions,scope} for the All-View badge
+const qlQuarterUnion = (qLink, qLabel) => {
+  const seen = new Map();
+  for (let mi = 0; mi < 3; mi++) {
+    const n = qlNorm(qlGetMonth(qLink, qLabel, mi));
+    if (n) for (const v of n.versions) if (!seen.has(String(v.id))) seen.set(String(v.id), v);
+  }
+  if (!seen.size) return null;
+  return { versions: [...seen.values()], scope: { type: "all-months" } };
+};
+// write a payload to the right month key(s) based on its scope. Returns the next qLink object.
+// scope 'all-months' → broadcast to |0,|1,|2 · scope 'months' → each selected mi · else → the active month (fallbackMi).
+function qlWrite(qLink, qLabel, payload, fallbackMi) {
+  const next = { ...qLink };
+  delete next[qLabel]; // drop any legacy quarter-wide entry (migrated away)
+  const put = (mi) => { next[qlKey(qLabel, mi)] = { versions: payload.versions, scope: payload.scope }; };
+  if (payload.scope && payload.scope.type === "all-months") { put(0); put(1); put(2); }
+  else if (payload.scope && payload.scope.type === "months") {
+    (payload.scope.months || []).forEach(put);
+    if (!(payload.scope.months || []).length && fallbackMi != null) put(fallbackMi);
+  } else if (fallbackMi != null) put(fallbackMi);
+  else { put(0); put(1); put(2); } // All-View double-click with weeks/all-weeks scope → whole quarter
+  return next;
+}
+// remove a month's link (per-month key + any legacy quarter key)
+function qlClear(qLink, qLabel, mi) {
+  const next = { ...qLink };
+  if (mi != null) delete next[qlKey(qLabel, mi)];
+  else { delete next[qlKey(qLabel, 0)]; delete next[qlKey(qLabel, 1)]; delete next[qlKey(qLabel, 2)]; }
+  delete next[qLabel];
+  return next;
+}
 // seamless header badge: up to 3 colored diamonds + "+N"
 function VerDiamonds({ lk, size = 11 }) {
   const n = qlNorm(lk);
@@ -504,10 +543,12 @@ function VerDiamonds({ lk, size = 11 }) {
 }
 
 // ── QLinkPopup: multi-version OP linker (search + scope all/specific months|weeks + chips) ──
-function QLinkPopup({ x, y, qLabel, months, versions, current, onClose, onLink, onUnlink }) {
+function QLinkPopup({ x, y, qLabel, months, versions, current, activeMi, onClose, onLink, onUnlink }) {
   const cur = qlNorm(current);
   const [sel, setSel] = React.useState(cur ? cur.versions : []); // [{id,name,color}]
-  const [scope, setScope] = React.useState(cur ? cur.scope : { type: "all-months" });
+  // When opened from a specific month tab and nothing is linked yet, default the scope
+  // to THAT month so the save lands on the active month (not broadcast to the quarter).
+  const [scope, setScope] = React.useState(cur ? cur.scope : (activeMi != null ? { type: "months", months: [activeMi] } : { type: "all-months" }));
   const [search, setSearch] = React.useState("");
   const selIds = new Set(sel.map((v) => String(v.id)));
   const toggleVer = (v) => setSel((s) => selIds.has(String(v.id)) ? s.filter((x) => String(x.id) !== String(v.id)) : [...s, { id: v.id, name: v.name, color: verColor(v.id) }]);
@@ -653,7 +694,7 @@ function RoadmapPage() {
   React.useEffect(() => {
     if (bdTarget) { setBdRoles(BD_ROLES_INIT.map(r => ({ ...r, on: true, name: `${r.prefix}: ${bdTarget.task}` }))); setBdFeatures([{ title: '' }]); setBdState({ saving: false, error: '', done: 0 }); }
   }, [bdTarget]);
-  const [qPopup, setQPopup] = React.useState(null); // { label, x, y }
+  const [qPopup, setQPopup] = React.useState(null); // { label, x, y, mi? } — mi set when opened from a month tab
   const [monthView, setMonthView] = React.useState(null); // null | { qLabel, mi } (mi 0..2 within quarter)
   const [addModal, setAddModal] = React.useState(null); // null | 'single' | 'multi' | 'import'
   const [groupMode, setGroupMode] = React.useState('status'); // Fase 3: 'status' (default) | 'category' — All View grouping
@@ -983,7 +1024,7 @@ function RoadmapPage() {
   const [catMgr, setCatMgr] = React.useState(null);   // { focusAdd } — modal Kelola Kategori (shared, dua view)
   React.useEffect(() => { (async () => { try { const cfg = await loadRoadmapIDB("roadmap_cfg_v1"); const v = cfg && cfg.categoryVocab; const rm = cfg && cfg.categoryVocabRemoved; setCatRemoved(Array.isArray(rm) ? rm : []); setMsVocab(mergeCategoryVocab(Array.isArray(v) ? v : [], Array.isArray(rm) ? rm : [])); } catch (_) {} })(); }, []);
   // Month View OP rows = cache filtered by the Q's linked version(s). Source = opCache (OP = source of truth), no per-version fetch.
-  const mvLink = monthView ? qLink[monthView.qLabel] : null;
+  const mvLink = monthView ? qlGetMonth(qLink, monthView.qLabel, monthView.mi) : null;
   const mvVerIds = qlVerIds(mvLink);
   const mvOp = React.useMemo(() => {
     if (!mvLink || mvVerIds.length === 0) return { verId: null, loading: opCache.loading, rows: [] };
@@ -1878,7 +1919,8 @@ function RoadmapPage() {
     );
   })();
   const qPopupEl = qPopup && (() => {
-    const cur = qLink[qPopup.label] || null;
+    const hasMi = qPopup.mi != null;
+    const cur = (hasMi ? qlGetMonth(qLink, qPopup.label, qPopup.mi) : qlQuarterUnion(qLink, qPopup.label)) || null;
     const q = QUARTERS.find((x) => x.label === qPopup.label);
     return (
       <>
@@ -1886,9 +1928,10 @@ function RoadmapPage() {
         <QLinkPopup
           x={qPopup.x} y={qPopup.y} qLabel={qPopup.label} months={q ? q.months : []}
           versions={opVersions} current={cur}
+          activeMi={hasMi ? qPopup.mi : null}
           onClose={() => setQPopup(null)}
-          onUnlink={() => { setQLink((m) => { const n = { ...m }; delete n[qPopup.label]; return n; }); setQPopup(null); }}
-          onLink={(payload) => { setQLink((m) => ({ ...m, [qPopup.label]: payload })); setQPopup(null); }}
+          onUnlink={() => { setQLink((m) => qlClear(m, qPopup.label, hasMi ? qPopup.mi : null)); setQPopup(null); }}
+          onLink={(payload) => { setQLink((m) => qlWrite(m, qPopup.label, payload, hasMi ? qPopup.mi : null)); setQPopup(null); }}
         />
       </>
     );
@@ -2397,7 +2440,7 @@ function RoadmapPage() {
   if (monthView) {
     const q = QUARTERS.find((x) => x.label === monthView.qLabel) || QUARTERS[0];
     const monthAbs = QUARTERS.indexOf(q) * 3 + monthView.mi; // 0..11 absolute month index
-    const lk = qLink[q.label];
+    const lk = qlGetMonth(qLink, q.label, monthView.mi);
     // OP rows show in this month only if the link's scope includes it. month-scope limits to specific months (mi 0..2); other scopes span the whole quarter.
     const lkScope = lk ? qlNorm(lk).scope : null;
     const lkInScope = !!lk && (lkScope.type !== "months" || (lkScope.months || []).includes(monthView.mi));
@@ -2582,8 +2625,8 @@ function RoadmapPage() {
             <div style={{ padding: "5px 14px", borderRadius: 6, fontSize: 11, fontWeight: 700, color: "#3b82f6", background: "#111827" }}>Month</div>
           </div>
           <div style={{ width: 1, height: 18, background: "#1e293b" }} />
-          <div onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setQPopup({ label: q.label, x: Math.max(8, Math.min(r.left, window.innerWidth - 456)), y: r.bottom + 6 }); }}
-            title={lk ? "Ubah linked version" : "Link OP version ke " + q.label}
+          <div onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setQPopup({ label: q.label, mi: monthView.mi, x: Math.max(8, Math.min(r.left, window.innerWidth - 456)), y: r.bottom + 6 }); }}
+            title={lk ? "Ubah linked version" : "Link OP version ke " + q.label + " · " + q.months[monthView.mi]}
             style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 6, border: "1px solid " + (lk ? "#f59e0b" : "#263244"), background: lk ? "#f59e0b12" : "transparent" }}>
             <span style={{ fontSize: 11, fontWeight: 700, color: lk ? "#f59e0b" : "#64748b" }}>{q.label}</span>
             {lk ? (
@@ -2962,20 +3005,23 @@ function RoadmapPage() {
           <div style={txt(COLW.eim, "#e5e7eb", 10, true, { textAlign: "center" })}>Effort</div>
           <div style={txt(COLW.eim, "#e5e7eb", 10, true, { textAlign: "center" })}>Test</div>
           <div style={txt(COLW.assignee, "#e5e7eb", 10, true)}>Assignee</div>
-          {qStrip(QUARTERS.map((q) => (
-            <div key={q.label} title={qLink[q.label] ? "Linked " + qlNorm(qLink[q.label]).versions.map((v) => v.name).join(", ") + " — klik: month view" : "Klik: month view · double-click: link version"}
+          {qStrip(QUARTERS.map((q) => {
+            const qUnion = qlQuarterUnion(qLink, q.label);
+            return (
+            <div key={q.label} title={qUnion ? "Linked " + qUnion.versions.map((v) => v.name).join(", ") + " — klik: month view" : "Klik: month view · double-click: link version"}
               onClick={(e) => { clearTimeout(qClickTimer.current); qClickTimer.current = setTimeout(() => setMonthView({ qLabel: q.label, mi: 0 }), 220); }}
               onDoubleClick={(e) => { clearTimeout(qClickTimer.current); const r = e.currentTarget.getBoundingClientRect(); setQPopup({ label: q.label, x: Math.max(8, Math.min(r.left, window.innerWidth - 456)), y: r.bottom + 4 }); }}
-              style={{ width: 152, flexShrink: 0, display: "flex", flexDirection: "column", gap: 1, justifyContent: "center", alignItems: "center", cursor: "pointer", borderRadius: 6, border: qLink[q.label] ? "1px solid #f59e0b" : "1px solid transparent", background: qLink[q.label] ? "#f59e0b10" : "transparent", padding: "2px 0" }}>
+              style={{ width: 152, flexShrink: 0, display: "flex", flexDirection: "column", gap: 1, justifyContent: "center", alignItems: "center", cursor: "pointer", borderRadius: 6, border: qUnion ? "1px solid #f59e0b" : "1px solid transparent", background: qUnion ? "#f59e0b10" : "transparent", padding: "2px 0" }}>
               <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
                 <div style={{ width: 6, height: 6, background: q.dot, borderRadius: 3 }} />
-                <span style={{ fontSize: 11, fontWeight: 700, color: qLink[q.label] ? "#f59e0b" : "#e5e7eb" }}>{q.label}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: qUnion ? "#f59e0b" : "#e5e7eb" }}>{q.label}</span>
               </div>
               <div style={{ width: 152, display: "flex", gap: 2, justifyContent: "center", alignItems: "center" }}>
                 {q.months.map((mn) => <div key={mn} style={{ width: 45, flexShrink: 0, fontSize: 10, color: "#94a3b8", textAlign: "center" }}>{mn}</div>)}
               </div>
             </div>
-          )))}
+            );
+          }))}
         </div>
       </div>
       </div>

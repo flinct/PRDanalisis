@@ -3194,7 +3194,7 @@
     }
   ],
   "roadmap_q_link_v1": {
-    "Q4 2026": {
+    "Q4 2026|0": {
       "versions": [
         {
           "id": 89,
@@ -3206,6 +3206,21 @@
         "type": "months",
         "months": [
           0
+        ]
+      }
+    },
+    "Q4 2026|1": {
+      "versions": [
+        {
+          "id": 97,
+          "name": "prod-2.8.4",
+          "color": "#ef4444"
+        }
+      ],
+      "scope": {
+        "type": "months",
+        "months": [
+          1
         ]
       }
     }
