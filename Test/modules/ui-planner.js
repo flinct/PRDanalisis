@@ -249,6 +249,37 @@
     return { result, deferred, deferredReasons, noDevPeople, noQaPeople };
   }
 
+  // ── Target endpoint + compression rate ───────────────────────────────────
+  // Endpoint = latest qaEnd across scheduled result (fallback anchor if empty).
+  // compressionRate = (neededWorkdays - windowWorkdays) / windowWorkdays * 100.
+  //   +% OVER  → endpoint PAST target; schedule must compress this much to fit (fits=false).
+  //   -% UNDER → endpoint BEFORE target; this much buffer remains (fits=true).
+  //    0       → endpoint lands exactly on target.
+  // sched = output of computeSchedule; targetISO = user-set deadline (YYYY-MM-DD) or null.
+  function endpointOf(sched) {
+    if (!sched || !sched.result) return null;
+    let end = null;
+    for (const id in sched.result) {
+      const e = sched.result[id].qaEnd || sched.result[id].end;
+      if (e && (end == null || e > end)) end = e;
+    }
+    return end;
+  }
+  function compressionOf(sched, anchorISO, targetISO, workHoursPerDay) {
+    const endpoint = endpointOf(sched);
+    if (!endpoint || !targetISO || !anchorISO) {
+      return { endpoint, windowWorkdays: null, neededWorkdays: null, compressionRate: null, sign: null, fits: null };
+    }
+    const windowWorkdays = workdaysBetween(anchorISO, targetISO).length; // workdaysBetween returns the array of workdays
+    const neededWorkdays = workdaysBetween(anchorISO, endpoint).length;
+    const compressionRate = windowWorkdays > 0
+      ? Math.round(((neededWorkdays - windowWorkdays) / windowWorkdays) * 1000) / 10
+      : 0;
+    const sign = compressionRate > 0 ? "OVER" : (compressionRate < 0 ? "UNDER" : "EXACT");
+    const fits = endpoint <= targetISO;
+    return { endpoint, windowWorkdays, neededWorkdays, compressionRate, sign, fits };
+  }
+
   // effective capacity (person-days after absen) over window × cap
   function effectiveCapacity(people, role, fromISO, toISO, capMult) {
     let total = 0;
@@ -283,6 +314,7 @@
     workdaysBetween, workdaysForPerson, phaseDays, parseOpDuration, parseOpHours,
     devHoursOf, qaHoursOf, totalHoursOf, estimateStatus, hoursToDays,
     devDaysOf, qaDaysOf, orderCmp, metricScore, wpToTask, computeSchedule,
+    endpointOf, compressionOf,
     effectiveCapacity, effectiveCapacityHours, buildDayMap, MONTHS, PRIO_COL, PRIO_TINT };
 
   // PlannerPage component is defined in the UI section appended below.

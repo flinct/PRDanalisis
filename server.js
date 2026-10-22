@@ -1392,6 +1392,46 @@ app.post("/api/dashboard/estimate", (req, res) => {
   child.stdin.end(prompt);
 });
 
+// ─── API: SCHEDULE (roadmap auto-schedule + compression — python calc, localhost) ──
+// POST /api/dashboard/schedule {anchor, targetEndDate, workHoursPerDay, resource, tasks, mode}
+//   → runs the skill calculator schedule_calc.py (canonical, == window.PlannerEngine),
+//     returns {endpoint, compressionRate, compressionSign, fits, schedule[], deferred}.
+// mode: "schedule" (default) | "min_resource" (A) | "fit_scope" (B). Light (no agent, no repo
+// grep) so no in-flight lock; just localhost-guard since it spawns a process on the host.
+// The browser computes plain schedules locally via window.PlannerEngine; this endpoint is for the
+// canonical check + the heavy sweep modes (A/B). Keep math in sync with ui-planner.js compressionOf.
+const SCHED_CALC = path.join(
+  os.homedir(), ".hermes", "skills", "software-development",
+  "satuinbox-roadmap-scheduler-compression", "scripts", "schedule_calc.py",
+);
+app.post("/api/dashboard/schedule", (req, res) => {
+  const ip = (req.ip || req.connection?.remoteAddress || "").replace("::ffff:", "");
+  const loopback = ip === "127.0.0.1" || ip === "::1" || ip.startsWith("127.");
+  if (!loopback) return res.status(403).json({ ok: false, error: "schedule hanya dari localhost", ip });
+  const body = req.body || {};
+  if (!body.anchor || !Array.isArray(body.tasks) || !body.resource)
+    return res.status(400).json({ ok: false, error: "payload wajib: anchor, resource, tasks[]" });
+  if (!fs.existsSync(SCHED_CALC))
+    return res.status(500).json({ ok: false, error: "schedule_calc.py tak ditemukan", path: SCHED_CALC });
+  // python resolver: prefer the Hermes bundled python (matches terminal), fallback to PATH python.
+  const py = process.env.HERMES_PYTHON || "python";
+  const child = spawn(py, [SCHED_CALC], { cwd: BASE, shell: false });
+  const killTimer = setTimeout(() => { try { child.kill("SIGKILL"); } catch (_) {} }, 30000);
+  let out = "", err = "";
+  child.stdout.on("data", (d) => (out += d));
+  child.stderr.on("data", (d) => (err += d));
+  child.on("error", (e) => { clearTimeout(killTimer); if (!res.headersSent) res.status(500).json({ ok: false, error: e.message }); });
+  child.on("close", (code) => {
+    clearTimeout(killTimer);
+    if (res.headersSent) return;
+    let parsed = null;
+    try { parsed = JSON.parse(out); } catch (_) {}
+    if (parsed) return res.json({ ok: true, result: parsed });
+    res.status(500).json({ ok: false, code, result: null, raw: out.slice(-2000), stderr: err.slice(-1000), error: "output bukan JSON valid" });
+  });
+  child.stdin.end(JSON.stringify(body));
+});
+
 // ─── API: GOOGLE (OAuth login) + DOCS + MIRROR ───────────────────────────────
 const gdocs = require("./scripts/gdocs.js");
 const gauth = require("./scripts/google-auth.js");
