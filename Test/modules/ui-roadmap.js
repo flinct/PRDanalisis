@@ -2551,6 +2551,21 @@ function RoadmapPage() {
     if (rmMonths.length > RM_MAXM) rmMonths = rmMonths.slice(0, RM_MAXM);
     const rmTlW = rmMonths.reduce((a, mo) => a + rmgWeeksInMonth(mo.y, mo.m) * RM_WK, 0);
     const rmX = (iso) => rmgDateToX(rmMonths, iso, RM_WK);
+    // kebalikan rmX: pixel X (relatif timeline) → ISO date. Dipakai klik-kosong untuk bikin manual bar baru.
+    const rmXToISO = (px) => {
+      let acc = 0;
+      for (let i = 0; i < rmMonths.length; i++) {
+        const mo = rmMonths[i], mw = rmgWeeksInMonth(mo.y, mo.m) * RM_WK;
+        if (px < acc + mw || i === rmMonths.length - 1) {
+          const into = Math.max(0, px - acc);                       // px dalam bulan ini
+          const dayInMonth = Math.min(new Date(Date.UTC(mo.y, mo.m + 1, 0)).getUTCDate(), 1 + Math.floor((into / RM_WK) * 7));
+          const d = new Date(Date.UTC(mo.y, mo.m, dayInMonth));
+          return d.toISOString().slice(0, 10);
+        }
+        acc += mw;
+      }
+      return rmMinISO;
+    };
     const rmAnchorX = rmInWin(rmAnchorISO) ? rmX(rmAnchorISO) : -1;
     const rmTodayISO = new Date().toISOString().slice(0, 10);
     const rmTodayX = (rmTodayISO >= rmMinISO && rmTodayISO <= rmMaxISO) ? rmX(rmTodayISO) : -1;
@@ -2643,8 +2658,19 @@ function RoadmapPage() {
             const x1 = hasManual ? rmX(sISO) : (showAuto ? rmX(autoR.devStart) : 0);
             const x2 = hasManual ? rmX(eISO) : (showAuto ? rmX(autoR.qaEnd) : 0);
             const barW = Math.max(10, x2 - x1 + RM_PXDAY);
+            // klik di cell KOSONG (tak ada manual) → bikin manual bar 1 minggu mulai di titik klik → opEdits (bisa langsung di-drag/resize).
+            const createOnEmpty = (e) => {
+              e.stopPropagation();
+              if (hasManual) return; // sudah ada bar manual → jangan override via klik latar
+              const rect = e.currentTarget.getBoundingClientRect();
+              const px = e.clientX - rect.left;
+              const s = rmXToISO(px);
+              const en = rmAddDays(s, 6); // default durasi 1 minggu
+              setOpEdit(wp.id, "startDate", s);
+              setOpEdit(wp.id, "dueDate", en);
+            };
             return (
-              <div onClick={(e) => e.stopPropagation()} style={{ position: "relative", width: rmTlW, flexShrink: 0, height: 26, borderLeft: "1px solid #1e293b", backgroundImage: "linear-gradient(to right,#0f1826 1px,transparent 1px)", backgroundSize: RM_WK + "px 100%" }}>
+              <div onClick={createOnEmpty} title={hasManual ? undefined : "Klik untuk set timeline manual (1 minggu) di sini — lalu drag untuk atur"} style={{ position: "relative", width: rmTlW, flexShrink: 0, height: 26, borderLeft: "1px solid #1e293b", backgroundImage: "linear-gradient(to right,#0f1826 1px,transparent 1px)", backgroundSize: RM_WK + "px 100%", cursor: hasManual ? "default" : "copy" }}>
                 {rmAnchorX >= 0 && <div style={{ position: "absolute", left: rmAnchorX, top: 0, bottom: 0, width: 2, background: "#f59e0b", pointerEvents: "none" }} />}
                 {rmTodayX >= 0 && <div style={{ position: "absolute", left: rmTodayX, top: 0, bottom: 0, width: 2, background: "#ef4444", pointerEvents: "none" }} />}
                 {hasManual && (
