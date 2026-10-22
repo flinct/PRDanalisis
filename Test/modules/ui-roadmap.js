@@ -910,9 +910,9 @@ function RoadmapPage() {
   // sub-label di bawah subject: "↳ bagian dari #<parent>" (child) atau "N sub-task" (parent). null jika WP tunggal.
   const opRelLabel = (wp) => {
     const par = opParentOf(wp);
-    if (par) return <div onClick={(e) => { e.stopPropagation(); rmFlashRel([par.id], par.id); }} style={{ fontSize: 9, color: "#64748b", lineHeight: 1.1, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" }} title={"Sub-task dari #" + par.id + " " + (par.subject || "") + " — klik untuk ke parent"}>↳ #{par.id} {par.subject || par.typeName || ""}</div>;
+    if (par) return <div onClick={(e) => { e.stopPropagation(); rmFlashRel([wp.id, par.id], par.id, "#" + par.id + " " + (par.subject || "") + " + sub-task"); }} style={{ fontSize: 9, color: "#64748b", lineHeight: 1.1, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" }} title={"Sub-task dari #" + par.id + " " + (par.subject || "") + " — klik: fokus parent+semua sub-task"}>↳ #{par.id} {par.subject || par.typeName || ""}</div>;
     const kids = opTree.childrenOf.get(wp.id);
-    if (kids && kids.length) return <div onClick={(e) => { e.stopPropagation(); rmFlashRel(kids.map((k) => k.id), kids[0].id); }} style={{ fontSize: 9, color: "#7c90a8", lineHeight: 1.1, marginTop: 1, cursor: "pointer" }} title={"Klik untuk sorot " + kids.length + " sub-task"}>⊞ {kids.length} sub-task</div>;
+    if (kids && kids.length) return <div onClick={(e) => { e.stopPropagation(); rmFlashRel([wp.id, ...kids.map((k) => k.id)], kids[0].id, "#" + wp.id + " " + (wp.subject || "") + " + " + kids.length + " sub-task"); }} style={{ fontSize: 9, color: "#7c90a8", lineHeight: 1.1, marginTop: 1, cursor: "pointer" }} title={"Klik: fokus — tampilkan hanya task ini + " + kids.length + " sub-task (ESC reset)"}>⊞ {kids.length} sub-task</div>;
     return null;
   };
   // version + priority/status meta + available assignees from OpenProject.
@@ -1656,17 +1656,34 @@ function RoadmapPage() {
   const [expanded, setExpanded] = React.useState({});
   // Opsi C hybrid (2026-10-22): klik badge parent → highlight+scroll ke child; klik label child → scroll ke parent.
   const [rmHiRel, setRmHiRel] = React.useState(null); // { ids:Set<string>, ts } — WP yg di-highlight sesaat
+  const [rmFocusRel, setRmFocusRel] = React.useState(null); // { ids:Set<string>, anchorId, label } — mode fokus: HANYA tampilkan parent+child ini. ESC reset.
   const rmHiTimer = React.useRef(null);
-  const rmFlashRel = React.useCallback((ids, scrollToId) => {
+  // Klik parent/child → FOKUS: tampilkan hanya parent+child-nya + flash highlight + scroll. ESC reset.
+  const rmFlashRel = React.useCallback((ids, scrollToId, label) => {
     const s = new Set(ids.map(String));
     setRmHiRel({ ids: s, ts: Date.now() });
+    setRmFocusRel({ ids: s, anchorId: scrollToId != null ? String(scrollToId) : null, label: label || null });
     if (rmHiTimer.current) clearTimeout(rmHiTimer.current);
     rmHiTimer.current = setTimeout(() => setRmHiRel(null), 2200);
     if (scrollToId != null) {
-      // tunggu render highlight, lalu scroll ke baris target
       setTimeout(() => { try { const el = document.querySelector('[data-rmwp="' + scrollToId + '"]'); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (_) {} }, 30);
     }
   }, []);
+  const rmClearFocus = React.useCallback(() => { setRmFocusRel(null); setRmHiRel(null); }, []);
+  // banner fokus (sticky atas) — muncul saat mode fokus parent-child aktif. Klik / ESC untuk keluar.
+  const rmFocusBanner = rmFocusRel ? (
+    <div style={{ position: "sticky", top: 0, zIndex: 40, display: "flex", alignItems: "center", gap: 10, padding: "7px 14px", background: "#f59e0b1f", borderBottom: "1px solid #f59e0b55", fontSize: 11 }}>
+      <span style={{ fontWeight: 800, color: "#f59e0b" }}>⊞ Fokus relasi</span>
+      <span style={{ color: "#cbd5e1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>Menampilkan hanya {rmFocusRel.label || "parent + sub-task"} ({rmFocusRel.ids.size} task)</span>
+      <button type="button" onClick={rmClearFocus} style={{ background: "#f59e0b", color: "#1c1917", border: "none", borderRadius: 5, padding: "3px 10px", fontSize: 10, fontWeight: 800, cursor: "pointer" }}>✕ Keluar (ESC)</button>
+    </div>
+  ) : null;
+  React.useEffect(() => {
+    if (!rmFocusRel) return;
+    const onKey = (e) => { if (e.key === "Escape") rmClearFocus(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [rmFocusRel, rmClearFocus]);
   const [rmq, setRmq] = React.useState("");
   // assignees keyed by task name (IDB roadmap_assignees_v1) — RoadmapView task model has no assignee field,
   // so RoadmapPage owns them here. ponytail: name-keyed because row # is rebuilt per load (not stable).
@@ -2494,7 +2511,7 @@ function RoadmapPage() {
     const WK = ["W1", "W2", "W3", "W4"];
     let rc = 0;
     // Month View OP-source (Fase 6): all rows from opCache-by-version, grouped by status. No roadmap-local rows.
-    const monthOpRowsAll = opSortRows(mvOp.rows).filter((wp) => !relFocusIds || relFocusIds.has(wp.id));
+    const monthOpRowsAll = opSortRows(mvOp.rows).filter((wp) => !relFocusIds || relFocusIds.has(wp.id)).filter((wp) => !rmFocusRel || rmFocusRel.ids.has(String(wp.id)));
     // Search: cocokkan nama milestone/task ATAU nama orang (PIC/QA/accountable). kosong = semua.
     const mvQ = mvSearch.trim().toLowerCase();
     const mvNameById = Object.fromEntries((opPeople || []).map((p) => [String(p.id), (p.name || "").toLowerCase()]));
@@ -2928,7 +2945,7 @@ function RoadmapPage() {
         {roleTaskEl}
         {opAssignEl}
               {bdTargetEl}
-        {relFocusBanner}
+        {relFocusBanner}{rmFocusBanner}
         {addTaskModalEl}
         {catMgrEl}
       </div>
@@ -2938,6 +2955,7 @@ function RoadmapPage() {
   const rmQ = rmq.trim().toLowerCase();
   const allOpRows = (opCache.rows || [])
     .filter((wp) => !relFocusIds || relFocusIds.has(wp.id))
+    .filter((wp) => !rmFocusRel || rmFocusRel.ids.has(String(wp.id)))
     .filter((wp) =>
       !rmQ || String(wp.subject || "").toLowerCase().includes(rmQ) || String(wp.typeName || "").toLowerCase().includes(rmQ));
   // Fase 3: category filter (applies in category or status-category modes)
@@ -3127,7 +3145,7 @@ function RoadmapPage() {
       {roleTaskEl}
       {opAssignEl}
             {bdTargetEl}
-      {relFocusBanner}
+      {relFocusBanner}{rmFocusBanner}
       {addTaskModalEl}
       {catMgrEl}
     </div>
