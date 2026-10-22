@@ -910,9 +910,9 @@ function RoadmapPage() {
   // sub-label di bawah subject: "↳ bagian dari #<parent>" (child) atau "N sub-task" (parent). null jika WP tunggal.
   const opRelLabel = (wp) => {
     const par = opParentOf(wp);
-    if (par) return <div style={{ fontSize: 9, color: "#64748b", lineHeight: 1.1, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={"Sub-task dari #" + par.id + " " + (par.subject || "")}>↳ #{par.id} {par.subject || par.typeName || ""}</div>;
-    const n = opChildCount(wp);
-    if (n > 0) return <div style={{ fontSize: 9, color: "#7c90a8", lineHeight: 1.1, marginTop: 1 }}>⊞ {n} sub-task</div>;
+    if (par) return <div onClick={(e) => { e.stopPropagation(); rmFlashRel([par.id], par.id); }} style={{ fontSize: 9, color: "#64748b", lineHeight: 1.1, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" }} title={"Sub-task dari #" + par.id + " " + (par.subject || "") + " — klik untuk ke parent"}>↳ #{par.id} {par.subject || par.typeName || ""}</div>;
+    const kids = opTree.childrenOf.get(wp.id);
+    if (kids && kids.length) return <div onClick={(e) => { e.stopPropagation(); rmFlashRel(kids.map((k) => k.id), kids[0].id); }} style={{ fontSize: 9, color: "#7c90a8", lineHeight: 1.1, marginTop: 1, cursor: "pointer" }} title={"Klik untuk sorot " + kids.length + " sub-task"}>⊞ {kids.length} sub-task</div>;
     return null;
   };
   // version + priority/status meta + available assignees from OpenProject.
@@ -1654,6 +1654,19 @@ function RoadmapPage() {
   // roadmap member list for MemberSelect (initials-keyed; fixed color/initials from AV/FULL)
   const ROLE_PEOPLE = Object.keys(FULL).map((k) => ({ id: k, name: FULL[k], color: AV[k], ini: k }));
   const [expanded, setExpanded] = React.useState({});
+  // Opsi C hybrid (2026-10-22): klik badge parent → highlight+scroll ke child; klik label child → scroll ke parent.
+  const [rmHiRel, setRmHiRel] = React.useState(null); // { ids:Set<string>, ts } — WP yg di-highlight sesaat
+  const rmHiTimer = React.useRef(null);
+  const rmFlashRel = React.useCallback((ids, scrollToId) => {
+    const s = new Set(ids.map(String));
+    setRmHiRel({ ids: s, ts: Date.now() });
+    if (rmHiTimer.current) clearTimeout(rmHiTimer.current);
+    rmHiTimer.current = setTimeout(() => setRmHiRel(null), 2200);
+    if (scrollToId != null) {
+      // tunggu render highlight, lalu scroll ke baris target
+      setTimeout(() => { try { const el = document.querySelector('[data-rmwp="' + scrollToId + '"]'); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (_) {} }, 30);
+    }
+  }, []);
   const [rmq, setRmq] = React.useState("");
   // assignees keyed by task name (IDB roadmap_assignees_v1) — RoadmapView task model has no assignee field,
   // so RoadmapPage owns them here. ponytail: name-keyed because row # is rebuilt per load (not stable).
@@ -2550,7 +2563,7 @@ function RoadmapPage() {
       const opFlat = [opChip(v.assigneeId), ...((v.qa || []).map(opChip)), opChip(v.responsibleId)].filter(Boolean);
       return (
         <React.Fragment key={wp.id}>
-        <div onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
+        <div data-rmwp={wp.id} onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#f59e0b2e" : zebra, boxShadow: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "inset 3px 0 0 #f59e0b" : "none", transition: "background .3s, box-shadow .3s", cursor: "pointer" }}>
           {(opBucketOf(wp) === "done" || estDoneIds.has(String(wp.id)))
             ? <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
             : (
@@ -2960,7 +2973,7 @@ function RoadmapPage() {
     const opFlat = [opChip(v.assigneeId), ...((v.qa || []).map(opChip)), opChip(v.responsibleId)].filter(Boolean);
     return (
       <React.Fragment key={wp.id}>
-        <div onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: zebra, cursor: "pointer" }}>
+        <div data-rmwp={wp.id} onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#f59e0b2e" : zebra, boxShadow: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "inset 3px 0 0 #f59e0b" : "none", transition: "background .3s, box-shadow .3s", cursor: "pointer" }}>
           {(opBucketOf(wp) === "done" || estDoneIds.has(String(wp.id)))
             ? <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
             : (
