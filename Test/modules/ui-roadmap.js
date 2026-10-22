@@ -1795,6 +1795,32 @@ function RoadmapPage() {
     window.addEventListener("mouseup", onUp);
     return () => window.removeEventListener("mouseup", onUp);
   }, []);
+  // ── Real-date pixel-drag model (Month View gantt utama). Drag bar → geser/resize startDate/dueDate. ──
+  // state: { wpId, mode:'move'|'l'|'r', startX, pxPerDay, origStart, origDue, dDays } ; dDays = live delta hari.
+  const [rmPxDrag, setRmPxDrag] = React.useState(null);
+  const rmPxDragRef = React.useRef(null);
+  React.useEffect(() => { rmPxDragRef.current = rmPxDrag; }, [rmPxDrag]);
+  const rmAddDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  React.useEffect(() => {
+    const onMove = (e) => {
+      const d = rmPxDragRef.current; if (!d) return;
+      const dDays = Math.round((e.clientX - d.startX) / d.pxPerDay);
+      if (dDays !== d.dDays) setRmPxDrag((p) => p ? { ...p, dDays } : p);
+    };
+    const onUp = () => {
+      const d = rmPxDragRef.current; if (!d) return;
+      if (d.dDays !== 0) {
+        if (d.mode === "move") { setOpEdit(d.wpId, "startDate", rmAddDays(d.origStart, d.dDays)); setOpEdit(d.wpId, "dueDate", rmAddDays(d.origDue, d.dDays)); }
+        else if (d.mode === "l") { let ns = rmAddDays(d.origStart, d.dDays); if (ns > d.origDue) ns = d.origDue; setOpEdit(d.wpId, "startDate", ns); }
+        else if (d.mode === "r") { let ne = rmAddDays(d.origDue, d.dDays); if (ne < d.origStart) ne = d.origStart; setOpEdit(d.wpId, "dueDate", ne); }
+      }
+      suppressClick.current = true;
+      setRmPxDrag(null);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
+  }, []);
   // commit a start/due range (indices a<=b) for a wp from the quarter bar.
   const setQuarterRange = (wpId, a, b) => {
     const lo = Math.min(a, b), hi = Math.max(a, b);
@@ -2390,6 +2416,35 @@ function RoadmapPage() {
       ].join(" ").toLowerCase();
       return hay.includes(mvQ);
     });
+    // ── Real-date timeline window (Month View gantt utama, menggantikan W1–W4). ──
+    // Rentang bulan = min(start/auto) s/d max(due/auto) seluruh baris, DIBATASI [anchor .. anchor+36 bln]
+    // supaya tanggal test ngawur (2040+) tak meledakkan lebar. pxPerWeek fixed → scroll horizontal.
+    const RM_WK = 44, RM_MINM = 3, RM_MAXM = 36, RM_PXDAY = RM_WK / 7;
+    const rmVerKey = (mvVerIds || []).join(",");
+    const rmAnchorISO = (rmAnchors[rmVerKey]) || (window.PlannerEngine ? window.PlannerEngine.computeAnchor() : new Date().toISOString().slice(0, 10));
+    const rmWinStart = rmAnchorISO.slice(0, 8) + "01";
+    const rmWinEndD = new Date(rmgParseISO(rmWinStart)); rmWinEndD.setUTCMonth(rmWinEndD.getUTCMonth() + RM_MAXM);
+    const rmWinEnd = rmWinEndD.toISOString().slice(0, 10);
+    const rmInWin = (iso) => iso && iso >= rmWinStart && iso <= rmWinEnd;
+    let rmMinISO = rmAnchorISO, rmMaxISO = rmAnchorISO, rmAny = false;
+    monthOpRows.forEach((wp) => {
+      const vv = opRowView(wp);
+      const r = (rmAutoOn && !rmDroppedAuto.has(String(wp.id))) ? rmAutoResult[String(wp.id)] : null;
+      const mi = rmInWin(vv.startDate) && rmInWin(vv.dueDate);
+      const s = mi ? vv.startDate : (r && rmInWin(r.devStart) ? r.devStart : null);
+      const e = mi ? vv.dueDate : (r && rmInWin(r.qaEnd) ? r.qaEnd : null);
+      if (rmInWin(s)) { rmAny = true; if (s < rmMinISO) rmMinISO = s; }
+      if (rmInWin(e)) { rmAny = true; if (e > rmMaxISO) rmMaxISO = e; }
+    });
+    if (rmMaxISO > rmWinEnd) rmMaxISO = rmWinEnd;
+    let rmMonths = rmgMonthsSpan(rmMinISO.slice(0, 8) + "01", rmMaxISO);
+    if (rmMonths.length < RM_MINM) { let last = rmMonths[rmMonths.length - 1] || { y: 2026, m: 9 }, yy = last.y, mm = last.m; while (rmMonths.length < RM_MINM) { mm++; if (mm > 11) { mm = 0; yy++; } rmMonths.push({ y: yy, m: mm }); } }
+    if (rmMonths.length > RM_MAXM) rmMonths = rmMonths.slice(0, RM_MAXM);
+    const rmTlW = rmMonths.reduce((a, mo) => a + rmgWeeksInMonth(mo.y, mo.m) * RM_WK, 0);
+    const rmX = (iso) => rmgDateToX(rmMonths, iso, RM_WK);
+    const rmAnchorX = rmInWin(rmAnchorISO) ? rmX(rmAnchorISO) : -1;
+    const rmTodayISO = new Date().toISOString().slice(0, 10);
+    const rmTodayX = (rmTodayISO >= rmMinISO && rmTodayISO <= rmMaxISO) ? rmX(rmTodayISO) : -1;
     // Fase 3b: Month View ikut mode grouping yang sama (Status | Kategori | Status→Kategori).
     const mvCatModeActive = groupMode === "category" || groupMode === "status-category";
     const monthOpRowsCat = (mvCatModeActive && catFilter)
@@ -2455,35 +2510,58 @@ function RoadmapPage() {
               </div>
             );
           })()}
+          {/* ── REAL-DATE TIMELINE (gantt utama, menggantikan W1–W4). Drag bar = geser/resize tanggal → opEdits → OP. ── */}
           {(() => {
-            const segs = monthWeeks(monthAbs);
-            const liveWk = opWeeksForMonth({ startDate: v.startDate, dueDate: v.dueDate }, monthAbs) || opWk;
-            const drag = barDrag && barDrag.wpId === wp.id && barDrag.kind === "w" ? barDrag : null;
-            const dragLo = drag ? Math.min(drag.anchor, drag.hover) : null, dragHi = drag ? Math.max(drag.anchor, drag.hover) : null;
-            const mLbl = q.months[monthView.mi];
-            const totalW = 608;
-            // AUTO overlay (flag-gated, non-destructive): weeks the auto result spans in THIS month, hatched.
-            // Only when auto exists & NOT manual (manual wins the solid bar). Dropped auto = ignored.
             const wpId = String(wp.id);
-            const autoR = (rmAutoOn && !rmDroppedAuto.has(wpId) && !(v.startDate && v.dueDate)) ? rmAutoResult[wpId] : null;
-            const autoWk = autoR ? opWeeksForMonth({ startDate: autoR.devStart, dueDate: autoR.qaEnd }, monthAbs) : null;
-            return segs.map((seg, i) => {
-              const w = i + 1;
-              const inDrag = drag && w >= dragLo && w <= dragHi;
-              const on = !drag && liveWk && w >= liveWk[0] && w <= liveWk[1];
-              const onAuto = !drag && !on && autoWk && w >= autoWk[0] && w <= autoWk[1];
-              const tip = onAuto ? ("AUTO " + autoR.devStart + " … " + autoR.qaEnd) : (seg.s + "–" + seg.e + " " + mLbl + " · drag untuk set rentang");
-              return (
-                <div key={w} title={tip}
-                  onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); setBarDrag({ wpId: wp.id, kind: "w", monthAbs, anchor: w, hover: w }); }}
-                  onMouseEnter={() => { if (barDragRef.current && barDragRef.current.wpId === wp.id && barDragRef.current.kind === "w") setBarDrag((d) => ({ ...d, hover: w })); }}
-                  onClick={(e) => e.stopPropagation()}
-                  style={{ width: totalW / segs.length, flexShrink: 0, height: 26, padding: "2px 3px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, cursor: "ew-resize" }}>
-                  <div style={{ width: "100%", height: 10, background: inDrag ? "#3b82f6" : on ? "#f59e0b55" : onAuto ? "#1e3a8a" : "#1e293b", backgroundImage: onAuto ? "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 2px,transparent 2px,transparent 5px)" : "none", border: onAuto ? "1px solid #60a5fa" : "none", borderRadius: 5, transition: "background .1s" }} />
-                  <span style={{ fontSize: 8, lineHeight: 1, color: (inDrag || on) ? "#f59e0b" : onAuto ? "#60a5fa" : "#475569", whiteSpace: "nowrap" }}>{seg.s}–{seg.e}</span>
-                </div>
-              );
-            });
+            const hasManual = !!(v.startDate && v.dueDate && rmInWin(v.startDate) && rmInWin(v.dueDate));
+            const autoR = (rmAutoOn && !rmDroppedAuto.has(wpId)) ? rmAutoResult[wpId] : null;
+            const showAuto = !hasManual && autoR && rmInWin(autoR.devStart);
+            // live drag preview offset (hari) untuk baris ini
+            const pd = (rmPxDrag && rmPxDrag.wpId === wp.id) ? rmPxDrag : null;
+            let sISO = v.startDate, eISO = v.dueDate;
+            if (hasManual && pd) {
+              if (pd.mode === "move") { sISO = rmAddDays(pd.origStart, pd.dDays); eISO = rmAddDays(pd.origDue, pd.dDays); }
+              else if (pd.mode === "l") { sISO = rmAddDays(pd.origStart, pd.dDays); if (sISO > pd.origDue) sISO = pd.origDue; }
+              else if (pd.mode === "r") { eISO = rmAddDays(pd.origDue, pd.dDays); if (eISO < pd.origStart) eISO = pd.origStart; }
+            }
+            const startDrag = (mode) => (e) => {
+              if (!hasManual) return; e.stopPropagation(); e.preventDefault();
+              setRmPxDrag({ wpId: wp.id, mode, startX: e.clientX, pxPerDay: RM_PXDAY, origStart: v.startDate, origDue: v.dueDate, dDays: 0 });
+            };
+            const x1 = hasManual ? rmX(sISO) : (showAuto ? rmX(autoR.devStart) : 0);
+            const x2 = hasManual ? rmX(eISO) : (showAuto ? rmX(autoR.qaEnd) : 0);
+            const barW = Math.max(10, x2 - x1 + RM_PXDAY);
+            return (
+              <div onClick={(e) => e.stopPropagation()} style={{ position: "relative", width: rmTlW, flexShrink: 0, height: 26, borderLeft: "1px solid #1e293b", backgroundImage: "linear-gradient(to right,#0f1826 1px,transparent 1px)", backgroundSize: RM_WK + "px 100%" }}>
+                {rmAnchorX >= 0 && <div style={{ position: "absolute", left: rmAnchorX, top: 0, bottom: 0, width: 2, background: "#f59e0b", pointerEvents: "none" }} />}
+                {rmTodayX >= 0 && <div style={{ position: "absolute", left: rmTodayX, top: 0, bottom: 0, width: 2, background: "#ef4444", pointerEvents: "none" }} />}
+                {hasManual && (
+                  <div title={"MANUAL " + sISO + " → " + eISO + " · drag badan = geser, tepi = resize"} onMouseDown={startDrag("move")}
+                    style={{ position: "absolute", left: x1, width: barW, top: 7, height: 12, background: "#3b82f6", borderRadius: 5, cursor: pd ? "grabbing" : "grab", display: "flex", alignItems: "center", zIndex: 2 }}>
+                    <div onMouseDown={startDrag("l")} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 6, cursor: "ew-resize", borderRadius: "5px 0 0 5px", background: "#1d4ed8" }} />
+                    <b style={{ fontSize: 8, color: "#fff", padding: "0 9px", whiteSpace: "nowrap", pointerEvents: "none" }}>✋ {rmgFmtD(sISO)}</b>
+                    <div onMouseDown={startDrag("r")} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 6, cursor: "ew-resize", borderRadius: "0 5px 5px 0", background: "#1d4ed8" }} />
+                  </div>
+                )}
+                {showAuto && (
+                  <>
+                    <div title={"AUTO dev " + autoR.devStart + " → " + autoR.devEnd + " (preview; Apply utk commit)"}
+                      style={{ position: "absolute", left: rmX(autoR.devStart), width: Math.max(10, rmX(autoR.devEnd) - rmX(autoR.devStart) + RM_PXDAY), top: 6, height: 9, background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 3px,transparent 3px,transparent 7px)", border: "1px solid #60a5fa", borderRadius: 5 }}>
+                      <b style={{ fontSize: 8, color: "#dbeafe", padding: "0 4px", whiteSpace: "nowrap" }}>⚡ {rmgFmtD(autoR.devStart)}</b>
+                    </div>
+                    {autoR.qaEnd && autoR.qaStart !== autoR.qaEnd && (
+                      <div title={"AUTO qa " + autoR.qaStart + " → " + autoR.qaEnd}
+                        style={{ position: "absolute", left: rmX(autoR.qaStart), width: Math.max(8, rmX(autoR.qaEnd) - rmX(autoR.qaStart) + RM_PXDAY), top: 16, height: 7, background: "#14532d", backgroundImage: "repeating-linear-gradient(45deg,#4ade80 0,#4ade80 3px,transparent 3px,transparent 7px)", border: "1px solid #4ade80", borderRadius: 4 }} />
+                    )}
+                  </>
+                )}
+                {/* override: manual solid + ghost auto di bawah (toggle) */}
+                {hasManual && autoR && rmShowGhost && rmInWin(autoR.devStart) && (
+                  <div title={"usulan auto " + autoR.devStart + " → " + autoR.qaEnd}
+                    style={{ position: "absolute", left: rmX(autoR.devStart), width: Math.max(8, rmX(autoR.qaEnd) - rmX(autoR.devStart) + RM_PXDAY), top: 20, height: 4, background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 2px,transparent 2px,transparent 5px)", borderRadius: 2, opacity: 0.8 }} />
+                )}
+              </div>
+            );
           })()}
         </div>
         {oOpen && <OpDetailPanel wp={wp} opWk={opWk} monthLabel={q.months[monthView.mi]} />}
@@ -2682,9 +2760,19 @@ function RoadmapPage() {
             <div style={txt(COLW.eim, "#e5e7eb", 10, true, { textAlign: "center" })}>Test</div>
             <div style={txt(COLW.assignee, "#e5e7eb", 10, true)}>Assignee</div>
             {rmAutoOn && <div style={{ width: 104, flexShrink: 0, fontSize: 10, fontWeight: 700, color: "#e5e7eb", textAlign: "center" }}>Source</div>}
-            {(() => { const segs = monthWeeks(monthAbs); const totalW = 608; return segs.map((seg, i) => (
-              <div key={i} title={seg.s + "–" + seg.e + " " + q.months[monthView.mi]} style={{ width: totalW / segs.length, flexShrink: 0, fontSize: 9, fontWeight: 700, color: "#e5e7eb", textAlign: "center", whiteSpace: "nowrap" }}>{seg.s}–{seg.e}</div>
-            )); })()}
+            {/* real-date month+week header (menggantikan W1–W4) */}
+            <div style={{ width: rmTlW, flexShrink: 0 }}>
+              <div style={{ display: "flex" }}>
+                {rmMonths.map((mo, i) => (
+                  <div key={i} style={{ width: rmgWeeksInMonth(mo.y, mo.m) * RM_WK, flexShrink: 0, borderLeft: "1px solid #1e293b" }}>
+                    <div style={{ fontSize: 9, fontWeight: 800, color: "#94a3b8", textAlign: "center", padding: "0 0 2px" }}>{["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][mo.m]} {mo.y}</div>
+                    <div style={{ display: "flex" }}>{Array.from({ length: rmgWeeksInMonth(mo.y, mo.m) }, (_, k) => (
+                      <div key={k} style={{ width: RM_WK, fontSize: 8, color: "#475569", textAlign: "center", borderLeft: "1px solid #16202e" }}>W{k + 1}</div>
+                    ))}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
         </div>
@@ -2740,16 +2828,6 @@ function RoadmapPage() {
             </>
           )}
         </div>
-        {/* ── Multi-month gantt panel (flag-gated) — di bawah tabel W1–W4; tabel existing tetap utuh. ── */}
-        {rmAutoOn && (() => {
-          const gRows = monthOpRows.map((wp) => {
-            const v = opRowView(wp);
-            const t = rmWpToSchedTask(wp, v, rmAutoEst[wp.id]);
-            return { id: wp.id, subject: v.subject || wp.subject || wp.typeName || ("#" + wp.id), startDate: v.startDate, dueDate: v.dueDate, qaHours: t.qaHours };
-          });
-          const anchorISO = rmAnchors[mvVerIds.join(",")] || (window.PlannerEngine ? window.PlannerEngine.computeAnchor() : new Date().toISOString().slice(0, 10));
-          return <RmAutoGantt rows={gRows} autoResult={rmAutoResult} dropped={rmDroppedAuto} showGhost={rmShowGhost} anchorISO={anchorISO} />;
-        })()}
         {qPopupEl}
         {tipEl}
         {roleTaskEl}
