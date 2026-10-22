@@ -903,6 +903,18 @@ function RoadmapPage() {
     });
     return { rows, byId, childrenOf, roots };
   }, [opCache.rows]);
+  // Opsi C (2026-10-22): parent-child label helpers. Child tampil flat di section-nya sendiri,
+  // diberi label "↳ #parent". Parent yg punya child diberi badge "N sub-task". NON-nested, minim ubah.
+  const opChildCount = (wp) => { const c = opTree.childrenOf.get(wp.id); return c ? c.length : 0; };
+  const opParentOf = (wp) => (wp.parentId && opTree.byId.has(wp.parentId)) ? opTree.byId.get(wp.parentId) : null;
+  // sub-label di bawah subject: "↳ bagian dari #<parent>" (child) atau "N sub-task" (parent). null jika WP tunggal.
+  const opRelLabel = (wp) => {
+    const par = opParentOf(wp);
+    if (par) return <div style={{ fontSize: 9, color: "#64748b", lineHeight: 1.1, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={"Sub-task dari #" + par.id + " " + (par.subject || "")}>↳ #{par.id} {par.subject || par.typeName || ""}</div>;
+    const n = opChildCount(wp);
+    if (n > 0) return <div style={{ fontSize: 9, color: "#7c90a8", lineHeight: 1.1, marginTop: 1 }}>⊞ {n} sub-task</div>;
+    return null;
+  };
   // version + priority/status meta + available assignees from OpenProject.
   // Cached to IDB (roadmap_op_meta_v1) so the detail-panel status dropdown works instantly on reload, before the network returns.
   const opMetaLoaded = React.useRef(false);
@@ -2526,7 +2538,10 @@ function RoadmapPage() {
                 <input type="checkbox" className="rm-estcb" checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
               </div>
             )}
-          <div style={txt(COLW.task, "#f1f5f9", 11, true, { flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{v.subject || wp.typeName || "—"}</div>
+          <div style={{ flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: "#f1f5f9", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.subject || wp.typeName || "—"}</div>
+            {opRelLabel(wp)}
+          </div>
           {relBadge(wp.id)}
           <div style={txt(COLW.area, "#94a3b8", 10, false)}>{wp.typeName || "—"}</div>
           <div style={{width:40,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center'}}>
@@ -2933,7 +2948,10 @@ function RoadmapPage() {
                 <input type="checkbox" className="rm-estcb" checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
               </div>
             )}
-          <div style={txt(COLW.task, "#f1f5f9", 11, true, { flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{v.subject || wp.typeName || "—"}</div>
+          <div style={{ flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: "#f1f5f9", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.subject || wp.typeName || "—"}</div>
+            {opRelLabel(wp)}
+          </div>
           {relBadge(wp.id)}
           <div style={txt(COLW.area, "#94a3b8", 10, false)}>{wp.typeName || "—"}</div>
           <div style={{width:40,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center'}}>
