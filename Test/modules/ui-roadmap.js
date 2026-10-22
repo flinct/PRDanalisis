@@ -71,6 +71,7 @@ async function rmPersistEstimate(wpId, next) {
 // ═══════════════════════════════════════════════════════════════════════════
 const RM_AUTO_KEY = "roadmap_autoschedule_v1";     // { [wpId]: {devStart,devEnd,qaStart,qaEnd,ts} }
 const RM_ANCHOR_KEY = "roadmap_version_anchor_v1"; // { [versionId]: "YYYY-MM-DD" }
+const RM_TARGET_KEY = "roadmap_version_target_v1"; // { [versionId]: "YYYY-MM-DD" } — target endpoint (deadline)
 // Build a PlannerEngine task from a roadmap OP wp + its opEdits view + estimate IDB entry.
 function rmWpToSchedTask(wp, v, estEntry) {
   const PE = window.PlannerEngine;
@@ -704,6 +705,8 @@ function RoadmapPage() {
   // Non-destructive: hasil auto di state terpisah (rmAutoResult) + IDB RM_AUTO_KEY; anchor per version di rmAnchors + IDB RM_ANCHOR_KEY.
   const [rmAutoOn, setRmAutoOn] = React.useState(false);          // feature flag — OFF = perilaku lama persis
   const [rmAnchors, setRmAnchors] = React.useState({});           // { [versionId]: "YYYY-MM-DD" }
+  const [rmTargets, setRmTargets] = React.useState({});           // { [versionId]: "YYYY-MM-DD" } — target endpoint (deadline) per version
+  const [rmCompression, setRmCompression] = React.useState(null); // { endpoint, windowWorkdays, neededWorkdays, compressionRate, sign, fits } hasil schedule terakhir
   const [rmAutoResult, setRmAutoResult] = React.useState({});     // { [wpId]: {devStart,devEnd,qaStart,qaEnd} } — hasil schedule aktif
   const [rmDroppedAuto, setRmDroppedAuto] = React.useState(() => new Set()); // Set<wpId> — auto dibuang (render abaikan)
   const [rmAutoEst, setRmAutoEst] = React.useState({});           // snapshot roadmap_op_estimate_v1 (devHours/qaHours per wp) utk scheduler
@@ -712,10 +715,12 @@ function RoadmapPage() {
   // load anchors + auto overlay + estimate snapshot on mount (non-blocking)
   React.useEffect(() => {
     window.loadRoadmapIDB(RM_ANCHOR_KEY).then((s) => { if (s && typeof s === "object") setRmAnchors(s); rmAnchorsLoaded.current = true; }).catch(() => { rmAnchorsLoaded.current = true; });
+    window.loadRoadmapIDB(RM_TARGET_KEY).then((s) => { if (s && typeof s === "object") setRmTargets(s); }).catch(() => {});
     window.loadRoadmapIDB(RM_AUTO_KEY).then((s) => { if (s && typeof s === "object") setRmAutoResult(s); }).catch(() => {});
     window.loadRoadmapIDB(RM_EST_KEY).then((s) => { if (s && typeof s === "object") setRmAutoEst(s); }).catch(() => {});
   }, []);
   React.useEffect(() => { if (rmAnchorsLoaded.current) window.saveRoadmapIDB(rmAnchors, RM_ANCHOR_KEY); }, [rmAnchors]);
+  React.useEffect(() => { if (rmAnchorsLoaded.current) window.saveRoadmapIDB(rmTargets, RM_TARGET_KEY); }, [rmTargets]);
   // reload estimate snapshot when an estimate is (re)computed, so scheduler input stays fresh
   React.useEffect(() => {
     const h = () => { window.loadRoadmapIDB(RM_EST_KEY).then((s) => { if (s && typeof s === "object") setRmAutoEst(s); }).catch(() => {}); };
@@ -990,7 +995,16 @@ function RoadmapPage() {
     setRmAutoResult(map);
     setRmDroppedAuto(new Set()); // fresh schedule clears prior drops
     try { window.saveRoadmapIDB(map, RM_AUTO_KEY); } catch (_) {}
-  }, [rmAnchors, rmAutoEst, opEdits, opTree]);
+    // ── Compression vs target endpoint (deadline) — PlannerEngine.compressionOf (fase A). ──
+    // Endpoint dihitung dari out.result (hasil scheduler, bukan parent-agregat). Target = rmTargets[versionId] (opsional).
+    const targetISO = rmTargets[versionId] || null;
+    if (PE.compressionOf) {
+      const comp = PE.compressionOf(out, anchor, targetISO, wh);
+      setRmCompression({ versionId, anchor, target: targetISO, ...comp });
+    } else {
+      setRmCompression(null);
+    }
+  }, [rmAnchors, rmTargets, rmAutoEst, opEdits, opTree]);
   // Apply ONE auto result → commit into opEdits (startDate/dueDate). Task becomes manual/committed.
   const rmApplyAuto = (wpId) => {
     const r = rmAutoResult[wpId]; if (!r) return;
@@ -2746,6 +2760,7 @@ function RoadmapPage() {
           {(() => {
             const verKey = mvVerIds.join(",");
             const anchorVal = rmAnchors[verKey] || "";
+            const targetVal = rmTargets[verKey] || "";
             return (
               <div style={{ display: "flex", alignItems: "center", gap: 6 }} onClick={(e) => e.stopPropagation()}>
                 <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 10, color: "#94a3b8", cursor: "pointer" }} title="Aktifkan auto-schedule (non-destruktif, manual tetap menang)">
@@ -2753,8 +2768,28 @@ function RoadmapPage() {
                 </label>
                 {rmAutoOn && mvVerIds.length > 0 && (
                   <>
+                    <span style={{ fontSize: 10, color: "#64748b" }}>mulai</span>
                     <input type="date" value={anchorVal} onChange={(e) => setRmAnchors((p) => ({ ...p, [verKey]: e.target.value }))} title="Anchor date (tanggal mulai version ini)" style={{ background: "#0b1220", border: "1px solid #263244", borderRadius: 6, color: "#E6EAF1", padding: "4px 6px", fontSize: 11, colorScheme: "dark" }} />
+                    <span style={{ fontSize: 10, color: "#64748b" }}>target</span>
+                    <input type="date" value={targetVal} onChange={(e) => setRmTargets((p) => ({ ...p, [verKey]: e.target.value }))} title="Target endpoint / deadline (opsional) — dipakai hitung compression rate" style={{ background: "#0b1220", border: "1px solid #263244", borderRadius: 6, color: "#E6EAF1", padding: "4px 6px", fontSize: 11, colorScheme: "dark" }} />
                     <button type="button" onClick={() => rmComputeSchedule(monthOpRows, verKey)} style={{ background: "#f59e0b", color: "#1c1917", border: "none", borderRadius: 6, padding: "5px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }} title="Hitung jadwal dari anchor (preview, belum commit)">⚡ Schedule</button>
+                    {/* ── Compression chip: endpoint + rate + fits (tampil setelah Schedule di-hit) ── */}
+                    {rmCompression && rmCompression.versionId === verKey && rmCompression.endpoint && (() => {
+                      const c = rmCompression;
+                      const hasTarget = c.compressionRate != null;
+                      const over = c.sign === "OVER";
+                      const col = !hasTarget ? "#94a3b8" : (c.fits ? "#22c55e" : "#ef4444");
+                      const bg = !hasTarget ? "#111827" : (c.fits ? "#06240f" : "#2a0f0f");
+                      return (
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: bg, border: "1px solid " + col, borderRadius: 6, padding: "4px 8px", fontSize: 10, fontWeight: 700, color: col }}
+                          title={hasTarget ? ("endpoint " + c.endpoint + " vs target " + c.target + " · window " + c.windowWorkdays + " wd, butuh " + c.neededWorkdays + " wd") : ("endpoint " + c.endpoint + " (set target untuk lihat compression)")}>
+                          <span>⇥ {c.endpoint}</span>
+                          {hasTarget && <span style={{ opacity: 0.6 }}>|</span>}
+                          {hasTarget && <span>{(c.compressionRate > 0 ? "+" : "") + c.compressionRate}% {c.sign}</span>}
+                          {hasTarget && <span>{c.fits ? "✅ MUAT" : "❌ LEWAT"}</span>}
+                        </span>
+                      );
+                    })()}
                     <button type="button" onClick={() => rmApplyAllAuto(monthOpRows)} style={{ background: "#22c55e", color: "#06240f", border: "none", borderRadius: 6, padding: "5px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }} title="Apply semua auto-only jadi jadwal resmi (override di-skip, manual aman)">✓ Apply semua</button>
                     <button type="button" onClick={() => rmResetAuto(monthOpRows)} style={{ background: "transparent", color: "#94a3b8", border: "1px solid #263244", borderRadius: 6, padding: "5px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }} title="Buang semua hasil auto (manual tetap utuh)">✕ Reset auto</button>
                     <label style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 10, color: "#64748b", cursor: "pointer" }} title="Tampilkan usulan auto utk task yang sudah manual"><input type="checkbox" checked={rmShowGhost} onChange={(e) => setRmShowGhost(e.target.checked)} style={{ accentColor: "#a78bfa" }} /> ghost</label>
