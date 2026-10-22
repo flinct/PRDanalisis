@@ -88,6 +88,9 @@ function rmWpToSchedTask(wp, v, estEntry) {
   return {
     id: "op-" + wp.id, wpId: String(wp.id),
     status: v.status || "backlog", priority: v.prio || "P2",
+    // BUG FIX (2026-10-22): PlannerEngine.orderCmp → bucketRankOf(t) baca t.bucket (now=0,next=1,...).
+    // Tanpa bucket, semua task jatuh ke rank default 2 → urutan Now/Next diabaikan, scheduler loncat.
+    bucket: v.status || "backlog",
     impact: v.impact || "", effort: v.effort || "", testing: v.testing || "",
     devHours: devH, qaHours: qaH, dependency: null,
   };
