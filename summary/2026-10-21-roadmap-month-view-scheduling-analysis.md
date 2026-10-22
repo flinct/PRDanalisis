@@ -119,3 +119,26 @@ User minta "lanjut" → bentuk: **panel gantt multi-bulan TERPISAH di bawah tabe
 - State test di-clear (auto+anchor overlay) → dashboard bersih. opEdits tak tersentuh (hanya Schedule, tanpa Apply).
 
 **Catatan debug:** awalnya `autoHatched=0` di measurement — ternyata false negative (regex cari `60a5fa` tapi browser serialize gradient jadi `rgb(96,165,250)`); DOM audit buktikan 79 hatched bar memang render.
+
+---
+
+## ✅ GANTI PERMANEN: W1–W4 → REAL-DATE DRAG GANTT (2026-10-22) — commit `54a88c1`
+
+User: "kalau timeline auto schedule menggantikan timeline bar yg skrg gmn?" → clarify: **ganti permanen** (W1–W4 dihapus, real-date default semua), **tabel multi-bulan jadi timeline utama tapi tetap bisa drag manual**, **single panel** (hapus panel `RmAutoGantt` bawah), drag langsung di baris + tabel scroll horizontal. Checkpoint: `d3d35e9` + backup `ui-roadmap.js.bak-20261021c`.
+
+**Yang diubah (118+/40-, commit `54a88c1`):**
+- **Pixel-drag model baru** `rmPxDrag` (state + ref + window mousemove/mouseup effect): drag badan bar = geser (move), drag tepi = resize (l/r). Commit `dDays` → `setOpEdit(startDate/dueDate)` → `opEdits` → push OP. Duration preserved saat move.
+- **Timeline window** real-date dihitung per Month View (anchor per-version + min/max dates seluruh baris, dibatasi `[anchor .. +36 bln]` guard tanggal test ngawur). Helper `rmX/rmgMonthsSpan/rmgDateToX`, WK=44px.
+- **renderMonthRow**: blok W1–W4 (segs.map) DIGANTI sel real-date `width=rmTlW` berisi: bar manual solid biru (drag-able, handle kiri/kanan) · bar auto hatched dev+qa (preview, saat `rmAutoOn` & no-manual) · ghost auto override (toggle) · garis anchor (amber) + today (merah).
+- **Header**: W1–W4 head DIGANTI month+week real-date header (bulan + W1..Wn per bulan), width `rmTlW` align dengan baris.
+- **Hapus panel `RmAutoGantt` bawah** (single panel sesuai pilihan user). Komponen `RmAutoGantt` + `setWeekRange` jadi dead code (harmless, tak dihapus demi aman).
+
+**Verifikasi runtime (dashboard asli, Month View prod-2.8.3):**
+- Header month (Okt/Nov/Des 2026) + W1–W5 render, 92 timeline cells.
+- **Drag terbukti commit**: drag bar +88px → bar pindah `left 0→88px`, title "MANUAL 2026-10-15 → 2026-11-14" (move +14 hari, durasi 30 hari preserved), IDB `roadmap_op_edits_v1` ter-update → siap push OP.
+- **Alignment header↔baris: left 884=884 (aligned), width 660=660.** Scroll horizontal: scrollW 1544 > clientW 1253.
+- Vision-confirmed: bar biru align di bawah week header, red today-line, no W1–W4 lama, no glitch.
+- All View (quarter drag `barDrag` kind 'q') tak tersentuh → tetap render (NOW/NEXT/BACKLOG ok, "error" di body cuma false-positive dari judul task bug).
+- Test drag mutation di-restore dari seed (374 edits) → dashboard bersih.
+
+**Backup rollback:** `ui-roadmap.js.bak-20261021` / `-b` / `-c` + checkpoint git `6ee832f`/`ab6e221`/`d3d35e9`.

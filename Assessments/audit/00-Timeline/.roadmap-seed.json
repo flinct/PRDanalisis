@@ -5149,6 +5149,34 @@
       "ts": 1792561865071,
       "override": {}
     },
+    "3161": {
+      "category": "new",
+      "confidence": "low",
+      "devHours": 24,
+      "qaHours": 8,
+      "evidence": [
+        "devops/k8s/11.conversation-service.yaml",
+        "devops/k8s/0.omnichannel.yaml",
+        "tools/scripts/db/backfill-3412-contact-info.js",
+        "apps/analytics-service/src/app/services/aggregation-scheduler.service.ts",
+        "apps/analytics-service/src/app/utils/jakarta-reporting-day.ts"
+      ],
+      "analogs": [
+        "tools/scripts/db/backfill-3412-contact-info.js (pola analisis regresi v2.8.1 contactInfo #3412)",
+        "devops/k8s/*.yaml (manifest image prod-2.8.2.1/2.8.2.2 sebagai anchor lingkup rilis)",
+        "apps/analytics-service (modul dominan perubahan 2.8.x: responsiveness/ticket/csat metrics + backfill)"
+      ],
+      "reasoning": "Tidak ada modul/dokumen 'technical analysis' di BE/FE, jadi ini deliverable baru (dokumen analisa teknis untuk 3 rilis: v2.8.1/2.8.2/2.8.3) di atas kode existing — klasifikasi 'new', confidence low karena description OP hanya [object Object] dan window rilis 2.8.x tidak bisa direkonstruksi dari git lokal (tag berhenti di prod-2.7.0; pekerjaan 2.8.x hanya ada sebagai working-tree: BE 314 file berubah +18.252/−2.249 baris dan 175 file untracked, FE 175 file berubah +4.988/−1.292 dan 78 untracked). Estimasi dev 24 jam = ±8 jam/versi untuk membaca diff, memetakan dampak lintas 20 microservice BE + FE, dan menulis analisa; QA 8 jam untuk review silang analisa terhadap regresi nyata (mis. bug contactInfo v2.8.1). Lokasi anchor nyata: image prod-2.8.2.1 (BE semua service) dan prod-2.8.2.1/2.8.2.2 (FE widget/omnichannel).",
+      "assumptions": [
+        "Deskripsi OP rusak ([object Object]) — lingkup diasumsikan = dokumen technical analysis untuk 3 versi rilis 2.8.1, 2.8.2, 2.8.3",
+        "Perubahan 2.8.x diwakili working-tree saat ini (analytics-service sebagai area terbesar) karena tag/branch 2.8.x tidak ada di git lokal",
+        "Dev = engineer menulis analisa; QA = review verifikasi analisa + pemetaan dampak uji, bukan pengujian implementasi",
+        "Jika ternyata tiap versi rilis mencakup >1 area fitur tambahan di luar analytics, tambah ±4 jam dev/versi"
+      ],
+      "researchCited": [],
+      "ts": 1792627309281,
+      "override": {}
+    },
     "3199": {
       "category": "update",
       "confidence": "high",
@@ -5547,6 +5575,39 @@
       ],
       "researchCited": [],
       "ts": 1792576496312,
+      "override": {}
+    },
+    "4517": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 32,
+      "qaHours": 24,
+      "evidence": [
+        "BE/apps/conversation-service/src/app/schemas/conversation.schema.ts",
+        "BE/apps/conversation-service/src/app/schemas/message.schema.ts",
+        "BE/libs/proto-types/src/lib/conversation.ts",
+        "BE/apps/whatsapp/src/app/services/whatsapp-message.service.ts",
+        "BE/apps/conversation-service/src/app/processors/inbound-message.processor.ts",
+        "FE/apps/omnichannel/components/molecules/conversations/nav-lists/GroupChatSection.tsx",
+        "FE/apps/omnichannel/hooks/conversation/use-group-participants.ts",
+        "FE/apps/omnichannel/hooks/conversation/use-mention-autocomplete.ts",
+        "FE/apps/omnichannel/components/molecules/conversations/chat-room/input/ChatRoomMentionSection.tsx",
+        "FE/apps/omnichannel/components/molecules/conversations/chat-room/ConversationChatRoomHeader.tsx"
+      ],
+      "analogs": [
+        "FE web group chat penuh: 22 file isGroup + 24 file mention (use-group-participants, use-mention-autocomplete, ChatRoomMentionSection, MessageMentionInfo)",
+        "Mobile chat module 1:1 existing (MessageBubble, InputChatArea, ChatHeader, chat/info/[id], useChatDetailStore) sebagai base adaptasi"
+      ],
+      "reasoning": "Group chat bukan fitur hijau: kontrak BE sudah lengkap (conversation.isGroup + index, MessageMentionInfo + mentionAll, pengiriman via whatsapp-message.service) dan FE web punya implementasi referensi penuh (GroupChatSection, mention autocomplete, gating aksi isGroup di ChatHeader), jadi WP mobile = update chat module mobile yang sudah ada ke kontrak tersebut, bukan bangun dari nol. Blast radius di sisi web ~30 file; di mobile diperkirakan 15-20 file (types/mappers, ChatItem, MessageBubble sender attribution, ChatHeader gating, chat/info participants, composer mention, socket multi-typer). Dev ~32 jam (4 hari) karena React Native manual styling + Zustand, QA ~24 jam karena mobile repo tanpa test runner sehingga seluruh regresi manual di 2 platform (sesuai meta Testing H).",
+      "assumptions": [
+        "Tidak ada perubahan BE yang diperlukan — kontrak isGroup/mentions/participants sudah tersedia dan dipakai web",
+        "Scope mencakup mention @user dan @all composer mengikuti pola web (sentinel __mention_all__ + mentionAll flag)",
+        "QA sepenuhnya manual device (iOS + Android): sender attribution, participants screen, mention, typing multi-typer, push title grup, gating aksi tanpa tiket",
+        "Repo satuinbox-mobile di luar scope baca; state mobile dari Memory/CLAUDE-mobile.md (verified 2026-08-12) sehingga confidence medium, bukan high",
+        "MessageBubble memo pattern & socket rebuild constraints mobile jadi risiko regresi performa yang wajib diuji manual"
+      ],
+      "researchCited": [],
+      "ts": 1792626930150,
       "override": {}
     },
     "4523": {
