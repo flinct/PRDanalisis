@@ -2862,7 +2862,7 @@ function RoadmapPage() {
                   <div key={i} style={{ width: rmgWeeksInMonth(mo.y, mo.m) * RM_WK, flexShrink: 0, borderLeft: "1px solid #1e293b" }}>
                     <div style={{ fontSize: 11, fontWeight: 800, color: "#cbd5e1", textAlign: "center", padding: "1px 0 3px" }}>{["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][mo.m]} {mo.y}</div>
                     <div style={{ display: "flex" }}>{Array.from({ length: rmgWeeksInMonth(mo.y, mo.m) }, (_, k) => (
-                      <div key={k} style={{ width: RM_WK, fontSize: 10, fontWeight: 700, color: "#94a3b8", textAlign: "center", borderLeft: "1px solid #16202e" }}>W{k + 1}</div>
+                      <div key={k} style={{ width: RM_WK, fontSize: 11, fontWeight: 700, color: "#cbd5e1", textAlign: "center", borderLeft: "1px solid #16202e" }}>W{k + 1}</div>
                     ))}</div>
                   </div>
                 ))}
