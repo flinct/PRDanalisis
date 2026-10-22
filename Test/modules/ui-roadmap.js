@@ -957,7 +957,13 @@ function RoadmapPage() {
     const PE = window.PlannerEngine;
     if (!PE || !PE.computeSchedule) { try { console.warn("PlannerEngine belum siap"); } catch (_) {} return; }
     const anchor = (rmAnchors[versionId]) || PE.computeAnchor();
-    const tasks = versionRows.map((wp) => rmWpToSchedTask(wp, opRowView(wp), rmAutoEst[wp.id]));
+    // ── Model B (2026-10-22): parent (punya child) TIDAK dijadwalkan sendiri — tanggalnya = agregat child.
+    // Scheduler hanya jalankan LEAF (WP tanpa child dalam set ini) + child yg punya estimate (skip no-est via PE).
+    const idSet = new Set(versionRows.map((w) => w.id));
+    const isParentHere = (wp) => { const c = opTree.childrenOf.get(wp.id); return !!(c && c.some((ch) => idSet.has(ch.id))); };
+    const leafRows = versionRows.filter((wp) => !isParentHere(wp));
+    const parentRows = versionRows.filter((wp) => isParentHere(wp));
+    const tasks = leafRows.map((wp) => rmWpToSchedTask(wp, opRowView(wp), rmAutoEst[wp.id]));
     // people/cap: reuse planner config if present, else 1 dev + 1 qa, 8h/day (prototype-parity default).
     const cfg = window._plannerCfg || {};
     const wh = cfg.workHoursPerDay > 0 ? cfg.workHoursPerDay : (PE.WORK_HOURS_DEFAULT || 8);
@@ -967,10 +973,24 @@ function RoadmapPage() {
     const out = PE.computeSchedule(tasks, people, cap, anchor, wh);
     const map = {};
     Object.keys(out.result || {}).forEach((id) => { const r = out.result[id]; const wpId = id.replace(/^op-/, ""); map[wpId] = { devStart: r.devStart, devEnd: r.devEnd, qaStart: r.qaStart, qaEnd: r.qaEnd, ts: Date.now() }; });
+    // Parent agregat: bungkus child-nya. Tanggal child = hasil auto (map) atau manual (opEdits). min start..max end.
+    parentRows.forEach((pwp) => {
+      const kids = (opTree.childrenOf.get(pwp.id) || []).filter((ch) => idSet.has(ch.id));
+      let minS = null, maxE = null;
+      kids.forEach((ch) => {
+        const ed = opEdits[ch.id] || {};
+        const auto = map[String(ch.id)];
+        const s = (ed.startDate) || (auto && auto.devStart) || ch.startDate || null;
+        const e = (ed.dueDate) || (auto && auto.qaEnd) || ch.dueDate || null;
+        if (s && (!minS || s < minS)) minS = s;
+        if (e && (!maxE || e > maxE)) maxE = e;
+      });
+      if (minS && maxE) map[String(pwp.id)] = { devStart: minS, devEnd: maxE, qaStart: maxE, qaEnd: maxE, ts: Date.now(), isParentAgg: true };
+    });
     setRmAutoResult(map);
     setRmDroppedAuto(new Set()); // fresh schedule clears prior drops
     try { window.saveRoadmapIDB(map, RM_AUTO_KEY); } catch (_) {}
-  }, [rmAnchors, rmAutoEst, opEdits]);
+  }, [rmAnchors, rmAutoEst, opEdits, opTree]);
   // Apply ONE auto result → commit into opEdits (startDate/dueDate). Task becomes manual/committed.
   const rmApplyAuto = (wpId) => {
     const r = rmAutoResult[wpId]; if (!r) return;
@@ -993,6 +1013,7 @@ function RoadmapPage() {
         const wpId = String(wp.id);
         const r = rmAutoResult[wpId];
         if (!r || rmDroppedAuto.has(wpId)) return;
+        if (r.isParentAgg) return; // parent agregat (Model B) — tanggal turunan child, JANGAN commit ke OP
         const v = opRowView(wp);
         const hasManual = !!(v.startDate && v.dueDate);
         if (hasManual) return; // override skipped — manual wins
