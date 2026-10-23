@@ -2644,7 +2644,7 @@ function RoadmapPage() {
         <React.Fragment key={wp.id}>
         <div data-rmwp={wp.id} onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "stretch", gap: 0, background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#f59e0b2e" : zebra, boxShadow: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "inset 3px 0 0 #f59e0b" : "none", transition: "background .3s, box-shadow .3s", cursor: "pointer" }}>
           {/* ── FROZEN META GROUP: sticky left (seperti RoadmapGantt), hanya timeline yang scroll. ── */}
-          <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", position: "sticky", left: 0, zIndex: 3, background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#2a2418" : "#0B0F15", flexShrink: 0, borderRight: "1px solid #1e293b" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", position: "sticky", left: 24, zIndex: 3, background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#2a2418" : "#0B0F15", flexShrink: 0, borderRight: "1px solid #1e293b" }}>
           {(opBucketOf(wp) === "done" || estDoneIds.has(String(wp.id)))
             ? <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
             : (
@@ -2905,7 +2905,7 @@ function RoadmapPage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", padding: "0 24px", background: "#0B0F15" }}>
           {/* Fase 3b: Month View group toggle + category chips — mirrors All View */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "8px 4px 6px", position: "sticky", left: 0, zIndex: 2, background: "#0B0F15", width: rmPinW ? (rmPinW - 48) : undefined, boxSizing: "border-box" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "8px 4px 6px", position: "sticky", left: 24, zIndex: 2, background: "#0B0F15", width: rmPinW ? (rmPinW - 48) : undefined, boxSizing: "border-box" }}>
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
               <span style={{ position: "absolute", left: 8, fontSize: 11, color: "#64748b", pointerEvents: "none" }}>🔍</span>
               <input value={mvSearch} onChange={(e) => setMvSearch(e.target.value)}
@@ -2967,7 +2967,7 @@ function RoadmapPage() {
           </div>
           <div style={{ display: "flex", alignItems: "stretch", gap: 0, padding: 0, background: "#111827", borderRadius: 8 }}>
             {/* ── FROZEN META HEADER GROUP: sticky left, mirror row ── */}
-            <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", position: "sticky", left: 0, zIndex: 5, background: "#111827", flexShrink: 0, borderRight: "1px solid #1e293b" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", position: "sticky", left: 24, zIndex: 5, background: "#111827", flexShrink: 0, borderRight: "1px solid #1e293b" }}>
             <div style={txt(COLW.num, "#e5e7eb", 10, true)}>#</div>
             <div style={txt(COLW.task, "#e5e7eb", 10, true, { width: COLW.task, flexShrink: 0 })}>Task</div>
             <div style={txt(COLW.area, "#e5e7eb", 10, true)}>Area</div>
@@ -3001,7 +3001,7 @@ function RoadmapPage() {
           {/* local v2 tasks whose timeline bar covers this month — always shown */}
           {lkInScope && (
             <>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 0 6px", position: "sticky", left: 0, zIndex: 14, background: "#0B0F15", width: rmPinW || undefined, boxSizing: "border-box" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 0 6px", position: "sticky", left: 24, zIndex: 14, background: "#0B0F15", width: rmPinW ? (rmPinW - 48) : undefined, boxSizing: "border-box" }}>
                 <div style={{ width: 4, height: 18, background: "#f59e0b", borderRadius: 2 }} />
                 <span style={{ fontSize: 12, fontWeight: 700, color: "#f59e0b" }}>OpenProject · {qlNorm(lk).versions.map((v) => v.name).join(", ")}</span>
                 <div style={{ flex: "1 1 0", height: 1, background: "#f59e0b30" }} />
@@ -3021,7 +3021,7 @@ function RoadmapPage() {
                 return (
                 <div key={"bucket-" + bkey} style={{ display: "flex", flexDirection: "column", minWidth: "100%" }}>
                   {/* group section header (sticky): pinned under the toolbar block, pushed out by the next section */}
-                  <div data-sec={bkey} className={"rm-sechdr" + (estActiveSecs.has(bkey) ? " rm-sechdr-on" : "")} style={{ position: "sticky", top: rmHdrH, left: 0, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px", width: rmPinW || undefined, boxSizing: "border-box" }}>
+                  <div data-sec={bkey} className={"rm-sechdr" + (estActiveSecs.has(bkey) ? " rm-sechdr-on" : "")} style={{ position: "sticky", top: rmHdrH, left: 24, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px", width: rmPinW ? (rmPinW - 48) : undefined, boxSizing: "border-box" }}>
                     {bkey !== "done" && (
                       <input type="checkbox" className="rm-seccb" title={`${estActiveSecs.has(bkey) ? "Sembunyikan" : "Tampilkan"} checkbox per-task di ${blabel} untuk pilih yang mau diestimasi`}
                         checked={estActiveSecs.has(bkey)}
