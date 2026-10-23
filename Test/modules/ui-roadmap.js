@@ -2738,7 +2738,7 @@ function RoadmapPage() {
               setOpEdit(wp.id, "dueDate", en);
             };
             return (
-              <div onClick={createOnEmpty} title={hasManual ? undefined : "Klik untuk set timeline manual (1 minggu) di sini — lalu drag untuk atur"} style={{ position: "relative", width: rmTlW, flexShrink: 0, height: (showAuto || showGhost) ? 42 : 26, borderLeft: "1px solid #1e293b", backgroundImage: "linear-gradient(to right,#2f4056 1px,transparent 1px)", backgroundSize: RM_WK + "px 100%", cursor: hasManual ? "default" : "copy" }}>
+              <div onClick={createOnEmpty} title={hasManual ? undefined : "Klik untuk set timeline manual (1 minggu) di sini — lalu drag untuk atur"} style={{ position: "relative", width: rmTlW, flexShrink: 0, height: 42, borderLeft: "1px solid #1e293b", backgroundImage: "linear-gradient(to right,#2f4056 1px,transparent 1px)", backgroundSize: RM_WK + "px 100%", cursor: hasManual ? "default" : "copy" }}>
                 {/* batas BULAN (lebih tebal) di baris — overlay garis per awal bulan */}
                 {rmMonths.map((mo, mi) => mi === 0 ? null : <div key={"mb" + mi} style={{ position: "absolute", left: rmMonths.slice(0, mi).reduce((a, m) => a + rmgWeeksInMonth(m.y, m.m) * RM_WK, 0), top: 0, bottom: 0, width: 2, background: "#7c8da3", pointerEvents: "none", zIndex: 1 }} />)}
                 {rmAnchorX >= 0 && <div style={{ position: "absolute", left: rmAnchorX, top: 0, bottom: 0, width: 2, background: "#f59e0b", pointerEvents: "none" }} />}
