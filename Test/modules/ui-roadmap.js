@@ -2709,10 +2709,16 @@ function RoadmapPage() {
                     )}
                   </>
                 )}
-                {/* override: manual solid + ghost auto di bawah (toggle) */}
+                {/* override: manual solid + ghost auto di bawah (toggle). Ghost dipisah dev (biru) + qa (hijau) agar konsisten dgn preview showAuto task non-manual. */}
                 {hasManual && autoR && rmShowGhost && rmInWin(autoR.devStart) && (
-                  <div title={"usulan auto " + autoR.devStart + " → " + autoR.qaEnd}
-                    style={{ position: "absolute", left: rmX(autoR.devStart), width: Math.max(8, rmX(autoR.qaEnd) - rmX(autoR.devStart) + RM_PXDAY), top: 20, height: 4, background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 2px,transparent 2px,transparent 5px)", borderRadius: 2, opacity: 0.8 }} />
+                  <>
+                    <div title={"usulan auto DEV " + autoR.devStart + " → " + autoR.devEnd}
+                      style={{ position: "absolute", left: rmX(autoR.devStart), width: Math.max(6, rmX(autoR.devEnd) - rmX(autoR.devStart) + RM_PXDAY), top: 20, height: 4, background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 2px,transparent 2px,transparent 5px)", borderRadius: 2, opacity: 0.8 }} />
+                    {autoR.qaEnd && autoR.qaStart && (
+                      <div title={"usulan auto QA " + autoR.qaStart + " → " + autoR.qaEnd}
+                        style={{ position: "absolute", left: rmX(autoR.qaStart), width: Math.max(6, rmX(autoR.qaEnd) - rmX(autoR.qaStart) + RM_PXDAY), top: 20, height: 4, background: "#14532d", backgroundImage: "repeating-linear-gradient(45deg,#4ade80 0,#4ade80 2px,transparent 2px,transparent 5px)", borderRadius: 2, opacity: 0.8 }} />
+                    )}
+                  </>
                 )}
               </div>
             );
