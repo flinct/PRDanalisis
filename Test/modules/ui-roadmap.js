@@ -1746,6 +1746,18 @@ function RoadmapPage() {
   const [roleTask, setRoleTask] = React.useState(null); // row # whose Manage Roles popup is open
   const [opAssign, setOpAssign] = React.useState(null); // { wpId } whose OP assignee popup is open (PIC/QA/Accountable)
   const [tip, setTip] = React.useState(null); // { x, y, a }
+  // timeline bar tooltip (custom, 100ms show-delay). { x, y, text }
+  const [rmBarTip, setRmBarTip] = React.useState(null);
+  const rmBarTipTimer = React.useRef(null);
+  const barTip = (text) => ({
+    onMouseEnter: (e) => {
+      const x = e.clientX, y = e.clientY;
+      if (rmBarTipTimer.current) clearTimeout(rmBarTipTimer.current);
+      rmBarTipTimer.current = setTimeout(() => setRmBarTip({ x, y, text }), 100);
+    },
+    onMouseMove: (e) => { const x = e.clientX, y = e.clientY; setRmBarTip((t) => t ? { ...t, x, y } : t); },
+    onMouseLeave: () => { if (rmBarTipTimer.current) { clearTimeout(rmBarTipTimer.current); rmBarTipTimer.current = null; } setRmBarTip(null); },
+  });
   const toggle = (rowId) => setExpanded((e) => ({ ...e, [rowId]: !e[rowId] }));
   const bdClick = (rowId, taskObj) => { setExpanded((e) => e[rowId] ? e : { ...e, [rowId]: true }); setBdTarget(taskObj); };
   const DESC = {
@@ -2051,6 +2063,11 @@ function RoadmapPage() {
     <div style={{ position: "fixed", left: tip.x, top: tip.y, zIndex: 100, background: "#111827", border: "1px solid #263244", borderRadius: 6, padding: 8, fontSize: 11, color: "#e6eaf1", display: "flex", alignItems: "center", gap: 8, pointerEvents: "none" }}>
       <span style={{ width: 20, height: 20, display: "inline-flex", alignItems: "center", justifyContent: "center", background: (AV[tip.a] || "#475569") + "30", borderRadius: 10, fontSize: 9, fontWeight: 700, color: AV[tip.a] || "#94a3b8" }}>{tip.a}</span>
       <span>{tip.name || FULL[tip.a] || tip.a} / {ROLE[tip.a] || "Assignee"}</span>
+    </div>
+  );
+  const rmBarTipEl = rmBarTip && (
+    <div style={{ position: "fixed", left: Math.min(rmBarTip.x + 12, (typeof window !== "undefined" ? window.innerWidth : 9999) - 260), top: rmBarTip.y + 16, zIndex: 100, background: "#111827", border: "1px solid #263244", borderRadius: 6, padding: "6px 9px", fontSize: 11, color: "#e6eaf1", whiteSpace: "nowrap", pointerEvents: "none", boxShadow: "0 4px 12px #0008" }}>
+      {rmBarTip.text}
     </div>
   );
   const roleTaskEl = roleTask && (
@@ -2727,7 +2744,7 @@ function RoadmapPage() {
                 {rmAnchorX >= 0 && <div style={{ position: "absolute", left: rmAnchorX, top: 0, bottom: 0, width: 2, background: "#f59e0b", pointerEvents: "none" }} />}
                 {rmTodayX >= 0 && <div style={{ position: "absolute", left: rmTodayX, top: 0, bottom: 0, width: 2, background: "#ef4444", pointerEvents: "none" }} />}
                 {hasManual && (
-                  <div title={"MANUAL " + sISO + " → " + eISO + " · drag badan = geser, tepi = resize"} onMouseDown={startDrag("move")}
+                  <div {...barTip("MANUAL " + sISO + " → " + eISO + " · drag badan = geser, tepi = resize")} onMouseDown={startDrag("move")}
                     style={{ position: "absolute", left: x1, width: barW, top: 7, height: 12, background: "#3b82f6", borderRadius: 5, cursor: pd ? "grabbing" : "grab", display: "flex", alignItems: "center", zIndex: 2 }}>
                     <div onMouseDown={startDrag("l")} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 6, cursor: "ew-resize", borderRadius: "5px 0 0 5px", background: "#1d4ed8" }} />
                     <b style={{ fontSize: 8, color: "#fff", padding: "0 9px", whiteSpace: "nowrap", pointerEvents: "none" }}>✋ {rmgFmtD(sISO)}</b>
@@ -2736,12 +2753,12 @@ function RoadmapPage() {
                 )}
                 {showAuto && (
                   <>
-                    <div title={"AUTO dev " + autoR.devStart + " → " + autoR.devEnd + " (preview; Apply utk commit)"}
+                    <div {...barTip("AUTO dev " + autoR.devStart + " → " + autoR.devEnd + " (preview; Apply utk commit)")}
                       style={{ position: "absolute", left: rmX(autoR.devStart), width: Math.max(10, rmX(autoR.devEnd) - rmX(autoR.devStart) + RM_PXDAY), top: 6, height: 16, background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 3px,transparent 3px,transparent 7px)", border: "1px solid #60a5fa", borderRadius: 5, display: "flex", alignItems: "center" }}>
                       <b style={{ fontSize: 8, color: "#dbeafe", padding: "0 4px", whiteSpace: "nowrap" }}>⚡ {rmgFmtD(autoR.devStart)}</b>
                     </div>
                     {autoR.qaEnd && autoR.qaStart !== autoR.qaEnd && (
-                      <div title={"AUTO qa " + autoR.qaStart + " → " + autoR.qaEnd}
+                      <div {...barTip("AUTO qa " + autoR.qaStart + " → " + autoR.qaEnd)}
                         style={{ position: "absolute", left: rmX(autoR.qaStart), width: Math.max(8, rmX(autoR.qaEnd) - rmX(autoR.qaStart) + RM_PXDAY), top: 24, height: 13, background: "#14532d", backgroundImage: "repeating-linear-gradient(45deg,#4ade80 0,#4ade80 3px,transparent 3px,transparent 7px)", border: "1px solid #4ade80", borderRadius: 4 }} />
                     )}
                   </>
@@ -2749,10 +2766,10 @@ function RoadmapPage() {
                 {/* override: manual solid + ghost auto di bawah (toggle). Ghost dipisah dev (biru) + qa (hijau) agar konsisten dgn preview showAuto task non-manual. */}
                 {showGhost && (
                   <>
-                    <div title={"usulan auto DEV " + autoR.devStart + " → " + autoR.devEnd}
+                    <div {...barTip("usulan auto DEV " + autoR.devStart + " → " + autoR.devEnd)}
                       style={{ position: "absolute", left: rmX(autoR.devStart), width: Math.max(6, rmX(autoR.devEnd) - rmX(autoR.devStart) + RM_PXDAY), top: 22, height: 7, background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 2px,transparent 2px,transparent 5px)", borderRadius: 3, opacity: 0.8 }} />
                     {autoR.qaEnd && autoR.qaStart && (
-                      <div title={"usulan auto QA " + autoR.qaStart + " → " + autoR.qaEnd}
+                      <div {...barTip("usulan auto QA " + autoR.qaStart + " → " + autoR.qaEnd)}
                         style={{ position: "absolute", left: rmX(autoR.qaStart), width: Math.max(6, rmX(autoR.qaEnd) - rmX(autoR.qaStart) + RM_PXDAY), top: 22, height: 7, background: "#14532d", backgroundImage: "repeating-linear-gradient(45deg,#4ade80 0,#4ade80 2px,transparent 2px,transparent 5px)", borderRadius: 3, opacity: 0.8 }} />
                     )}
                   </>
@@ -3051,6 +3068,7 @@ function RoadmapPage() {
         </div>
         {qPopupEl}
         {tipEl}
+        {rmBarTipEl}
         {roleTaskEl}
         {opAssignEl}
               {bdTargetEl}
@@ -3251,6 +3269,7 @@ function RoadmapPage() {
       </div>
       {qPopupEl}
       {tipEl}
+      {rmBarTipEl}
       {roleTaskEl}
       {opAssignEl}
             {bdTargetEl}
