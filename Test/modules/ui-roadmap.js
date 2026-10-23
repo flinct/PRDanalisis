@@ -2693,6 +2693,7 @@ function RoadmapPage() {
             const hasManual = !!(v.startDate && v.dueDate && rmInWin(v.startDate) && rmInWin(v.dueDate));
             const autoR = (rmAutoOn && !rmDroppedAuto.has(wpId)) ? rmAutoResult[wpId] : null;
             const showAuto = !hasManual && autoR && rmInWin(autoR.devStart);
+            const showGhost = hasManual && autoR && rmShowGhost && rmInWin(autoR.devStart);
             // live drag preview offset (hari) untuk baris ini
             const pd = (rmPxDrag && rmPxDrag.wpId === wp.id) ? rmPxDrag : null;
             let sISO = v.startDate, eISO = v.dueDate;
@@ -2720,7 +2721,7 @@ function RoadmapPage() {
               setOpEdit(wp.id, "dueDate", en);
             };
             return (
-              <div onClick={createOnEmpty} title={hasManual ? undefined : "Klik untuk set timeline manual (1 minggu) di sini — lalu drag untuk atur"} style={{ position: "relative", width: rmTlW, flexShrink: 0, height: showAuto ? 42 : 26, borderLeft: "1px solid #1e293b", backgroundImage: "linear-gradient(to right,#2f4056 1px,transparent 1px)", backgroundSize: RM_WK + "px 100%", cursor: hasManual ? "default" : "copy" }}>
+              <div onClick={createOnEmpty} title={hasManual ? undefined : "Klik untuk set timeline manual (1 minggu) di sini — lalu drag untuk atur"} style={{ position: "relative", width: rmTlW, flexShrink: 0, height: (showAuto || showGhost) ? 42 : 26, borderLeft: "1px solid #1e293b", backgroundImage: "linear-gradient(to right,#2f4056 1px,transparent 1px)", backgroundSize: RM_WK + "px 100%", cursor: hasManual ? "default" : "copy" }}>
                 {/* batas BULAN (lebih tebal) di baris — overlay garis per awal bulan */}
                 {rmMonths.map((mo, mi) => mi === 0 ? null : <div key={"mb" + mi} style={{ position: "absolute", left: rmMonths.slice(0, mi).reduce((a, m) => a + rmgWeeksInMonth(m.y, m.m) * RM_WK, 0), top: 0, bottom: 0, width: 2, background: "#7c8da3", pointerEvents: "none", zIndex: 1 }} />)}
                 {rmAnchorX >= 0 && <div style={{ position: "absolute", left: rmAnchorX, top: 0, bottom: 0, width: 2, background: "#f59e0b", pointerEvents: "none" }} />}
@@ -2746,13 +2747,13 @@ function RoadmapPage() {
                   </>
                 )}
                 {/* override: manual solid + ghost auto di bawah (toggle). Ghost dipisah dev (biru) + qa (hijau) agar konsisten dgn preview showAuto task non-manual. */}
-                {hasManual && autoR && rmShowGhost && rmInWin(autoR.devStart) && (
+                {showGhost && (
                   <>
                     <div title={"usulan auto DEV " + autoR.devStart + " → " + autoR.devEnd}
-                      style={{ position: "absolute", left: rmX(autoR.devStart), width: Math.max(6, rmX(autoR.devEnd) - rmX(autoR.devStart) + RM_PXDAY), top: 20, height: 4, background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 2px,transparent 2px,transparent 5px)", borderRadius: 2, opacity: 0.8 }} />
+                      style={{ position: "absolute", left: rmX(autoR.devStart), width: Math.max(6, rmX(autoR.devEnd) - rmX(autoR.devStart) + RM_PXDAY), top: 22, height: 7, background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 2px,transparent 2px,transparent 5px)", borderRadius: 3, opacity: 0.8 }} />
                     {autoR.qaEnd && autoR.qaStart && (
                       <div title={"usulan auto QA " + autoR.qaStart + " → " + autoR.qaEnd}
-                        style={{ position: "absolute", left: rmX(autoR.qaStart), width: Math.max(6, rmX(autoR.qaEnd) - rmX(autoR.qaStart) + RM_PXDAY), top: 20, height: 4, background: "#14532d", backgroundImage: "repeating-linear-gradient(45deg,#4ade80 0,#4ade80 2px,transparent 2px,transparent 5px)", borderRadius: 2, opacity: 0.8 }} />
+                        style={{ position: "absolute", left: rmX(autoR.qaStart), width: Math.max(6, rmX(autoR.qaEnd) - rmX(autoR.qaStart) + RM_PXDAY), top: 22, height: 7, background: "#14532d", backgroundImage: "repeating-linear-gradient(45deg,#4ade80 0,#4ade80 2px,transparent 2px,transparent 5px)", borderRadius: 3, opacity: 0.8 }} />
                     )}
                   </>
                 )}
