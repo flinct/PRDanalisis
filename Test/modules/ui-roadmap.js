@@ -2720,7 +2720,7 @@ function RoadmapPage() {
               setOpEdit(wp.id, "dueDate", en);
             };
             return (
-              <div onClick={createOnEmpty} title={hasManual ? undefined : "Klik untuk set timeline manual (1 minggu) di sini — lalu drag untuk atur"} style={{ position: "relative", width: rmTlW, flexShrink: 0, height: 26, borderLeft: "1px solid #1e293b", backgroundImage: "linear-gradient(to right,#2f4056 1px,transparent 1px)", backgroundSize: RM_WK + "px 100%", cursor: hasManual ? "default" : "copy" }}>
+              <div onClick={createOnEmpty} title={hasManual ? undefined : "Klik untuk set timeline manual (1 minggu) di sini — lalu drag untuk atur"} style={{ position: "relative", width: rmTlW, flexShrink: 0, height: showAuto ? 42 : 26, borderLeft: "1px solid #1e293b", backgroundImage: "linear-gradient(to right,#2f4056 1px,transparent 1px)", backgroundSize: RM_WK + "px 100%", cursor: hasManual ? "default" : "copy" }}>
                 {/* batas BULAN (lebih tebal) di baris — overlay garis per awal bulan */}
                 {rmMonths.map((mo, mi) => mi === 0 ? null : <div key={"mb" + mi} style={{ position: "absolute", left: rmMonths.slice(0, mi).reduce((a, m) => a + rmgWeeksInMonth(m.y, m.m) * RM_WK, 0), top: 0, bottom: 0, width: 2, background: "#7c8da3", pointerEvents: "none", zIndex: 1 }} />)}
                 {rmAnchorX >= 0 && <div style={{ position: "absolute", left: rmAnchorX, top: 0, bottom: 0, width: 2, background: "#f59e0b", pointerEvents: "none" }} />}
@@ -2736,12 +2736,12 @@ function RoadmapPage() {
                 {showAuto && (
                   <>
                     <div title={"AUTO dev " + autoR.devStart + " → " + autoR.devEnd + " (preview; Apply utk commit)"}
-                      style={{ position: "absolute", left: rmX(autoR.devStart), width: Math.max(10, rmX(autoR.devEnd) - rmX(autoR.devStart) + RM_PXDAY), top: 6, height: 9, background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 3px,transparent 3px,transparent 7px)", border: "1px solid #60a5fa", borderRadius: 5 }}>
+                      style={{ position: "absolute", left: rmX(autoR.devStart), width: Math.max(10, rmX(autoR.devEnd) - rmX(autoR.devStart) + RM_PXDAY), top: 6, height: 16, background: "#1e3a8a", backgroundImage: "repeating-linear-gradient(45deg,#60a5fa 0,#60a5fa 3px,transparent 3px,transparent 7px)", border: "1px solid #60a5fa", borderRadius: 5, display: "flex", alignItems: "center" }}>
                       <b style={{ fontSize: 8, color: "#dbeafe", padding: "0 4px", whiteSpace: "nowrap" }}>⚡ {rmgFmtD(autoR.devStart)}</b>
                     </div>
                     {autoR.qaEnd && autoR.qaStart !== autoR.qaEnd && (
                       <div title={"AUTO qa " + autoR.qaStart + " → " + autoR.qaEnd}
-                        style={{ position: "absolute", left: rmX(autoR.qaStart), width: Math.max(8, rmX(autoR.qaEnd) - rmX(autoR.qaStart) + RM_PXDAY), top: 16, height: 7, background: "#14532d", backgroundImage: "repeating-linear-gradient(45deg,#4ade80 0,#4ade80 3px,transparent 3px,transparent 7px)", border: "1px solid #4ade80", borderRadius: 4 }} />
+                        style={{ position: "absolute", left: rmX(autoR.qaStart), width: Math.max(8, rmX(autoR.qaEnd) - rmX(autoR.qaStart) + RM_PXDAY), top: 24, height: 13, background: "#14532d", backgroundImage: "repeating-linear-gradient(45deg,#4ade80 0,#4ade80 3px,transparent 3px,transparent 7px)", border: "1px solid #4ade80", borderRadius: 4 }} />
                     )}
                   </>
                 )}
