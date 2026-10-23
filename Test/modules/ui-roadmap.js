@@ -734,7 +734,23 @@ function RoadmapPage() {
   // height is measured live via ResizeObserver and fed to the headers as `top: rmHdrH`. ──
   const rmHdrRef = React.useRef(null);
   const rmScrollRef = React.useRef(null);          // container scroll (Month/All View)
-  const [rmScrollX, setRmScrollX] = React.useState(0); // scrollLeft live → counter-translate elemen yg harus diam
+  const rmPinRefs = React.useRef(new Set());       // elemen yg harus DIAM saat scroll-X (toolbar, filter, meta header, meta body)
+  const rmRegPin = React.useCallback((el) => {     // ref callback stabil: add saat mount, apply transform current langsung
+    const s = rmPinRefs.current;
+    if (el) {
+      s.add(el);
+      const sc = rmScrollRef.current;
+      if (sc && sc.scrollLeft) el.style.transform = "translateX(" + sc.scrollLeft + "px)"; // elemen baru saat sudah ter-scroll
+    }
+  }, []);
+  const rmOnScroll = React.useCallback((e) => {    // SYNC imperatif — translate langsung di handler, no state (no frame-lag)
+    const x = e.currentTarget.scrollLeft;
+    const t = "translateX(" + x + "px)";
+    rmPinRefs.current.forEach((el) => {
+      if (el && el.isConnected) el.style.transform = t;
+      else rmPinRefs.current.delete(el); // buang stale
+    });
+  }, []);
   const [rmHdrH, setRmHdrH] = React.useState(0);
   React.useLayoutEffect(() => {
     const el = rmHdrRef.current;
@@ -2629,8 +2645,8 @@ function RoadmapPage() {
       return (
         <React.Fragment key={wp.id}>
         <div data-rmwp={wp.id} onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "stretch", gap: 0, background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#f59e0b2e" : zebra, boxShadow: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "inset 3px 0 0 #f59e0b" : "none", transition: "background .3s, box-shadow .3s", cursor: "pointer" }}>
-          {/* ── FROZEN META GROUP: sticky left, tidak ikut geser horizontal; hanya timeline yang scroll. ── */}
-          <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", position: "sticky", left: 0, zIndex: 3, background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#2a2418" : "#0B0F15", flexShrink: 0, borderRight: "1px solid #1e293b" }}>
+          {/* ── FROZEN META GROUP: counter-translate (diam saat scroll-X); hanya timeline yang scroll. ── */}
+          <div ref={rmRegPin} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", position: "relative", zIndex: 3, background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#2a2418" : "#0B0F15", flexShrink: 0, borderRight: "1px solid #1e293b", willChange: "transform" }}>
           {(opBucketOf(wp) === "done" || estDoneIds.has(String(wp.id)))
             ? <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
             : (
@@ -2751,11 +2767,11 @@ function RoadmapPage() {
       );
     };
     return (
-      <div ref={rmScrollRef} onScroll={(e) => setRmScrollX(e.currentTarget.scrollLeft)} style={{ flex: 1, minHeight: 0, overflow: "auto", background: "#0B0F15", padding: "0 0 8px" }}>
+      <div ref={rmScrollRef} onScroll={rmOnScroll} style={{ flex: 1, minHeight: 0, overflow: "auto", background: "#0B0F15", padding: "0 0 8px" }}>
         {/* sticky header block: toolbar + group/filter + column header stay pinned while rows scroll */}
         <div ref={rmHdrRef} style={{ position: "sticky", top: 0, zIndex: 20, background: "#0B0F15" }}>
         {/* single header row: All toggle · Qn-version · month tabs · KPI pills */}
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 24px 6px", width: "fit-content", transform: `translateX(${rmScrollX}px)`, willChange: "transform" }}>
+        <div ref={rmRegPin} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 24px 6px", width: "fit-content", willChange: "transform" }}>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <div onClick={() => setMonthView(null)} style={{ cursor: "pointer", padding: "5px 14px", borderRadius: 6, fontSize: 11, fontWeight: 700, color: "#94a3b8", background: "transparent" }}>All</div>
             <div style={{ padding: "5px 14px", borderRadius: 6, fontSize: 11, fontWeight: 700, color: "#3b82f6", background: "#111827" }}>Month</div>
@@ -2891,7 +2907,7 @@ function RoadmapPage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", padding: "0 24px", background: "#0B0F15" }}>
           {/* Fase 3b: Month View group toggle + category chips — mirrors All View */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "8px 4px 6px", width: "fit-content", transform: `translateX(${rmScrollX}px)`, willChange: "transform" }}>
+          <div ref={rmRegPin} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "8px 4px 6px", width: "fit-content", willChange: "transform" }}>
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
               <span style={{ position: "absolute", left: 8, fontSize: 11, color: "#64748b", pointerEvents: "none" }}>🔍</span>
               <input value={mvSearch} onChange={(e) => setMvSearch(e.target.value)}
@@ -2952,8 +2968,8 @@ function RoadmapPage() {
             })()}
           </div>
           <div style={{ display: "flex", alignItems: "stretch", gap: 0, padding: 0, background: "#111827", borderRadius: 8 }}>
-            {/* ── FROZEN META HEADER GROUP: sticky left, mirror row ── */}
-            <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", position: "sticky", left: 0, zIndex: 5, background: "#111827", flexShrink: 0, borderRight: "1px solid #1e293b" }}>
+            {/* ── FROZEN META HEADER GROUP: counter-translate, mirror row ── */}
+            <div ref={rmRegPin} style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", position: "relative", zIndex: 5, background: "#111827", flexShrink: 0, borderRight: "1px solid #1e293b", willChange: "transform" }}>
             <div style={txt(COLW.num, "#e5e7eb", 10, true)}>#</div>
             <div style={txt(COLW.task, "#e5e7eb", 10, true, { width: COLW.task, flexShrink: 0 })}>Task</div>
             <div style={txt(COLW.area, "#e5e7eb", 10, true)}>Area</div>
