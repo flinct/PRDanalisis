@@ -2767,7 +2767,7 @@ function RoadmapPage() {
     return (
       <div ref={rmScrollRef} style={{ flex: 1, minHeight: 0, overflow: "auto", background: "#0B0F15", padding: "0 0 8px" }}>
         {/* sticky header block: toolbar + group/filter + column header stay pinned while rows scroll */}
-        <div ref={rmHdrRef} style={{ position: "sticky", top: 0, zIndex: 20, background: "#0B0F15" }}>
+        <div ref={rmHdrRef} style={{ position: "sticky", top: 0, zIndex: 20, background: "#0B0F15", width: "max-content", minWidth: "100%" }}>
         {/* single header row: All toggle · Qn-version · month tabs · KPI pills */}
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 24px 6px", position: "sticky", left: 0, zIndex: 2, background: "#0B0F15", width: rmPinW || undefined, boxSizing: "border-box" }}>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -2997,7 +2997,7 @@ function RoadmapPage() {
         </div>
         </div>
         {/* scrolling rows area */}
-        <div style={{ minWidth: 598 + 4 * 152, display: "flex", flexDirection: "column", padding: "0 24px" }}>
+        <div style={{ minWidth: 598 + 4 * 152, width: "max-content", display: "flex", flexDirection: "column", padding: "0 24px" }}>
           {/* local v2 tasks whose timeline bar covers this month — always shown */}
           {lkInScope && (
             <>
@@ -3019,7 +3019,7 @@ function RoadmapPage() {
                 const gDone = (groupMode === "category" || nested) ? flatRows.filter((wp) => opBucketOf(wp) === "done").length : 0;
                 const gPct = gTotal ? Math.round(gDone / gTotal * 100) : 0;
                 return (
-                <div key={"bucket-" + bkey} style={{ display: "flex", flexDirection: "column" }}>
+                <div key={"bucket-" + bkey} style={{ display: "flex", flexDirection: "column", minWidth: "100%" }}>
                   {/* group section header (sticky): pinned under the toolbar block, pushed out by the next section */}
                   <div data-sec={bkey} className={"rm-sechdr" + (estActiveSecs.has(bkey) ? " rm-sechdr-on" : "")} style={{ position: "sticky", top: rmHdrH, left: 0, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px", width: rmPinW || undefined, boxSizing: "border-box" }}>
                     {bkey !== "done" && (
