@@ -733,6 +733,8 @@ function RoadmapPage() {
   // contained to its section. The pinned block wraps (KPI chips / search / category chips), so its
   // height is measured live via ResizeObserver and fed to the headers as `top: rmHdrH`. ──
   const rmHdrRef = React.useRef(null);
+  const rmScrollRef = React.useRef(null);          // container scroll (Month/All View)
+  const [rmScrollX, setRmScrollX] = React.useState(0); // scrollLeft live → counter-translate elemen yg harus diam
   const [rmHdrH, setRmHdrH] = React.useState(0);
   React.useLayoutEffect(() => {
     const el = rmHdrRef.current;
@@ -2749,11 +2751,11 @@ function RoadmapPage() {
       );
     };
     return (
-      <div style={{ flex: 1, minHeight: 0, overflow: "auto", background: "#0B0F15", padding: "0 0 8px" }}>
+      <div ref={rmScrollRef} onScroll={(e) => setRmScrollX(e.currentTarget.scrollLeft)} style={{ flex: 1, minHeight: 0, overflow: "auto", background: "#0B0F15", padding: "0 0 8px" }}>
         {/* sticky header block: toolbar + group/filter + column header stay pinned while rows scroll */}
         <div ref={rmHdrRef} style={{ position: "sticky", top: 0, zIndex: 20, background: "#0B0F15" }}>
         {/* single header row: All toggle · Qn-version · month tabs · KPI pills */}
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 24px 6px", position: "sticky", left: 0, width: "fit-content" }}>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 24px 6px", width: "fit-content", transform: `translateX(${rmScrollX}px)`, willChange: "transform" }}>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <div onClick={() => setMonthView(null)} style={{ cursor: "pointer", padding: "5px 14px", borderRadius: 6, fontSize: 11, fontWeight: 700, color: "#94a3b8", background: "transparent" }}>All</div>
             <div style={{ padding: "5px 14px", borderRadius: 6, fontSize: 11, fontWeight: 700, color: "#3b82f6", background: "#111827" }}>Month</div>
@@ -2889,7 +2891,7 @@ function RoadmapPage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", padding: "0 24px", background: "#0B0F15" }}>
           {/* Fase 3b: Month View group toggle + category chips — mirrors All View */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "8px 4px 6px", position: "sticky", left: 0, width: "fit-content" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "8px 4px 6px", width: "fit-content", transform: `translateX(${rmScrollX}px)`, willChange: "transform" }}>
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
               <span style={{ position: "absolute", left: 8, fontSize: 11, color: "#64748b", pointerEvents: "none" }}>🔍</span>
               <input value={mvSearch} onChange={(e) => setMvSearch(e.target.value)}
