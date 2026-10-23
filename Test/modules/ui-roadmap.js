@@ -1079,6 +1079,23 @@ function RoadmapPage() {
     const rows = (opCache.rows || []).filter((wp) => verSet.has(String(wp.versionId)));
     return { verId: mvVerIds.join(","), loading: opCache.loading, rows };
   }, [mvVerIds.join(","), opCache.rows, opCache.loading]);
+  // ── AUTO-TRIGGER (2026-10-22): schedule otomatis begitu anchor + target keduanya ter-set (flag ON). ──
+  // Guard anti-loop: rmComputeSchedule set rmAutoResult → re-render; kita hanya re-run saat input
+  // (anchor/target/rows/estimate) BERUBAH, bukan tiap render. Signature = verKey|anchor|target|rowcount.
+  const rmAutoTrigRef = React.useRef("");
+  React.useEffect(() => {
+    if (!rmAutoOn) return;
+    const verKey = mvVerIds.join(",");
+    if (!verKey) return;
+    const anchorISO = rmAnchors[verKey];
+    const targetISO = rmTargets[verKey];
+    if (!anchorISO || !targetISO) return;          // butuh start DAN endpoint
+    if (!mvOp.rows || !mvOp.rows.length) return;
+    const sig = [verKey, anchorISO, targetISO, mvOp.rows.length].join("|");
+    if (rmAutoTrigRef.current === sig) return;      // input tak berubah → skip
+    rmAutoTrigRef.current = sig;
+    rmComputeSchedule(mvOp.rows, verKey);
+  }, [rmAutoOn, mvVerIds.join(","), rmAnchors, rmTargets, mvOp.rows, rmAutoEst]);
   // expose current Month-View scope so the Planner tab can mirror EXACTLY the same task set + month.
   React.useEffect(() => {
     if (monthView && mvVerIds.length) {
@@ -2609,7 +2626,9 @@ function RoadmapPage() {
       const opFlat = [opChip(v.assigneeId), ...((v.qa || []).map(opChip)), opChip(v.responsibleId)].filter(Boolean);
       return (
         <React.Fragment key={wp.id}>
-        <div data-rmwp={wp.id} onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#f59e0b2e" : zebra, boxShadow: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "inset 3px 0 0 #f59e0b" : "none", transition: "background .3s, box-shadow .3s", cursor: "pointer" }}>
+        <div data-rmwp={wp.id} onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "stretch", gap: 0, background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#f59e0b2e" : zebra, boxShadow: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "inset 3px 0 0 #f59e0b" : "none", transition: "background .3s, box-shadow .3s", cursor: "pointer" }}>
+          {/* ── FROZEN META GROUP: sticky left, tidak ikut geser horizontal; hanya timeline yang scroll. ── */}
+          <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", position: "sticky", left: 0, zIndex: 3, background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#2a2418" : "#0B0F15", flexShrink: 0, borderRight: "1px solid #1e293b" }}>
           {(opBucketOf(wp) === "done" || estDoneIds.has(String(wp.id)))
             ? <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
             : (
@@ -2618,7 +2637,7 @@ function RoadmapPage() {
                 <input type="checkbox" className="rm-estcb" checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
               </div>
             )}
-          <div style={{ flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+          <div style={{ width: COLW.task, flexShrink: 0, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "center" }}>
             <div style={{ fontSize: 11, fontWeight: 600, color: "#f1f5f9", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.subject || wp.typeName || "—"}</div>
             {opRelLabel(wp)}
           </div>
@@ -2651,6 +2670,7 @@ function RoadmapPage() {
               </div>
             );
           })()}
+          </div>{/* ── /FROZEN META GROUP ── */}
           {/* ── REAL-DATE TIMELINE (gantt utama, menggantikan W1–W4). Drag bar = geser/resize tanggal → opEdits → OP. ── */}
           {(() => {
             const wpId = String(wp.id);
@@ -2929,9 +2949,11 @@ function RoadmapPage() {
               );
             })()}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", background: "#111827", borderRadius: 8 }}>
+          <div style={{ display: "flex", alignItems: "stretch", gap: 0, padding: 0, background: "#111827", borderRadius: 8 }}>
+            {/* ── FROZEN META HEADER GROUP: sticky left, mirror row ── */}
+            <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", position: "sticky", left: 0, zIndex: 5, background: "#111827", flexShrink: 0, borderRight: "1px solid #1e293b" }}>
             <div style={txt(COLW.num, "#e5e7eb", 10, true)}>#</div>
-            <div style={txt(COLW.task, "#e5e7eb", 10, true, { flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task })}>Task</div>
+            <div style={txt(COLW.task, "#e5e7eb", 10, true, { width: COLW.task, flexShrink: 0 })}>Task</div>
             <div style={txt(COLW.area, "#e5e7eb", 10, true)}>Area</div>
             <div style={{width:40,flexShrink:0,fontSize:10,fontWeight:700,color:"#e5e7eb",textAlign:'center'}}>BD</div>
             <div style={txt(COLW.prio, "#e5e7eb", 10, true, { textAlign: "center" })}>Prio</div>
@@ -2941,6 +2963,7 @@ function RoadmapPage() {
             <div style={txt(COLW.eim, "#e5e7eb", 10, true, { textAlign: "center" })}>Test</div>
             <div style={txt(COLW.assignee, "#e5e7eb", 10, true)}>Assignee</div>
             {rmAutoOn && <div style={{ width: 104, flexShrink: 0, fontSize: 10, fontWeight: 700, color: "#e5e7eb", textAlign: "center" }}>Source</div>}
+            </div>{/* ── /FROZEN META HEADER GROUP ── */}
             {/* real-date month+week header (menggantikan W1–W4) */}
             <div style={{ width: rmTlW, flexShrink: 0 }}>
               <div style={{ display: "flex" }}>
