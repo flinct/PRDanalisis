@@ -734,16 +734,20 @@ function RoadmapPage() {
   // height is measured live via ResizeObserver and fed to the headers as `top: rmHdrH`. ──
   const rmHdrRef = React.useRef(null);
   const rmScrollRef = React.useRef(null);          // container scroll (Month/All View)
-  const [rmPinW, setRmPinW] = React.useState(0);   // lebar viewport container → width toolbar/filter sticky (biar sticky-left nahan PENUH, tak ada bagian lewat batas)
+  const [rmPinW, setRmPinW] = React.useState(0);   // lebar viewport container → width header sticky (biar sticky-left nahan PENUH)
   React.useLayoutEffect(() => {
-    const el = rmScrollRef.current;
-    if (!el) { setRmPinW(0); return; }
-    const upd = () => setRmPinW(el.clientWidth);
+    let raf = 0;
+    const upd = () => {
+      const el = rmScrollRef.current;
+      if (el && el.clientWidth) setRmPinW(el.clientWidth);
+      else raf = requestAnimationFrame(upd); // container belum ter-layout → coba frame berikut
+    };
     upd();
-    const ro = (typeof ResizeObserver !== "undefined") ? new ResizeObserver(upd) : null;
-    if (ro) ro.observe(el);
+    const el = rmScrollRef.current;
+    const ro = (el && typeof ResizeObserver !== "undefined") ? new ResizeObserver(() => { if (rmScrollRef.current) setRmPinW(rmScrollRef.current.clientWidth); }) : null;
+    if (ro && el) ro.observe(el);
     window.addEventListener("resize", upd);
-    return () => { if (ro) ro.disconnect(); window.removeEventListener("resize", upd); };
+    return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); window.removeEventListener("resize", upd); };
   }, [monthView]);
   const [rmHdrH, setRmHdrH] = React.useState(0);
   React.useLayoutEffect(() => {
@@ -1206,7 +1210,7 @@ function RoadmapPage() {
     const sDone = rows.filter((wp) => opBucketOf(wp) === "done").length;
     const sPct = rows.length ? Math.round(sDone / rows.length * 100) : 0;
     return (
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 0 4px 16px", position: "sticky", left: 0, zIndex: 13, background: "#0B0F15", width: rmPinW || "100%", boxSizing: "border-box" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 0 4px 16px", position: "sticky", left: 0, zIndex: 13, background: "#0B0F15", width: rmPinW || undefined, boxSizing: "border-box" }}>
         <div style={{ width: 3, height: 12, background: color, borderRadius: 2 }} />
         <span style={{ fontSize: 10.5, fontWeight: 700, color }}>{name}</span>
         <span style={{ fontSize: 9, color: "#64748b" }}>{rows.length}</span>
@@ -2765,7 +2769,7 @@ function RoadmapPage() {
         {/* sticky header block: toolbar + group/filter + column header stay pinned while rows scroll */}
         <div ref={rmHdrRef} style={{ position: "sticky", top: 0, zIndex: 20, background: "#0B0F15" }}>
         {/* single header row: All toggle · Qn-version · month tabs · KPI pills */}
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 24px 6px", position: "sticky", left: 0, zIndex: 2, background: "#0B0F15", width: rmPinW || "100%", boxSizing: "border-box" }}>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 24px 6px", position: "sticky", left: 0, zIndex: 2, background: "#0B0F15", width: rmPinW || undefined, boxSizing: "border-box" }}>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <div onClick={() => setMonthView(null)} style={{ cursor: "pointer", padding: "5px 14px", borderRadius: 6, fontSize: 11, fontWeight: 700, color: "#94a3b8", background: "transparent" }}>All</div>
             <div style={{ padding: "5px 14px", borderRadius: 6, fontSize: 11, fontWeight: 700, color: "#3b82f6", background: "#111827" }}>Month</div>
@@ -2901,7 +2905,7 @@ function RoadmapPage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", padding: "0 24px", background: "#0B0F15" }}>
           {/* Fase 3b: Month View group toggle + category chips — mirrors All View */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "8px 4px 6px", position: "sticky", left: 0, zIndex: 2, background: "#0B0F15", width: rmPinW ? (rmPinW - 48) : "100%", boxSizing: "border-box" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "8px 4px 6px", position: "sticky", left: 0, zIndex: 2, background: "#0B0F15", width: rmPinW ? (rmPinW - 48) : undefined, boxSizing: "border-box" }}>
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
               <span style={{ position: "absolute", left: 8, fontSize: 11, color: "#64748b", pointerEvents: "none" }}>🔍</span>
               <input value={mvSearch} onChange={(e) => setMvSearch(e.target.value)}
@@ -2997,7 +3001,7 @@ function RoadmapPage() {
           {/* local v2 tasks whose timeline bar covers this month — always shown */}
           {lkInScope && (
             <>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 0 6px", position: "sticky", left: 0, zIndex: 14, background: "#0B0F15", width: rmPinW || "100%", boxSizing: "border-box" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 0 6px", position: "sticky", left: 0, zIndex: 14, background: "#0B0F15", width: rmPinW || undefined, boxSizing: "border-box" }}>
                 <div style={{ width: 4, height: 18, background: "#f59e0b", borderRadius: 2 }} />
                 <span style={{ fontSize: 12, fontWeight: 700, color: "#f59e0b" }}>OpenProject · {qlNorm(lk).versions.map((v) => v.name).join(", ")}</span>
                 <div style={{ flex: "1 1 0", height: 1, background: "#f59e0b30" }} />
@@ -3017,7 +3021,7 @@ function RoadmapPage() {
                 return (
                 <div key={"bucket-" + bkey} style={{ display: "flex", flexDirection: "column" }}>
                   {/* group section header (sticky): pinned under the toolbar block, pushed out by the next section */}
-                  <div data-sec={bkey} className={"rm-sechdr" + (estActiveSecs.has(bkey) ? " rm-sechdr-on" : "")} style={{ position: "sticky", top: rmHdrH, left: 0, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px", width: rmPinW || "100%", boxSizing: "border-box" }}>
+                  <div data-sec={bkey} className={"rm-sechdr" + (estActiveSecs.has(bkey) ? " rm-sechdr-on" : "")} style={{ position: "sticky", top: rmHdrH, left: 0, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px", width: rmPinW || undefined, boxSizing: "border-box" }}>
                     {bkey !== "done" && (
                       <input type="checkbox" className="rm-seccb" title={`${estActiveSecs.has(bkey) ? "Sembunyikan" : "Tampilkan"} checkbox per-task di ${blabel} untuk pilih yang mau diestimasi`}
                         checked={estActiveSecs.has(bkey)}
