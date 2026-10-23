@@ -1206,7 +1206,7 @@ function RoadmapPage() {
     const sDone = rows.filter((wp) => opBucketOf(wp) === "done").length;
     const sPct = rows.length ? Math.round(sDone / rows.length * 100) : 0;
     return (
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 0 4px 16px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 0 4px 16px", position: "sticky", left: 0, zIndex: 13, background: "#0B0F15", width: rmPinW || "100%", boxSizing: "border-box" }}>
         <div style={{ width: 3, height: 12, background: color, borderRadius: 2 }} />
         <span style={{ fontSize: 10.5, fontWeight: 700, color }}>{name}</span>
         <span style={{ fontSize: 9, color: "#64748b" }}>{rows.length}</span>
@@ -2997,7 +2997,7 @@ function RoadmapPage() {
           {/* local v2 tasks whose timeline bar covers this month — always shown */}
           {lkInScope && (
             <>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 0 6px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 0 6px", position: "sticky", left: 0, zIndex: 14, background: "#0B0F15", width: rmPinW || "100%", boxSizing: "border-box" }}>
                 <div style={{ width: 4, height: 18, background: "#f59e0b", borderRadius: 2 }} />
                 <span style={{ fontSize: 12, fontWeight: 700, color: "#f59e0b" }}>OpenProject · {qlNorm(lk).versions.map((v) => v.name).join(", ")}</span>
                 <div style={{ flex: "1 1 0", height: 1, background: "#f59e0b30" }} />
@@ -3017,7 +3017,7 @@ function RoadmapPage() {
                 return (
                 <div key={"bucket-" + bkey} style={{ display: "flex", flexDirection: "column" }}>
                   {/* group section header (sticky): pinned under the toolbar block, pushed out by the next section */}
-                  <div data-sec={bkey} className={"rm-sechdr" + (estActiveSecs.has(bkey) ? " rm-sechdr-on" : "")} style={{ position: "sticky", top: rmHdrH, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px" }}>
+                  <div data-sec={bkey} className={"rm-sechdr" + (estActiveSecs.has(bkey) ? " rm-sechdr-on" : "")} style={{ position: "sticky", top: rmHdrH, left: 0, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px", width: rmPinW || "100%", boxSizing: "border-box" }}>
                     {bkey !== "done" && (
                       <input type="checkbox" className="rm-seccb" title={`${estActiveSecs.has(bkey) ? "Sembunyikan" : "Tampilkan"} checkbox per-task di ${blabel} untuk pilih yang mau diestimasi`}
                         checked={estActiveSecs.has(bkey)}
