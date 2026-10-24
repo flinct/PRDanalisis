@@ -389,7 +389,11 @@ function TrackerPage() {
             // data-only snapshot (functions can't cross tabs — new tab rebuilds via window.rmSuggestCategory + inline status map)
             const snap = {
               version: verView === "all" ? selVersSorted.map(v => v.name).join(", ") : (selVersSorted.find(v => String(v.id) === String(verView)) || {}).name || "",
-              wps: wps.filter(w => verView === "all" || String(w.versionId) === String(verView)).map(w => ({ id: w.id, subject: w.subject, description: w.description, statusId: w.statusId, priorityName: w.priorityName, assigneeName: w.assigneeName, typeName: w.typeName, parentName: w.parentName, spentTime: w.spentTime, estimatedTime: w.estimatedTime, updatedAt: w.updatedAt, createdAt: w.createdAt, versionId: w.versionId, versionName: w.versionName })),
+              // multi-version split di presentation: kirim SEMUA version terpilih + list-nya (jangan pre-filter),
+              // biar operator/present bisa toggle All Ver / per version. initialVer = filter view aktif di dashboard.
+              versions: selVersSorted.map(v => ({ id: String(v.id), name: v.name })),
+              initialVer: verView === "all" ? "all" : String(verView),
+              wps: wps.map(w => ({ id: w.id, subject: w.subject, description: w.description, statusId: w.statusId, priorityName: w.priorityName, assigneeName: w.assigneeName, typeName: w.typeName, parentName: w.parentName, spentTime: w.spentTime, estimatedTime: w.estimatedTime, updatedAt: w.updatedAt, createdAt: w.createdAt, versionId: w.versionId, versionName: w.versionName })),
               initialPeriod: periodMap[timeFilter] || "all",
               // category sync with Roadmap: manual override + active vocab maps (functions can't cross tabs)
               catOverride,

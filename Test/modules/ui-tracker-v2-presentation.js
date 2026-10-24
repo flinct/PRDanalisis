@@ -31,6 +31,7 @@ window.TrackerPresentation = (function () {
   var snap = null;      // full snapshot from React: { version, wps[], catName, catTier, catOrder, suggestCat, mapStatus }
   var ATT = [];         // attachments
   var mode = "all";     // all | user
+  var verSel = "all";   // all | "<versionId>"  (presentation-local version filter, when multi-version)
   var period = "all";   // all | week14 | month60  (presentation-local filter)
   var slides = [];
   var idx = 0, timer = null, MS = 9000;
@@ -104,8 +105,20 @@ window.TrackerPresentation = (function () {
       milestones: ms
     };
   }
+  function inVer(wp) { return verSel === "all" || String(wp.versionId) === String(verSel); }
+  function verCmpKey(name) { var m = String(name || "").match(/\d+/g); return m ? m.map(Number) : []; }
+  function verList() {
+    var vs = (snap && Array.isArray(snap.versions)) ? snap.versions.slice() : [];
+    vs.sort(function (a, b) {
+      var ka = verCmpKey(a.name), kb = verCmpKey(b.name), n = Math.max(ka.length, kb.length);
+      for (var i = 0; i < n; i++) { var da = ka[i] == null ? -1 : ka[i], db = kb[i] == null ? -1 : kb[i]; if (da !== db) return da - db; }
+      return String(a.name || "").localeCompare(String(b.name || ""));
+    });
+    return vs;
+  }
+  function verName(id) { var v = verList().find(function (x) { return String(x.id) === String(id); }); return v ? v.name : id; }
   function computeData() {
-    var rows = snap.wps.filter(inPeriod);
+    var rows = snap.wps.filter(inVer).filter(inPeriod);
     var overall = statBlock(rows);
     var names = {}; rows.forEach(function (wp) { var a = wp.assigneeName; if (a) names[a] = (names[a] || 0) + 1; });
     var users = Object.keys(names).sort(function (a, b) { return names[b] - names[a]; });
@@ -260,7 +273,10 @@ window.TrackerPresentation = (function () {
     slides = s;
     renderDeck();
   }
-  function meta() { return snap.version + " · " + periodLabel(period); }
+  function meta() {
+    var vlabel = (verList().length > 1) ? (verSel === "all" ? "All Ver" : verName(verSel)) : (snap.version || "");
+    return vlabel + " · " + periodLabel(period);
+  }
   function periodLabel(p) { return p === "week14" ? "This + Last Week" : p === "month60" ? "This + Last Month" : "All"; }
   function renderDeck() {
     var deck = root.querySelector(".tp-deck"), total = slides.length;
@@ -291,13 +307,33 @@ window.TrackerPresentation = (function () {
   }
   function go(n) { idx = Math.max(0, Math.min(S().length - 1, n)); applyActive(); }
   function setMode(m, remote) { if (m === mode && S().length) return; mode = m; syncModeBtns(); idx = 0; build(); if (!remote && document.body.classList.contains("tp-operator")) broadcast(); }
+  function setVer(v, remote) { if (String(v) === String(verSel) && S().length) return; verSel = String(v); syncVerBtns(); idx = 0; build(); if (!remote && document.body.classList.contains("tp-operator")) broadcast(); }
   function setPeriod(p, remote) { period = p; syncPeriodBtns(); idx = 0; build(); if (!remote && document.body.classList.contains("tp-operator")) broadcast(); }
   function syncModeBtns() { root.querySelectorAll("[data-mode]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-mode") === mode); }); }
+  function syncVerBtns() { root.querySelectorAll("[data-ver]").forEach(function (b) { b.classList.toggle("on", String(b.getAttribute("data-ver")) === String(verSel)); }); }
+  // build version segment (All Ver + one button per selected version) into both toolbar + operator placeholders.
+  function renderVerSeg() {
+    if (!root) return;
+    var vs = verList();
+    var html = "";
+    if (vs.length > 1) {
+      html = '<div class="tp-seg"><span class="lbl">VERSION</span><button data-ver="all"' + (verSel === "all" ? ' class="on"' : "") + '>All Ver</button>'
+        + vs.map(function (v) { return '<button data-ver="' + esc(String(v.id)) + '"' + (String(verSel) === String(v.id) ? ' class="on"' : "") + '>' + esc(v.name) + '</button>'; }).join("")
+        + '</div>';
+    }
+    ["tp-verseg-toolbar", "tp-verseg-op"].forEach(function (cls) {
+      var host = root.querySelector("." + cls);
+      if (host) {
+        host.innerHTML = html;
+        host.querySelectorAll("[data-ver]").forEach(function (b) { b.onclick = function () { setVer(b.getAttribute("data-ver")); }; });
+      }
+    });
+  }
   function syncPeriodBtns() { root.querySelectorAll("[data-period]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-period") === period); }); }
   function togglePresent() { var on = !document.body.classList.contains("tp-presenting"); document.body.classList.toggle("tp-presenting", on); document.body.classList.remove("tp-paused"); if (on && root.requestFullscreen) root.requestFullscreen().catch(function () {}); restartBar(); }
 
   // ---------- sync ----------
-  function broadcast() { var msg = { type: "SHOW", idx: idx, mode: mode, period: period, att: ATT }; if (bc) try { bc.postMessage(msg); } catch (e) {} try { localStorage.setItem(CH, JSON.stringify({ type: "SHOW", idx: idx, mode: mode, period: period, ts: Date.now() })); } catch (e) {} }
+  function broadcast() { var msg = { type: "SHOW", idx: idx, mode: mode, ver: verSel, period: period, att: ATT }; if (bc) try { bc.postMessage(msg); } catch (e) {} try { localStorage.setItem(CH, JSON.stringify({ type: "SHOW", idx: idx, mode: mode, ver: verSel, period: period, ts: Date.now() })); } catch (e) {} }
 
   // ---------- operator ----------
   function renderOperator() {
@@ -311,7 +347,7 @@ window.TrackerPresentation = (function () {
       return '<div class="tp-thumb' + live + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><div class="tx"><div class="eyebrow">' + esc(sl.t) + '</div><div class="ttl">' + esc(sl.n) + '</div></div></div>';
     }).join("");
     list.querySelectorAll(".tp-thumb").forEach(function (el) { el.onclick = function () { go(+el.getAttribute("data-i")); }; });
-    syncModeBtns(); syncPeriodBtns();
+    syncModeBtns(); syncPeriodBtns(); renderVerSeg();
     var of = root.querySelector(".tp-opfiles");
     if (of) {
       var seen = {}, chips = [];
@@ -323,15 +359,16 @@ window.TrackerPresentation = (function () {
   function enterOperator() { document.body.classList.remove("tp-viewer"); document.body.classList.add("tp-operator"); renderOperator(); broadcast(); }
   function enterViewer() {
     document.body.classList.add("tp-viewer");
-    function remote(m, i, p, att) {
+    function remote(m, i, p, att, v) {
       if (att) { var changed = JSON.stringify(att.map(function (a) { return a.id; })) !== JSON.stringify(ATT.map(function (a) { return a.id; })); ATT = att; if (changed) { build(); } }
       if (p && p !== period) { setPeriod(p, true); }
+      if (v != null && String(v) !== String(verSel)) { setVer(v, true); }
       if (m && m !== mode) { setMode(m, true); }
       go(i);
     }
-    if (bc) bc.onmessage = function (e) { if (e.data && e.data.type === "SHOW") remote(e.data.mode, e.data.idx, e.data.period, e.data.att); };
-    window.addEventListener("storage", function (e) { if (e.key === CH && e.newValue) { try { var d = JSON.parse(e.newValue); remote(d.mode, d.idx, d.period); } catch (_) {} } });
-    try { var last = JSON.parse(localStorage.getItem(CH) || "null"); if (last) remote(last.mode, last.idx, last.period); } catch (_) {}
+    if (bc) bc.onmessage = function (e) { if (e.data && e.data.type === "SHOW") remote(e.data.mode, e.data.idx, e.data.period, e.data.att, e.data.ver); };
+    window.addEventListener("storage", function (e) { if (e.key === CH && e.newValue) { try { var d = JSON.parse(e.newValue); remote(d.mode, d.idx, d.period, null, d.ver); } catch (_) {} } });
+    try { var last = JSON.parse(localStorage.getItem(CH) || "null"); if (last) remote(last.mode, last.idx, last.period, null, last.ver); } catch (_) {}
   }
 
   // ---------- overlay shell ----------
@@ -421,6 +458,7 @@ window.TrackerPresentation = (function () {
     return '<div class="tp-bar"></div><div class="tp-vbadge">● VIEWER · mengikuti operator</div><button class="tp-close" title="Tutup (Esc)">✕ Tutup</button>'
       + '<div class="tp-toolbar">'
       + '<div class="tp-seg"><span class="lbl">VIEW</span><button data-mode="all" class="on">All View</button><button data-mode="user">Per User</button></div>'
+      + '<span class="tp-verseg-toolbar"></span>'
       + '<div class="tp-seg"><span class="lbl">PERIODE</span><button data-period="all" class="on">All</button><button data-period="week14">This+Last Week</button><button data-period="month60">This+Last Month</button></div>'
       + '<label class="tp-filebtn">+ Lampiran<input type="file" class="tp-fi" multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.ppt,.pptx,.doc,.docx,.xls,.xlsx"></label>'
       + '</div>'
@@ -428,6 +466,7 @@ window.TrackerPresentation = (function () {
       + '<div class="tp-op">'
       + '<div class="tp-opleft"><div class="tp-ophead"><h2>On Air</h2><span class="tp-live">LIVE</span><span class="tp-oplbl" style="font-size:13px;color:var(--t3)"></span></div><div class="tp-onair"></div></div>'
       + '<div class="tp-opright"><div class="tp-ophead" style="justify-content:space-between"><h2>Slide List</h2><div class="tp-seg"><span class="lbl">VIEW</span><button data-mode="all" class="on">All</button><button data-mode="user">Per User</button></div></div>'
+      + '<span class="tp-verseg-op" style="align-self:flex-start"></span>'
       + '<div class="tp-seg" style="align-self:flex-start"><span class="lbl">PERIODE</span><button data-period="all" class="on">All</button><button data-period="week14">14h</button><button data-period="month60">60h</button></div>'
       + '<label class="tp-filebtn" style="align-self:flex-start">+ Lampiran<input type="file" class="tp-fi" multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.ppt,.pptx,.doc,.docx,.xls,.xlsx"></label>'
       + '<div class="tp-opfiles"></div><div class="tp-oplist"></div></div>'
@@ -439,7 +478,8 @@ window.TrackerPresentation = (function () {
   var keyHandler = null, styleEl = null;
   function exportHtml() {
     // Build a self-contained HTML file: all slides stacked vertically, CSS inline, offline-friendly.
-    var title = "Tracker V2 — " + (snap.version || "") + " · " + periodLabel(period) + (mode === "user" ? " · Per User" : " · All View");
+    var vlabel = (verList().length > 1) ? (verSel === "all" ? "All Ver" : verName(verSel)) : (snap.version || "");
+    var title = "Tracker V2 — " + vlabel + " · " + periodLabel(period) + (mode === "user" ? " · Per User" : " · All View");
     // Render every slide's inner HTML into static stacked sections.
     var slidesHtml = slides.map(function (sl, i) {
       var body;
@@ -537,6 +577,7 @@ window.TrackerPresentation = (function () {
     if (root) close();
     snap = snapshot; ATT = []; mode = "all"; idx = 0;
     period = snapshot.initialPeriod || "all";
+    verSel = snapshot.initialVer || "all";
     // Fill category vocab from roadmap engine when not provided (page/new-tab mode).
     if (!snap.catName || !snap.catOrder) {
       var vocab = (window.RM_CATEGORY_DEFAULTS) || [{ slug: "ops", name: "Ops, QA & BAU", tier: "supporting" }];
@@ -561,6 +602,7 @@ window.TrackerPresentation = (function () {
       try { localStorage.setItem("tracker-v2-presentation-view", JSON.stringify(payload)); } catch (e) {}
     };
     syncModeBtns(); syncPeriodBtns();
+    renderVerSeg();
     build();
   }
 
