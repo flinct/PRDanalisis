@@ -75,13 +75,37 @@ function wpDifficulty(wp) {
   const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
   return avg >= 2.5 ? "Hard" : avg >= 1.5 ? "Medium" : "Easy";
 }
+// ── version ordering: ascending by numeric segments (2.8.3 < 2.8.4 < 2.8.10), then by name ──
+function verSortKey(name) {
+  const nums = String(name || "").match(/\d+/g);
+  return nums ? nums.map(Number) : [];
+}
+function cmpVersion(a, b) {
+  const ka = verSortKey(a.name), kb = verSortKey(b.name);
+  const n = Math.max(ka.length, kb.length);
+  for (let i = 0; i < n; i++) {
+    const da = ka[i] == null ? -1 : ka[i], db = kb[i] == null ? -1 : kb[i];
+    if (da !== db) return da - db;
+  }
+  return String(a.name || "").localeCompare(String(b.name || ""));
+}
 // ── TrackerPage: Project Tracker connected to OpenProject ──
 function TrackerPage() {
     const DV2 = window.DV2, dv2Card = window.dv2Card, dv2SecTitle = window.dv2SecTitle, dv2Root = window.dv2Root;
   const [versions, setVersions] = React.useState([]);
   const [statuses, setStatuses] = React.useState([]);
-  const [selVer, setSelVer] = React.useState(() => { try { return JSON.parse(localStorage.getItem("tp_ver") || "null"); } catch { return null; } }); // {id, name}
+  // multi-select versions. [{id, name}, …]. Migrate legacy single tp_ver → tp_vers.
+  const [selVers, setSelVers] = React.useState(() => {
+    try {
+      const multi = JSON.parse(localStorage.getItem("tp_vers") || "null");
+      if (Array.isArray(multi)) return multi;
+      const single = JSON.parse(localStorage.getItem("tp_ver") || "null");
+      return single ? [single] : [];
+    } catch { return []; }
+  });
   const [verOpen, setVerOpen] = React.useState(false);
+  // view filter atas version terpilih: "all" (gabungan) | "<id>" (satu version saja)
+  const [verView, setVerView] = React.useState(() => localStorage.getItem("tp_verView") || "all");
   const [wps, setWps] = React.useState([]);
   const [loading, setLoading] = React.useState(false);
   const [timeFilter, setTimeFilter] = React.useState(() => localStorage.getItem("tp_time") || "week");
@@ -124,7 +148,12 @@ function TrackerPage() {
   // category resolver: manual override wins, else keyword suggest (identical to Roadmap's wpCategoryOf)
   const wpCategory = (wp) => catOverride[wp.id] || (window.rmSuggestCategory ? window.rmSuggestCategory(wp.subject || wp.typeName || "", wp.description || "") : "ops");
   // persist tracker state to localStorage
-  React.useEffect(() => { try { selVer ? localStorage.setItem("tp_ver", JSON.stringify(selVer)) : localStorage.removeItem("tp_ver"); } catch {} }, [selVer]);
+  React.useEffect(() => { try { localStorage.setItem("tp_vers", JSON.stringify(selVers)); localStorage.removeItem("tp_ver"); } catch {} }, [selVers]);
+  React.useEffect(() => { localStorage.setItem("tp_verView", verView); }, [verView]);
+  // reset view filter ke "all" bila version yang dipilih untuk view sudah tidak ada di selVers
+  React.useEffect(() => {
+    if (verView !== "all" && !selVers.some(v => String(v.id) === String(verView))) setVerView("all");
+  }, [selVers, verView]);
   React.useEffect(() => { localStorage.setItem("tp_time", timeFilter); }, [timeFilter]);
   React.useEffect(() => { localStorage.setItem("tp_user", userFilter); }, [userFilter]);
   React.useEffect(() => { try { selUser ? localStorage.setItem("tp_selUser", JSON.stringify(selUser)) : localStorage.removeItem("tp_selUser"); } catch {} }, [selUser]);
@@ -138,35 +167,37 @@ function TrackerPage() {
         if (!dead && d.ok) {
           setVersions(d.versions || []);
           setStatuses(d.statuses || []);
-          // restore saved version or auto-select first
+          // restore saved versions (revalidate against fetched list) or auto-select first
           const vs = d.versions || [];
-          setSelVer(prev => {
-            if (prev) {
-              const match = vs.find(v => String(v.id) === String(prev.id));
-              return match ? { id: match.id, name: match.name } : (vs.length ? { id: vs[0].id, name: vs[0].name } : null);
-            }
-            return vs.length ? { id: vs[0].id, name: vs[0].name } : null;
+          setSelVers(prev => {
+            const valid = (prev || [])
+              .map(p => vs.find(v => String(v.id) === String(p.id)))
+              .filter(Boolean)
+              .map(v => ({ id: v.id, name: v.name }));
+            if (valid.length) return valid;
+            return vs.length ? [{ id: vs[0].id, name: vs[0].name }] : [];
           });
         }
       } catch (_) {}
     })();
     return () => { dead = true; };
   }, []);
-  // fetch WPs when version selected
+  // fetch WPs when selected versions change
+  const verIdsKey = selVers.map(v => v.id).sort((a, b) => a - b).join(",");
   React.useEffect(() => {
-    if (!selVer) return;
+    if (!selVers.length) { setWps([]); return; }
     let dead = false;
     setLoading(true);
     (async () => {
       try {
-        const r = await fetch("/api/dashboard/openproject/work-packages?versionIds=" + selVer.id + "&pageSize=200");
+        const r = await fetch("/api/dashboard/openproject/work-packages?versionIds=" + verIdsKey + "&pageSize=500");
         const d = await r.json();
         if (!dead) setWps(d.ok ? (d.allWorkPackages || d.workPackages || []) : []);
       } catch (_) { if (!dead) setWps([]); }
       if (!dead) setLoading(false);
     })();
     return () => { dead = true; };
-  }, [selVer && selVer.id]);
+  }, [verIdsKey]);
   // date helpers — rolling window based on updatedAt (activity)
   const now = new Date();
   const day = 24 * 60 * 60 * 1000;
@@ -182,7 +213,22 @@ function TrackerPage() {
     return true;
   };
   // filter WPs by time + user
-  const filtered = wps.filter(wpInRange).filter(wp => !selUser || wp.assigneeName === selUser);
+  const filtered = wps
+    .filter(wp => verView === "all" || String(wp.versionId) === String(verView))
+    .filter(wpInRange).filter(wp => !selUser || wp.assigneeName === selUser);
+  // selected versions sorted ascending (2.8.3 < 2.8.4). Used for version→category grouping.
+  const selVersSorted = selVers.slice().sort(cmpVersion);
+  // resolve a WP's version {id, name}: prefer response versionId, else fall back by matching selVers count=1
+  const wpVersion = (wp) => {
+    const vid = wp.versionId != null ? String(wp.versionId) : null;
+    if (vid) {
+      const m = selVersSorted.find(v => String(v.id) === vid);
+      return { id: vid, name: (m && m.name) || wp.versionName || ("v" + vid) };
+    }
+    // no versionId on WP (older payload): if only one version selected, attribute to it
+    if (selVersSorted.length === 1) return selVersSorted[0];
+    return { id: "_none", name: wp.versionName || "Tanpa Version" };
+  };
   // unique assignees for per-user filter
   const users = [...new Set(wps.map(w => w.assigneeName).filter(Boolean))].sort();
   // stats from filtered WPs
@@ -273,15 +319,23 @@ function TrackerPage() {
         <div style={{ fontSize: 14, fontWeight: 700, color: DV2.T1, position: "relative" }}>
           <span style={{ color: DV2.CYAN }}>▮</span>{" "}
           <span style={{ cursor: "pointer", borderBottom: "1px dotted " + DV2.T3 }} onClick={() => setVerOpen(v => !v)}>Project Tracker</span>
-          {selVer && <span style={{ color: DV2.T3, fontWeight: 400 }}>{" · "}{selVer.name}{dateRange ? " · " + dateRange : ""}</span>}
+          {selVersSorted.length > 0 && <span style={{ color: DV2.T3, fontWeight: 400 }}>{" · "}{selVersSorted.length === 1 ? selVersSorted[0].name : selVersSorted.length + " versions"}{dateRange ? " · " + dateRange : ""}</span>}
           {verOpen && (
-            <div style={{ position: "absolute", top: "100%", left: 0, marginTop: 4, background: DV2.CARD, border: "1px solid " + DV2.BORDER, borderRadius: 8, padding: 6, zIndex: 100, minWidth: 200, maxHeight: 240, overflowY: "auto" }}>
-              {versions.map(v => (
-                <div key={v.id} onClick={() => { setSelVer({ id: v.id, name: v.name }); setVerOpen(false); }}
-                  style={{ padding: "6px 10px", fontSize: 12, cursor: "pointer", borderRadius: 4, color: selVer && selVer.id === v.id ? DV2.CYAN : DV2.T2, background: selVer && selVer.id === v.id ? DV2.CYAN + "18" : "transparent" }}>
-                  {v.name}
-                </div>
-              ))}
+            <div style={{ position: "absolute", top: "100%", left: 0, marginTop: 4, background: DV2.CARD, border: "1px solid " + DV2.BORDER, borderRadius: 8, padding: 6, zIndex: 100, minWidth: 220, maxHeight: 300, overflowY: "auto" }}>
+              <div style={{ display: "flex", gap: 8, padding: "2px 8px 6px", borderBottom: "1px solid " + DV2.BORDER, marginBottom: 4 }}>
+                <span onClick={() => setSelVers(versions.map(v => ({ id: v.id, name: v.name })))} style={{ cursor: "pointer", fontSize: 11, color: DV2.CYAN }}>Select all</span>
+                <span onClick={() => setSelVers([])} style={{ cursor: "pointer", fontSize: 11, color: DV2.T3 }}>Clear</span>
+              </div>
+              {versions.slice().sort(cmpVersion).map(v => {
+                const on = selVers.some(s => String(s.id) === String(v.id));
+                return (
+                  <div key={v.id} onClick={() => setSelVers(prev => prev.some(s => String(s.id) === String(v.id)) ? prev.filter(s => String(s.id) !== String(v.id)) : [...prev, { id: v.id, name: v.name }])}
+                    style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", fontSize: 12, cursor: "pointer", borderRadius: 4, color: on ? DV2.CYAN : DV2.T2, background: on ? DV2.CYAN + "18" : "transparent" }}>
+                    <span style={{ width: 14, height: 14, borderRadius: 3, border: "1px solid " + (on ? DV2.CYAN : DV2.BORDER), background: on ? DV2.CYAN : "transparent", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#fff", flexShrink: 0 }}>{on ? "✓" : ""}</span>
+                    {v.name}
+                  </div>
+                );
+              })}
               {versions.length === 0 && <div style={{ padding: 6, fontSize: 11, color: DV2.T3 }}>No versions found</div>}
             </div>
           )}
@@ -309,15 +363,33 @@ function TrackerPage() {
               color: userFilter === "per" ? DV2.T1 : DV2.T3, background: userFilter === "per" ? DV2.INFO + "22" : "transparent",
               borderLeft: "1px solid " + DV2.BORDER }}>Per User</div>
         </div>
-        {selVer && <span style={{ padding: "4px 10px", borderRadius: 6, fontSize: 11, color: DV2.T2, background: DV2.PANEL, border: "1px solid " + DV2.BORDER }}>{selVer.name}</span>}
+        {/* version view filter: All selected vs specific selected version (only when >1 selected) */}
+        {selVersSorted.length > 1 ? (
+          <div style={{ display: "flex", border: "1px dashed " + DV2.BORDER, borderRadius: 6, overflow: "hidden", flexWrap: "wrap" }}>
+            <div onClick={() => setVerView("all")}
+              style={{ padding: "4px 12px", fontSize: 12, fontWeight: verView === "all" ? 600 : 400, cursor: "pointer",
+                color: verView === "all" ? DV2.T1 : DV2.T3, background: verView === "all" ? DV2.CYAN + "22" : "transparent",
+                borderRight: "1px solid " + DV2.BORDER }}>
+              {verView === "all" && <span style={{ color: DV2.CYAN, marginRight: 4 }}>●</span>}All Versions
+            </div>
+            {selVersSorted.map((v, i) => (
+              <div key={v.id} onClick={() => setVerView(String(v.id))}
+                style={{ padding: "4px 12px", fontSize: 12, fontWeight: verView === String(v.id) ? 600 : 400, cursor: "pointer",
+                  color: verView === String(v.id) ? DV2.T1 : DV2.T3, background: verView === String(v.id) ? DV2.CYAN + "22" : "transparent",
+                  borderRight: i < selVersSorted.length - 1 ? "1px solid " + DV2.BORDER : "none" }}>{v.name}</div>
+            ))}
+          </div>
+        ) : selVersSorted.length === 1 ? (
+          <span style={{ padding: "4px 10px", borderRadius: 6, fontSize: 11, color: DV2.T2, background: DV2.PANEL, border: "1px solid " + DV2.BORDER }}>{selVersSorted[0].name}</span>
+        ) : null}
         {/* Presentation Mode launcher — opens in a NEW TAB (self-contained, no close button) */}
         {!loading && total > 0 && (() => {
           const launch = (asOperator, autoExport) => {
             const periodMap = { week: "week14", lastweek: "week14", month: "month60", lastmonth: "month60", all: "all" };
             // data-only snapshot (functions can't cross tabs — new tab rebuilds via window.rmSuggestCategory + inline status map)
             const snap = {
-              version: selVer ? selVer.name : "",
-              wps: wps.map(w => ({ id: w.id, subject: w.subject, description: w.description, statusId: w.statusId, priorityName: w.priorityName, assigneeName: w.assigneeName, typeName: w.typeName, parentName: w.parentName, spentTime: w.spentTime, estimatedTime: w.estimatedTime, updatedAt: w.updatedAt, createdAt: w.createdAt })),
+              version: verView === "all" ? selVersSorted.map(v => v.name).join(", ") : (selVersSorted.find(v => String(v.id) === String(verView)) || {}).name || "",
+              wps: wps.filter(w => verView === "all" || String(w.versionId) === String(verView)).map(w => ({ id: w.id, subject: w.subject, description: w.description, statusId: w.statusId, priorityName: w.priorityName, assigneeName: w.assigneeName, typeName: w.typeName, parentName: w.parentName, spentTime: w.spentTime, estimatedTime: w.estimatedTime, updatedAt: w.updatedAt, createdAt: w.createdAt, versionId: w.versionId, versionName: w.versionName })),
               initialPeriod: periodMap[timeFilter] || "all",
               // category sync with Roadmap: manual override + active vocab maps (functions can't cross tabs)
               catOverride,
@@ -348,8 +420,8 @@ function TrackerPage() {
         </div>
       )}
       {loading && <div style={{ padding: 20, fontSize: 13, color: DV2.T3 }}>Loading OP work packages…</div>}
-      {!loading && !selVer && <div style={{ padding: 20, fontSize: 13, color: DV2.T3 }}>Pilih version di header untuk mulai.</div>}
-      {!loading && selVer && total === 0 && <div style={{ padding: 20, fontSize: 13, color: DV2.T3 }}>Tidak ada work packages di version ini.</div>}
+      {!loading && !selVersSorted.length && <div style={{ padding: 20, fontSize: 13, color: DV2.T3 }}>Pilih satu atau lebih version di header untuk mulai.</div>}
+      {!loading && selVersSorted.length > 0 && total === 0 && <div style={{ padding: 20, fontSize: 13, color: DV2.T3 }}>Tidak ada work packages di version terpilih.</div>}
       {!loading && total > 0 && (<>
       {/* hero row */}
       <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: 12, marginBottom: 16 }}>
@@ -444,8 +516,8 @@ function TrackerPage() {
         const STALL = (s) => STALLED(s);         // On Hold + Rejected merged
         const MB_STATUS = [["active", "Aktif"], ["all", "Semua"], ["done", "Selesai"], ["stalled", "Hold/Reject"]];
         const DIFF_COLOR = { Easy: DV2.GRN, Medium: DV2.ORG, Hard: DV2.RED, Unknown: DV2.T3 };
-        // attach category + derived status-name to each filtered WP
-        const tagged = filtered.map((wp) => ({ wp, cat: wpCategory(wp), st: mapOpStatusId(wp.statusId || 0) }));
+        // attach category + version + derived status-name to each filtered WP
+        const tagged = filtered.map((wp) => ({ wp, cat: wpCategory(wp), st: mapOpStatusId(wp.statusId || 0), ver: wpVersion(wp) }));
         const q = mbQ.trim().toLowerCase();
         const visible = tagged.filter(({ wp, cat, st }) => {
           if (selCat && cat !== selCat) return false;
@@ -482,7 +554,7 @@ function TrackerPage() {
           <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: .7, borderRadius: 5, padding: "2px 7px", color: tier === "supporting" ? DV2.T3 : DV2.INFO, background: (tier === "supporting" ? DV2.T3 : DV2.INFO) + "2E" }}>{tier === "supporting" ? "SUPPORTING" : "PRIMARY"}</span>
         );
         const rowGrid = { display: "grid", gridTemplateColumns: "1fr 120px 96px 90px 80px 56px", alignItems: "start", gap: 10, padding: "9px 0", borderBottom: "1px solid " + DV2.BORDER, fontSize: 13, color: DV2.T1 };
-        const taskRow = ({ wp, st }, showCat) => {
+        const taskRow = ({ wp, st, ver }, showCat) => {
           const pr = prioFromOp(wp.priorityName);
           const diff = wpDifficulty(wp);
           const open = !!mbOpen[wp.id];
@@ -495,6 +567,7 @@ function TrackerPage() {
                     <div style={{ fontWeight: 600 }}>{wp.subject || wp.typeName || "—"}</div>
                     <div style={{ marginTop: 2, display: "flex", gap: 5, flexWrap: "wrap", fontSize: 10, color: DV2.T3 }}>
                       <span style={{ border: "1px solid " + DV2.BORDER, borderRadius: 4, padding: "1px 5px" }}>#OP-{wp.id}</span>
+                      {selVersSorted.length > 1 && verView === "all" && ver ? <span style={{ border: "1px solid " + DV2.CYAN + "66", color: DV2.CYAN, borderRadius: 4, padding: "1px 5px" }}>{ver.name}</span> : null}
                       <span style={{ border: "1px solid " + DV2.BORDER, borderRadius: 4, padding: "1px 5px" }}>{wp.typeName || "Task"}</span>
                       {wp.parentName ? <span style={{ border: "1px solid " + DV2.INFO + "66", color: DV2.INFO, borderRadius: 4, padding: "1px 5px" }}>↳ {String(wp.parentName).slice(0, 26)}</span> : null}
                       {showCat ? <span style={{ border: "1px solid " + DV2.BORDER, borderRadius: 4, padding: "1px 5px" }}>{RM_CAT_NAME[wpCategory(wp)] || wpCategory(wp)}</span> : null}
@@ -552,29 +625,60 @@ function TrackerPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 120px 96px 90px 80px 56px", gap: 10, padding: "6px 0", fontSize: 10.5, textTransform: "uppercase", letterSpacing: .5, color: DV2.T3, borderBottom: "1px solid " + DV2.BORDER }}>
               <span>Judul &amp; deskripsi</span><span>Assignee</span><span>Status</span><span>Prio</span><span>Difficulty</span><span>Est</span>
             </div>
-            {/* rows: flat if a category selected, else grouped per category */}
+            {/* rows: grouped version → category (version ascending). If a category selected, flat per version. */}
             {visible.length === 0 ? (
               <div style={{ padding: 22, textAlign: "center", fontSize: 12, color: DV2.T3 }}>Tidak ada task cocok filter.</div>
-            ) : selCat ? (
-              <div>{sortRows(visible).map((t) => taskRow(t, false))}</div>
-            ) : (
-              <div>{catList.map((cat) => {
-                const list = sortRows(visible.filter((t) => t.cat === cat));
-                if (!list.length) return null;
-                const a = agg(byCat[cat]);
-                const tier = RM_CAT_TIER[cat] || "primary";
+            ) : (() => {
+              const showVerHeader = selVersSorted.length > 1 && verView === "all";
+              // version order index (fallback large for unknown ids)
+              const verIdx = {};
+              selVersSorted.forEach((v, i) => { verIdx[String(v.id)] = i; });
+              const verOrderOf = (vid) => (verIdx[String(vid)] != null ? verIdx[String(vid)] : 999);
+              // group visible rows by version, ascending
+              const verKeys = [...new Set(visible.map(t => String(t.ver.id)))]
+                .sort((a, b) => verOrderOf(a) - verOrderOf(b));
+              const verNameOf = (vid) => { const t = visible.find(x => String(x.ver.id) === String(vid)); return t ? t.ver.name : vid; };
+              const verAgg = (vid) => agg(visible.filter(t => String(t.ver.id) === String(vid)));
+              const verHeader = (vid) => {
+                const a = verAgg(vid);
                 return (
-                  <div key={cat}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "14px 0 2px", padding: "6px 10px", background: DV2.INFO + "14", border: "1px solid " + DV2.BORDER, borderRadius: 8 }}>
-                      {tierBadge(tier)}
-                      <span style={{ fontWeight: 600, fontSize: 12.5, color: DV2.T1 }}>{RM_CAT_NAME[cat] || cat}</span>
-                      <span style={{ marginLeft: "auto", fontSize: 11, color: DV2.T3, display: "flex", gap: 10 }}><span>{list.length} task</span><span>{a.pct}%</span><span>{a.done} selesai</span></span>
-                    </div>
-                    {list.map((t) => taskRow(t, false))}
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "18px 0 4px", padding: "7px 12px", background: DV2.CYAN + "1C", border: "1px solid " + DV2.CYAN + "55", borderRadius: 8 }}>
+                    <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: .7, borderRadius: 5, padding: "2px 7px", color: DV2.CYAN, background: DV2.CYAN + "2E" }}>VERSION</span>
+                    <span style={{ fontWeight: 700, fontSize: 13, color: DV2.T1 }}>{verNameOf(vid)}</span>
+                    <span style={{ marginLeft: "auto", fontSize: 11, color: DV2.T3, display: "flex", gap: 10 }}><span>{a.n} task</span><span>{a.pct}%</span><span>{a.done} selesai</span></span>
                   </div>
                 );
-              })}</div>
-            )}
+              };
+              return verKeys.map((vid) => {
+                const verRows = visible.filter(t => String(t.ver.id) === String(vid));
+                const body = selCat ? (
+                  sortRows(verRows).map((t) => taskRow(t, false))
+                ) : (
+                  catList.map((cat) => {
+                    const list = sortRows(verRows.filter((t) => t.cat === cat));
+                    if (!list.length) return null;
+                    const tier = RM_CAT_TIER[cat] || "primary";
+                    const a = agg(verRows.filter((t) => t.cat === cat));
+                    return (
+                      <div key={cat}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "10px 0 2px", padding: "6px 10px", background: DV2.INFO + "14", border: "1px solid " + DV2.BORDER, borderRadius: 8 }}>
+                          {tierBadge(tier)}
+                          <span style={{ fontWeight: 600, fontSize: 12.5, color: DV2.T1 }}>{RM_CAT_NAME[cat] || cat}</span>
+                          <span style={{ marginLeft: "auto", fontSize: 11, color: DV2.T3, display: "flex", gap: 10 }}><span>{list.length} task</span><span>{a.pct}%</span><span>{a.done} selesai</span></span>
+                        </div>
+                        {list.map((t) => taskRow(t, false))}
+                      </div>
+                    );
+                  })
+                );
+                return (
+                  <div key={vid} style={showVerHeader ? { paddingLeft: 2 } : null}>
+                    {showVerHeader ? verHeader(vid) : null}
+                    {body}
+                  </div>
+                );
+              });
+            })()}
           </div>
         );
       })()}
