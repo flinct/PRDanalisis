@@ -1,30 +1,34 @@
 <!-- Conversation Page — ported from conversation-page-redesign.html with all custom features -->
 <style>
 /* Conversation layout — 4-col: sidenav | list | workspace | drawer */
+/* Figma RD theme override — scoped to this page only (blue #2563EB) */
+.conv-layout{--accent:#2563EB;--accent-hover:#1d4ed8;--ink:#101828;--muted:#667085;--border:#EAECF0;--sel-bg:#F2F4F7;--amber:#F59E0B;--ok-green:#25D366;--danger:#F04438}
 .conv-layout{display:flex;height:100%;overflow:hidden;position:relative;flex:1;min-height:0}
 
-/* ── Sidenav ── */
-.conv-sidenav{flex:0 0 200px;width:200px;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;transition:flex-basis .2s cubic-bezier(0.2,0,0,1),width .2s cubic-bezier(0.2,0,0,1)}
-.sn-head{display:flex;align-items:center;justify-content:space-between;padding:11px 12px}
-.sn-title{font-size:14px;font-weight:600}
-.sn-collapse{width:26px;height:26px;border:none;background:none;cursor:pointer;color:var(--muted);border-radius:5px;font-size:15px}
-.sn-collapse:hover{background:var(--border)}
-.sn-group{padding:8px 0}
-.sn-glabel{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:4px 12px 3px;font-weight:600}
-.sn-disc{display:flex;align-items:center;gap:9px;padding:7px 12px;cursor:pointer;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;width:100%;border:none;background:none;text-align:left;font-family:inherit}
-.sn-disc .chev{margin-left:auto;transition:transform .15s}
+/* ── Sidenav (Figma img1: wider, white-card active, titlecase sections, plain counts) ── */
+.conv-sidenav{flex:0 0 240px;width:240px;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;transition:flex-basis .2s cubic-bezier(0.2,0,0,1),width .2s cubic-bezier(0.2,0,0,1)}
+.sn-head{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 10px}
+.sn-title{font-size:20px;font-weight:700;color:var(--ink)}
+.sn-collapse{width:32px;height:32px;border:none;background:#1E2A44;cursor:pointer;color:#fff;border-radius:8px;font-size:14px;display:grid;place-items:center}
+.sn-collapse:hover{filter:brightness(1.15)}
+.sn-group{padding:6px 0}
+.sn-glabel{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:4px 14px 3px;font-weight:600}
+.sn-disc{display:flex;align-items:center;gap:9px;padding:8px 14px;cursor:pointer;font-size:13px;color:#344054;font-weight:600;width:100%;border:none;background:none;text-align:left;font-family:inherit}
+.sn-disc .chev{margin-left:auto;transition:transform .15s;color:var(--muted);font-size:11px}
 .sn-disc.open .chev{transform:rotate(90deg)}
 .sn-disc .dotind{color:var(--accent);font-size:16px;line-height:1;display:none}
 .sn-group:has(.sn-item.active)>.sn-disc:not(.open) .dotind{display:inline;margin-left:auto}
 .sn-group:has(.sn-item.active)>.sn-disc:not(.open) .chev{margin-left:6px}
-.sn-item{display:flex;align-items:center;gap:9px;padding:7px 12px;cursor:pointer;font-size:13px;position:relative;color:var(--ink)}
-.sn-item:hover{background:var(--border)}
-.sn-item.active{background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:600}
-.sn-item.active::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;background:var(--accent);border-radius:0 3px 3px 0}
-.sn-item .ic{width:18px;flex:0 0 18px;text-align:center;font-size:14px}
+.sn-item{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:1px 8px;border-radius:9px;cursor:pointer;font-size:14px;position:relative;color:#1F2937}
+.sn-item:hover{background:#F2F4F7}
+.sn-item.active{background:#fff;font-weight:600;color:var(--accent);box-shadow:0 1px 4px rgba(16,24,40,.1);border:1px solid #EAECF0}
+.sn-item.active::before{display:none}
+.sn-item .ic{width:20px;flex:0 0 20px;display:grid;place-items:center;color:#1F2937}
+.sn-item.active .ic{color:var(--accent)}
+.sn-item .ic svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
 .sn-item .txt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sn-item .cnt{font-size:11px;background:var(--border);color:var(--ink);border-radius:9px;padding:0 6px;min-width:18px;text-align:center}
-.sn-item.active .cnt{background:var(--accent);color:#fff}
+.sn-item .cnt{font-size:13px;color:var(--muted);min-width:18px;text-align:right;font-weight:500}
+.sn-item.active .cnt{color:var(--accent)}
 .sn-div{height:2px;margin:2px 0}
 .sn-add{margin-left:6px;color:var(--muted);font-size:14px;cursor:pointer;border-radius:4px;padding:0 3px}
 .sn-add:hover{background:var(--border);color:var(--accent)}
@@ -75,16 +79,16 @@
 .fsearchbar{display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 0;font-size:14px;font-weight:600}
 .fsearchbar .si{font-size:14px}
 .frow2{display:flex;align-items:center;gap:8px}
-.seg-status{display:flex;gap:4px;padding:4px;border-radius:10px;background:#f1f5f9;border:1px solid var(--border)}
-.seg{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 12px;border:none;border-radius:8px;background:transparent;color:var(--ink);font-weight:500;font-size:12px;cursor:pointer}
-.seg.active{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-.seg .segcnt{min-width:auto;height:16px;padding:0 5px;font-size:10px;border-radius:8px;background:var(--border);color:var(--ink);display:inline-flex;align-items:center}
+.seg-status{display:flex;gap:6px}
+.seg{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--muted);font-weight:600;font-size:13px;cursor:pointer}
+.seg.active{background:#fff;border-color:var(--accent);color:var(--accent)}
+.seg .segcnt{min-width:auto;height:18px;padding:0 6px;font-size:11px;border-radius:9px;background:var(--border);color:var(--muted);display:inline-flex;align-items:center;font-weight:700}
 .seg.active .segcnt{background:var(--accent);color:#fff}
 .fctrl-lbl{height:28px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--card);cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:4px}
 .fchips{display:flex;align-items:center;gap:4px}
 .fchip{border:1px solid var(--border);border-radius:999px;padding:0 12px;height:24px;font-size:12px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
 .fchip:hover:not(.on){border-color:var(--accent)}
-.fchip.on{background:#eaf1ff;border-color:#2563eb;color:#2563eb;font-weight:600}
+.fchip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .fchip.ico{width:24px;height:24px;padding:0;border-radius:999px;justify-content:center}
 .fspacer{flex:1}
 .ficons{display:flex;gap:4px}
@@ -104,8 +108,8 @@
 .list-body{flex:1;overflow-y:auto}
 .conv-row{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--border);transition:.1s}
 .conv-row:hover{background:var(--bg)}
-.conv-row.sel{background:rgba(79,70,229,.06);border-left:3px solid var(--accent)}
-.conv-row .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:0 0 36px}
+.conv-row.sel{background:var(--sel-bg);border-left:3px solid var(--accent)}
+.conv-row .av{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;flex:0 0 40px}
 .conv-row .body{flex:1;min-width:0}
 .conv-row .name-row{display:flex;align-items:center;gap:4px}
 .conv-row .name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -116,8 +120,8 @@
 .conv-row .mention{font-size:10px;background:#dbeafe;color:#2563eb;padding:1px 5px;border-radius:8px;font-weight:600}
 .conv-row .expired-tag{font-size:9px;font-weight:600;padding:1px 6px;border-radius:8px;background:#fef3c7;color:#b45309;border:1px solid #fde68a}
 .conv-row .disc-dot{width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;margin-left:2px;vertical-align:middle}
-.conv-row .av-wrap{position:relative;flex:0 0 36px;width:36px;height:36px}
-.conv-row .bchk{position:absolute;inset:0;margin:0;width:36px;height:36px;cursor:pointer;opacity:0;transition:.1s;-webkit-appearance:none;appearance:none;border-radius:50%}
+.conv-row .av-wrap{position:relative;flex:0 0 40px;width:40px;height:40px}
+.conv-row .bchk{position:absolute;inset:0;margin:0;width:40px;height:40px;cursor:pointer;opacity:0;transition:.1s;-webkit-appearance:none;appearance:none;border-radius:10px}
 .conv-row .bchk:checked{opacity:1;background:var(--accent);border:2px solid var(--accent)}
 .conv-row .bchk:checked::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:16px;font-weight:700}
 .conv-row:hover .bchk{opacity:1;background:rgba(255,255,255,.85);border:2px solid var(--accent)}
@@ -143,34 +147,65 @@
 /* ── Workspace ── */
 .conv-ws{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
 .ws-head{background:var(--card);border-bottom:1px solid var(--border);padding:9px 14px;display:flex;align-items:center;gap:10px}
-.ws-head .name{font-weight:600;font-size:14px}
-.ws-head .sub{color:var(--muted);font-size:12px}
+.ws-head .wh-av{width:38px;height:38px;border-radius:10px;background:#E9ECF0;color:#5F6368;display:grid;place-items:center;font-size:13px;font-weight:700;flex:0 0 38px}
+.ws-head .name{font-weight:700;font-size:14px;color:var(--ink)}
+.ws-head .sub{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:4px}
+.ws-head .sub .chico{font-size:11px}
 .ws-head .ws-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
-.thread{flex:1;overflow-y:auto;padding:14px 20px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.wh-close{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 14px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.wh-close:hover{background:var(--accent-hover)}
+.wh-more{width:32px;height:32px;border:none;background:none;border-radius:8px;cursor:pointer;color:#4B5563;font-size:16px}
+.wh-more:hover{background:var(--bg)}
+/* Assignment bar (second header row) */
+.ws-assign{background:#F9FAFB;border-bottom:1px solid var(--border);padding:7px 14px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.ws-assign .aslabel{font-weight:500;flex:0 0 auto}
+.ws-assign .asteam{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--ink)}
+.ws-assign .asteam .tdot{width:16px;height:16px;border-radius:5px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:8px;font-weight:700}
+.ws-assign .asavs{display:inline-flex;align-items:center}
+.ws-assign .asavs .av{width:20px;height:20px;border-radius:50%;background:#CBD5E1;color:#fff;display:grid;place-items:center;font-size:8px;font-weight:700;margin-left:-6px;box-shadow:0 0 0 2px #F9FAFB}
+.ws-assign .asavs .av:first-child{margin-left:0}
+.ws-assign .asmore{cursor:pointer;color:var(--ink);font-weight:500}
+.ws-assign .asright{margin-left:auto;display:inline-flex;align-items:center;gap:12px}
+.ws-assign .aschip{display:inline-flex;align-items:center;gap:4px}
+.ws-assign .aschip .ac-ico{color:var(--accent)}
+.thread{flex:1;overflow-y:auto;padding:14px 20px;display:flex;flex-direction:column;gap:6px;background:#fff}
 .daysep{text-align:center;font-size:11px;color:var(--muted);padding:8px 0;position:relative}
 .daysep::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--border);z-index:0}
 .daysep span{position:relative;z-index:1;background:var(--bg);padding:0 10px}
-.bub{max-width:70%;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.5;position:relative;word-wrap:break-word}
-.bub.in{background:var(--card);border:1px solid var(--border);align-self:flex-start;border-bottom-left-radius:4px}
-.bub.out{background:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.bub{max-width:72%;padding:8px 12px;border-radius:14px;font-size:13px;line-height:1.5;position:relative;word-wrap:break-word}
+.bub.in{background:#F1F3F5;color:var(--ink);align-self:flex-start;border-bottom-left-radius:4px}
+.bub.out{background:#E8F0FE;color:var(--ink);align-self:flex-end;border-bottom-right-radius:4px}
 .bub .t{font-size:10px;color:var(--muted);margin-top:4px;text-align:right}
-.bub.out .t{color:rgba(255,255,255,.6)}
+.bub.out .t{color:var(--muted)}
 .bub .sender{display:flex;align-items:center;gap:6px;margin-bottom:4px}
-.bub .sender .av{width:20px;height:20px;border-radius:50%;font-size:8px;display:grid;place-items:center;color:#fff}
+.bub.out .sender{justify-content:flex-end}
+.bub .sender .av{width:20px;height:20px;border-radius:6px;font-size:8px;display:grid;place-items:center;color:#fff}
 .bub .sender .nm{font-size:11px;font-weight:600;color:var(--ink)}
+.bub .sender .ph{font-size:10px;color:var(--muted);font-weight:400}
 .bub .sender .ty{font-size:9px;color:var(--muted);background:var(--bg);padding:0 4px;border-radius:4px}
-.bub .at{color:#1d4ed8;font-weight:700}
+.bub .at{color:var(--accent);font-weight:700}
 .bub .rcpt{margin-left:4px}
-.bub.out .rcpt{color:rgba(255,255,255,.55)}
-.bub.out .rcpt.read{color:#38bdf8}
+.bub.out .rcpt.read{color:var(--accent)}
+.bub.out .rcpt{color:var(--muted)}
+/* Voice note bubble */
+.msg-voice{display:flex;align-items:center;gap:10px;min-width:180px}
+.msg-voice .vplay{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px;flex:0 0 34px;cursor:pointer}
+.msg-voice .vwave{flex:1;height:22px;background:repeating-linear-gradient(90deg,var(--muted) 0 2px,transparent 2px 5px);opacity:.5;border-radius:3px}
+.msg-voice .vdur{font-size:11px;color:var(--muted)}
+/* Contact card bubble */
+.msg-contact{min-width:200px}
+.msg-contact .mc-top{display:flex;align-items:center;gap:10px;padding:2px 0 8px}
+.msg-contact .mc-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:0 0 36px}
+.msg-contact .mc-name{font-size:13px;font-weight:700;color:var(--ink)}
+.msg-contact .mc-act{border-top:1px solid rgba(0,0,0,.08);text-align:center;padding:7px 0 1px;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer}
 .reply-quote{border-left:3px solid var(--accent);background:rgba(0,0,0,.04);padding:4px 8px;border-radius:4px;margin-bottom:5px;font-size:12px}
-.bub.out .reply-quote{background:rgba(255,255,255,.15);border-left-color:#fff}
+.bub.out .reply-quote{background:rgba(0,0,0,.05);border-left-color:var(--accent)}
 .reply-quote .rq-name{display:block;font-weight:700;font-size:11px}
 .reply-quote .rq-text{opacity:.8}
 .msg-image{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.04);padding:14px;border-radius:8px;font-size:12px}
-.bub.out .msg-image{background:rgba(255,255,255,.15)}
+.bub.out .msg-image{background:rgba(0,0,0,.05)}
 .msg-file{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.04);padding:10px 12px;border-radius:8px;font-size:12px}
-.bub.out .msg-file{background:rgba(255,255,255,.15)}
+.bub.out .msg-file{background:rgba(0,0,0,.05)}
 .msg-file .fn{font-weight:600}
 .msg-file .fs{opacity:.7;font-size:11px}
 .date-sep{text-align:center;font-size:11px;color:var(--muted);padding:8px 0}
@@ -183,8 +218,13 @@
 .new-sep::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid #93c5fd;z-index:0}
 .new-sep span{position:relative;z-index:1;background:var(--bg);padding:0 10px;border-radius:8px}
 .composer{background:var(--card);border-top:1px solid var(--border);padding:9px 14px;display:flex;gap:8px;align-items:center}
-.composer input{flex:1;border:1px solid var(--border);border-radius:20px;padding:9px 14px;font-size:13px;background:var(--card)}
+.composer input{flex:1;border:1px solid var(--border);border-radius:20px;padding:9px 14px;font-size:13px;background:var(--card);color:var(--ink)}
+.composer input::placeholder{color:#9CA3AF}
 .composer input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.composer .cbtn{width:34px;height:34px;border:none;background:none;border-radius:8px;cursor:pointer;color:#4B5563;font-size:17px;flex:0 0 34px}
+.composer .cbtn:hover{background:var(--bg)}
+.composer .csend{height:34px;padding:0 16px;border:none;border-radius:8px;background:#F1F5F9;color:#4B5563;font-size:13px;font-weight:600;cursor:pointer}
+.composer .csend:hover{background:#E2E8F0}
 .exp-banner,.disc-banner{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--border);background:var(--card)}
 .exp-banner .db-title,.disc-banner .db-title{font-size:13px;font-weight:700}
 .exp-banner .db-sub,.disc-banner .db-sub{font-size:11px;color:var(--muted);margin-top:2px}
@@ -283,71 +323,71 @@ details.dsec[open]>summary .chev{transform:rotate(180deg)}
       <button class="sn-collapse" onclick="toggleSidenav()" title="Ciutkan/Lebarkan">☰</button>
     </div>
     <div class="sn-group" data-sec="personal">
-      <button class="sn-disc open" onclick="toggleSec(this)"><span class="ic">💬</span><span class="txt"> Pesan Langsung</span><span class="dotind">•</span><span class="chev">›</span></button>
+      <button class="sn-disc open" onclick="toggleSec(this)"><span class="txt"> Direct Message</span><span class="dotind">•</span><span class="chev">›</span></button>
       <div class="sn-sub" id="snSubPersonal">
-        <div class="sn-item active" data-filter="mine" onclick="pickSection(this,'mine')"><span class="ic">👤</span><span class="txt">Kotak Masuk Saya</span><span class="cnt" id="cntMine"></span></div>
-        <div class="sn-item spv-only" data-filter="unassigned" onclick="pickSection(this,'unassigned')"><span class="ic">📭</span><span class="txt">Belum Ditugaskan</span><span class="cnt" id="cntUnassigned"></span></div>
-        <div class="sn-item spv-only" data-filter="all" onclick="pickSection(this,'all')"><span class="ic">📥</span><span class="txt">Semua</span><span class="cnt" id="cntAll"></span></div>
-        <div class="sn-item" data-filter="starred" onclick="pickSection(this,'starred')"><span class="ic">⭐</span><span class="txt">Berbintang</span><span class="cnt" id="cntStarred"></span></div>
+        <div class="sn-item active" data-filter="mine" onclick="pickSection(this,'mine')"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l2-5.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg></span><span class="txt">Your Inbox</span><span class="cnt" id="cntMine"></span></div>
+        <div class="sn-item spv-only" data-filter="unassigned" onclick="pickSection(this,'unassigned')"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3 2"/><path d="M12 8v4l2.5 1.5"/></svg></span><span class="txt">Unassigned</span><span class="cnt" id="cntUnassigned"></span></div>
+        <div class="sn-item spv-only" data-filter="all" onclick="pickSection(this,'all')"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l2-5.5A8.5 8.5 0 1 1 21 11.5Z"/></svg></span><span class="txt">All</span><span class="cnt" id="cntAll"></span></div>
+        <div class="sn-item" data-filter="starred" onclick="pickSection(this,'starred')"><span class="ic"><svg viewBox="0 0 24 24"><path d="m12 3 2.9 5.9 6.1.9-4.5 4.3 1 6.1-5.5-2.9-5.5 2.9 1-6.1L3 9.8l6.1-.9L12 3Z"/></svg></span><span class="txt">Starred</span><span class="cnt" id="cntStarred"></span></div>
       </div>
     </div>
     <div class="sn-div"></div>
     <div class="sn-group" data-sec="group">
-      <button class="sn-disc open" onclick="toggleSec(this)"><span class="ic">👥</span><span class="txt"> Grup</span><span class="dotind">•</span><span class="chev">›</span></button>
+      <button class="sn-disc open" onclick="toggleSec(this)"><span class="txt"> Group Chat</span><span class="dotind">•</span><span class="chev">›</span></button>
       <div class="sn-sub" id="snSubGroup"></div>
     </div>
     <div class="sn-div"></div>
     <div class="sn-group" data-sec="channel">
-      <button class="sn-disc" onclick="toggleSec(this)"><span class="ic">📡</span><span class="txt"> Channel</span><span class="dotind">•</span><span class="chev">›</span></button>
+      <button class="sn-disc" onclick="toggleSec(this)"><span class="txt"> Channels</span><span class="dotind">•</span><span class="chev">›</span></button>
       <div class="sn-sub" id="snSubChannel" style="display:none"></div>
     </div>
     <div class="sn-div"></div>
     <div class="sn-group" data-sec="team">
-      <button class="sn-disc" onclick="toggleSec(this)"><span class="ic">🗂</span><span class="txt"> Kotak Tim</span><span class="dotind">•</span><span class="chev">›</span><span class="sn-add spv-only" title="Buat Tim" onclick="event.stopPropagation();go('settings/inbox-team')">＋</span></button>
+      <button class="sn-disc" onclick="toggleSec(this)"><span class="txt"> Team inbox</span><span class="dotind">•</span><span class="chev">›</span><span class="sn-add spv-only" title="Create Team" onclick="event.stopPropagation();go('settings/inbox-team')">＋</span></button>
       <div class="sn-sub" id="snSubTeam" style="display:none"></div>
     </div>
     <div class="sn-div"></div>
     <div class="sn-group" data-sec="others">
-      <button class="sn-disc" onclick="toggleSec(this)"><span class="ic">🗃</span><span class="txt"> Lainnya</span><span class="dotind">•</span><span class="chev">›</span></button>
+      <button class="sn-disc" onclick="toggleSec(this)"><span class="txt"> Others</span><span class="dotind">•</span><span class="chev">›</span></button>
       <div class="sn-sub" id="snSubOthers" style="display:none">
-        <div class="sn-item" data-filter="spam" onclick="pickSection(this,'spam')"><span class="ic">🚫</span><span class="txt">Spam</span><span class="cnt" id="cntSpam"></span></div>
-        <div class="sn-item" data-filter="junk" onclick="pickSection(this,'junk')"><span class="ic">🗑</span><span class="txt">Sampah</span><span class="cnt" id="cntJunk"></span></div>
+        <div class="sn-item" data-filter="spam" onclick="pickSection(this,'spam')"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3 3 7v5c0 5 3.5 8 9 9 5.5-1 9-4 9-9V7l-9-4Z"/><path d="M12 8v4M12 15h.01"/></svg></span><span class="txt">Spam</span><span class="cnt" id="cntSpam"></span></div>
+        <div class="sn-item" data-filter="junk" onclick="pickSection(this,'junk')"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></span><span class="txt">Junk folder</span><span class="cnt" id="cntJunk"></span></div>
       </div>
     </div>
   </aside>
 
   <!-- LIST -->
   <aside class="conv-list">
-    <div class="list-head"><input class="list-search" type="text" placeholder="Kotak Pesan Anda" id="convSearch" oninput="filterConvList()"></div>
+    <div class="list-head"><input class="list-search" type="text" placeholder="Search in Inbox" id="convSearch" oninput="filterConvList()"></div>
     <!-- Filter bar — icon mode (1280) + full mode (1440) -->
     <div class="fbar" style="position:relative">
       <!-- ICON MODE -->
       <div class="fbar-icon">
         <div style="position:relative">
-          <button class="fctrl" id="dd-status-btn" onclick="toggleDD('status')" title="Terbuka / Tertutup"><span>🚪</span> <span style="font-size:9px">▾</span></button>
+          <button class="fctrl" id="dd-status-btn" onclick="toggleDD('status')" title="Open / Closed"><span>🚪</span> <span style="font-size:9px">▾</span></button>
           <div class="fmenu hide" id="menu-status">
-            <button class="fitem active" onclick="pickStatus('open',this)">🚪 Terbuka <span class="fcheck">✓</span></button>
-            <button class="fitem" onclick="pickStatus('closed',this)">🚪 Tertutup <span class="fcheck">✓</span></button>
+            <button class="fitem active" onclick="pickStatus('open',this)">🚪 Open <span class="fcheck">✓</span></button>
+            <button class="fitem" onclick="pickStatus('closed',this)">🚪 Closed <span class="fcheck">✓</span></button>
           </div>
         </div>
         <div style="position:relative">
-          <button class="fctrl" id="dd-read-btn" onclick="toggleDD('read')" title="Semua / Dibaca / Belum"><span>💬</span> <span style="font-size:9px">▾</span></button>
+          <button class="fctrl" id="dd-read-btn" onclick="toggleDD('read')" title="All / Read / Unread"><span>💬</span> <span style="font-size:9px">▾</span></button>
           <div class="fmenu hide" id="menu-read">
-            <button class="fitem active" onclick="pickRead('all',this)">💬 Semua <span class="fcheck">✓</span></button>
-            <button class="fitem" onclick="pickRead('read',this)">☑ Sudah dibaca <span class="fcheck">✓</span></button>
-            <button class="fitem" onclick="pickRead('unread',this)">💬 Belum dibaca <span class="fcheck">✓</span></button>
+            <button class="fitem active" onclick="pickRead('all',this)">💬 All <span class="fcheck">✓</span></button>
+            <button class="fitem" onclick="pickRead('read',this)">☑ Read <span class="fcheck">✓</span></button>
+            <button class="fitem" onclick="pickRead('unread',this)">💬 Unread <span class="fcheck">✓</span></button>
           </div>
         </div>
         <div style="position:relative">
-          <button class="fctrl" onclick="toggleDD('sort')" title="Urutkan"><span>⇅</span> <span style="font-size:9px">▾</span></button>
+          <button class="fctrl" onclick="toggleDD('sort')" title="Sort"><span>⇅</span> <span style="font-size:9px">▾</span></button>
           <div class="fmenu hide" id="menu-sort">
-            <button class="fitem active" onclick="pickSort('newest',this)">Terbaru <span class="fcheck">✓</span></button>
-            <button class="fitem" onclick="pickSort('oldest',this)">Terlama <span class="fcheck">✓</span></button>
+            <button class="fitem active" onclick="pickSort('newest',this)">Newest <span class="fcheck">✓</span></button>
+            <button class="fitem" onclick="pickSort('oldest',this)">Oldest <span class="fcheck">✓</span></button>
           </div>
         </div>
         <span class="fspacer"></span>
-        <button class="fctrl fico2" onclick="openModal('m-advanced')" title="Filter Lanjutan">⚗</button>
-        <button class="fctrl fico2" onclick="openModal('m-layout')" title="Visibilitas">⚙</button>
+        <button class="fctrl fico2" onclick="openModal('m-advanced')" title="Advanced Filter">⚗</button>
+        <button class="fctrl fico2" onclick="openModal('m-layout')" title="Visibility">⚙</button>
       </div>
 
       <!-- FULL MODE -->
@@ -355,51 +395,51 @@ details.dsec[open]>summary .chev{transform:rotate(180deg)}
         <!-- Row 2: status segmented + sort -->
         <div class="frow2">
           <div class="seg-status">
-            <button class="seg active" onclick="setStatus('open',this)">Terbuka <span class="segcnt" id="cntOpen"></span></button>
-            <button class="seg" onclick="setStatus('closed',this)">Tertutup <span class="segcnt" id="cntClosed"></span></button>
+            <button class="seg active" onclick="setStatus('open',this)">Open <span class="segcnt" id="cntOpen"></span></button>
+            <button class="seg" onclick="setStatus('closed',this)">Closed <span class="segcnt" id="cntClosed"></span></button>
           </div>
           <span class="fspacer"></span>
-          <button class="fctrl-lbl" onclick="toggleDD('sort')"><span>⇅</span> <span id="lbl-sort">Terbaru</span> <span style="font-size:9px">▾</span></button>
+          <button class="fctrl-lbl" onclick="toggleDD('sort')"><span>⇅</span> <span id="lbl-sort">Newest</span> <span style="font-size:9px">▾</span></button>
         </div>
         <!-- Row 3: read chips + icons -->
         <div class="frow2">
           <div class="fchips">
-            <button class="fchip on" onclick="pickReadChip('all',this)">Semua</button>
-            <button class="fchip" onclick="pickReadChip('read',this)">Sudah dibaca</button>
-            <button class="fchip" onclick="pickReadChip('unread',this)">Belum dibaca</button>
+            <button class="fchip on" onclick="pickReadChip('all',this)">All</button>
+            <button class="fchip" onclick="pickReadChip('read',this)">Read</button>
+            <button class="fchip" onclick="pickReadChip('unread',this)">Unread</button>
           </div>
           <span class="fspacer"></span>
           <div class="ficons">
-            <button class="fchip ico" onclick="openModal('m-layout')" title="Visibilitas">⚙</button>
-            <button class="fchip ico" onclick="openModal('m-advanced')" title="Filter Lanjutan">⚗</button>
+            <button class="fchip ico" onclick="openModal('m-layout')" title="Visibility">⚙</button>
+            <button class="fchip ico" onclick="openModal('m-advanced')" title="Advanced Filter">⚗</button>
           </div>
         </div>
       </div>
     </div>
     <div class="bulk-bar" id="bulkBar">
-      <span class="bcount" id="bulkCount">0 dipilih</span>
-      <button onclick="bulkSelectAll()" id="bulkAllBtn">Pilih semua</button>
-      <button class="bprimary" onclick="bulkStatus('closed')">✓ Selesai</button>
+      <span class="bcount" id="bulkCount">0 selected</span>
+      <button onclick="bulkSelectAll()" id="bulkAllBtn">Select all</button>
+      <button class="bprimary" onclick="bulkStatus('closed')">✓ Resolve</button>
       <div class="bmore-wrap">
-        <button class="bmore-btn" onclick="toggleBulkMore(event)">⋯ Aksi lain ▾</button>
+        <button class="bmore-btn" onclick="toggleBulkMore(event)">⋯ More actions ▾</button>
         <div class="bmore" id="bulkMore">
-          <button onclick="bulkTicket()">🎫 Buat Tiket</button>
-          <button onclick="bulkStatus('open')">↩ Buka Lagi</button>
-          <button onclick="bulkStatus('pending')">⏳ Tunda</button>
+          <button onclick="bulkTicket()">🎫 Create Ticket</button>
+          <button onclick="bulkStatus('open')">↩ Reopen</button>
+          <button onclick="bulkStatus('pending')">⏳ Snooze</button>
           <div class="bmore-sep"></div>
-          <input class="bsel" id="bulkAgent" list="dlAgent" placeholder="👤 Cari & tugaskan agen…" onchange="bulkPickAgent(this)">
+          <input class="bsel" id="bulkAgent" list="dlAgent" placeholder="👤 Search & assign agent…" onchange="bulkPickAgent(this)">
           <datalist id="dlAgent"></datalist>
-          <input class="bsel" id="bulkTeam" list="dlTeam" placeholder="🗂 Cari & tugaskan tim…" onchange="bulkPickTeam(this)">
+          <input class="bsel" id="bulkTeam" list="dlTeam" placeholder="🗂 Search & assign team…" onchange="bulkPickTeam(this)">
           <datalist id="dlTeam"></datalist>
-          <input class="bsel" id="bulkLabel" list="dlLabel" placeholder="🏷 Cari / ketik label…" onchange="bulkLabel(this.value);this.value=''">
+          <input class="bsel" id="bulkLabel" list="dlLabel" placeholder="🏷 Search / type label…" onchange="bulkLabel(this.value);this.value=''">
           <datalist id="dlLabel"></datalist>
           <div class="bmore-sep"></div>
-          <button onclick="bulkRead(true)">✓ Tandai Dibaca</button>
-          <button onclick="bulkRead(false)">● Tandai Belum Dibaca</button>
-          <button class="bdel" onclick="bulkDelete()">🗑 Hapus</button>
+          <button onclick="bulkRead(true)">✓ Mark Read</button>
+          <button onclick="bulkRead(false)">● Mark Unread</button>
+          <button class="bdel" onclick="bulkDelete()">🗑 Delete</button>
         </div>
       </div>
-      <button class="bx" onclick="bulkClear()" title="Batal">✕</button>
+      <button class="bx" onclick="bulkClear()" title="Cancel">✕</button>
     </div>
     <div class="list-body" id="convListBody"></div>
   </aside>
@@ -407,27 +447,38 @@ details.dsec[open]>summary .chev{transform:rotate(180deg)}
   <!-- WORKSPACE -->
   <section class="conv-ws" id="convWs">
     <div class="ws-head" id="wsHead" style="display:none">
-      <div style="flex:1"><div class="name" id="wsName"></div><div class="sub" id="wsSub"></div></div>
+      <div class="wh-av" id="wsAv">RB</div>
+      <div style="flex:1;min-width:0"><div class="name" id="wsName"></div><div class="sub" id="wsSub"></div></div>
       <div class="ws-actions">
-        <button class="btn" id="btnCloseConv" onclick="closeConv()" style="font-size:12px">Tutup Percakapan</button>
-        <button class="btn" onclick="toggleDrawer()" style="font-size:12px">📋</button>
+        <button class="wh-close" id="btnCloseConv" onclick="closeConv()">✕ Close</button>
+        <button class="wh-more" onclick="toggleDrawer()" title="Details">⋮</button>
       </div>
     </div>
+    <div class="ws-assign" id="wsAssign" style="display:none">
+      <span class="aslabel">Assigned to</span>
+      <span class="asteam"><span class="tdot">T</span><span id="asTeamName">Team Alpha</span></span>
+      <span class="asavs"><span class="av">WP</span><span class="av">WP</span><span class="av" style="background:var(--accent)">+3</span></span>
+      <span class="asmore" id="asMore">John Doe (You) and 6 others ▾</span>
+      <span class="asright">
+        <span class="aschip"><span class="ac-ico">📞</span><span id="asRatio">1/3</span></span>
+        <span class="aschip"><span class="ac-ico">🕐</span><span id="asAge">3 days</span></span>
+      </span>
+    </div>
     <div class="thread" id="thread" style="display:none"></div>
-    <div class="composer" id="composer" style="display:none"><input id="composeInput" placeholder="Ketik balasan…" onkeydown="if(event.key==='Enter')doSend()"><button class="btn primary" onclick="doSend()">Kirim</button></div>
+    <div class="composer" id="composer" style="display:none"><input id="composeInput" placeholder="Enter message" onkeydown="if(event.key==='Enter')doSend()"><button class="cbtn" title="Attach" onclick="showToast&&showToast('Attach — prototype')">📎</button><button class="cbtn" title="Emoji" onclick="showToast&&showToast('Emoji — prototype')">😊</button><button class="csend" onclick="doSend()">Send</button></div>
     <div class="disc-banner err" id="connBanner" style="display:none">
-      <div><div class="db-title">🔌 Channel Terputus</div><div class="db-sub">Akun channel ini tidak terhubung. Pesan tidak dapat dikirim sampai terhubung kembali.</div></div>
-      <button class="btn primary" style="margin-left:auto;white-space:nowrap" onclick="openReconnectModal()">⟳ Hubungkan Kembali</button>
+      <div><div class="db-title">🔌 Channel Disconnected</div><div class="db-sub">This channel account is not connected. Messages can't be sent until it's reconnected.</div></div>
+      <button class="btn primary" style="margin-left:auto;white-space:nowrap" onclick="openReconnectModal()">⟳ Reconnect</button>
     </div>
     <div class="exp-banner" id="expiredBanner" style="display:none">
-      <div><div class="db-title">Percakapan Tidak Aktif</div><div class="db-sub">Percakapan ini tidak aktif karena pelanggan tidak merespons dalam 24 jam. Untuk melanjutkan percakapan, silakan terlibat kembali dengan pelanggan.</div></div>
-      <button class="btn primary" onclick="openTemplateModal()" style="margin-left:auto;white-space:nowrap">Kirim Template Pesan</button>
+      <div><div class="db-title">Conversation Inactive</div><div class="db-sub">This conversation is inactive because the customer hasn't responded within 24 hours. To continue, re-engage the customer with a message template.</div></div>
+      <button class="btn primary" onclick="openTemplateModal()" style="margin-left:auto;white-space:nowrap">Send Message Template</button>
     </div>
     <div class="disc-banner" id="discBanner" style="display:none">
-      <div><div class="db-title">Perlu Menyesuaikan Nomor WA Web</div><div class="db-sub">Anda tidak dapat mengirim pesan karena perlu menyesuaikan nomor di SatuInbox.</div></div>
-      <button class="btn" style="margin-left:auto;white-space:nowrap">⚙ Sesuaikan Akun</button>
+      <div><div class="db-title">WA Web Number Needs Adjustment</div><div class="db-sub">You can't send messages because the number needs to be adjusted in SatuInbox.</div></div>
+      <button class="btn" style="margin-left:auto;white-space:nowrap">⚙ Adjust Account</button>
     </div>
-    <div class="ws-empty" id="wsEmpty"><div class="glyph">💬</div><div><b>Pilih percakapan</b><br>Pilih percakapan dari daftar untuk mulai bekerja.</div></div>
+    <div class="ws-empty" id="wsEmpty"><div class="glyph">💬</div><div><b>No selected conversation</b><br>You don't select any conversations at the moment.</div></div>
   </section>
 
   <!-- DRAWER -->
@@ -720,7 +771,7 @@ function pickSort(v,el){
   fSort=v;
   el.closest('.fmenu').querySelectorAll('.fitem').forEach(i=>i.classList.remove('active'));
   el.classList.add('active');
-  const lbl=document.getElementById('lbl-sort');if(lbl)lbl.textContent=v==='newest'?'Terbaru':'Terlama';
+  const lbl=document.getElementById('lbl-sort');if(lbl)lbl.textContent=v==='newest'?'Newest':'Oldest';
   closeAllDD();renderConvList();
 }
 function setStatus(v,el){
@@ -776,20 +827,45 @@ function pickGroupChannel(el,ch){
   renderConvList();
 }
 
+// SVG icon helpers for sidenav channel/group/team items (Figma img1 outline style)
+function snIco(kind){
+  const I={
+    wa:'<svg viewBox="0 0 24 24" style="stroke:#12B76A"><path d="M20 12a8 8 0 0 1-12 7l-5 1 1-5A8 8 0 1 1 20 12Z"/><path d="M9 9c0 4 2 6 6 6"/></svg>',
+    walap:'<svg viewBox="0 0 24 24" style="stroke:#12B76A"><rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M2 20h20"/></svg>',
+    widget:'<svg viewBox="0 0 24 24" style="stroke:#2563EB"><path d="M8 10a4 4 0 0 1 4-4h4a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1l-3 2v-2h-1"/><path d="M4 7a3 3 0 0 1 3-3"/></svg>',
+    ig:'<svg viewBox="0 0 24 24" style="stroke:#C13584"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="#C13584"/></svg>',
+    tg:'<svg viewBox="0 0 24 24" style="stroke:#2563EB"><path d="m21 4-9 16-3-7-7-3 19-6Z"/></svg>',
+    email:'<svg viewBox="0 0 24 24" style="stroke:#E5484D"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+    team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><path d="M4 19c.5-3 2.5-4.5 5-4.5s4.5 1.5 5 4.5"/><circle cx="17" cy="8" r="2.2"/></svg>',
+    group:'<svg viewBox="0 0 24 24" style="stroke:#12B76A"><circle cx="8" cy="9" r="2.5"/><circle cx="16" cy="9" r="2.5"/><path d="M3 18c.5-2.5 2-3.5 5-3.5M21 18c-.5-2.5-2-3.5-5-3.5"/></svg>',
+  };
+  return I[kind]||'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>';
+}
+function snIcoForChannel(id){
+  if(!id)return snIco('team');
+  if(id.includes('api'))return snIco('wa');
+  if(id.includes('whatsapp'))return snIco('walap');
+  if(id.includes('widget'))return snIco('widget');
+  if(id.includes('instagram')||id.includes('ig'))return snIco('ig');
+  if(id.includes('telegram'))return snIco('tg');
+  if(id.includes('email'))return snIco('email');
+  return snIco('team');
+}
+
 // Render channel + team sidenav sections from seed
 function renderSideSections(){
   const chEl=document.getElementById('snSubChannel');
   if(chEl)chEl.innerHTML=(DB.channels||[]).map(c=>
-    `<div class="sn-item" data-cnt="${c.count}" onclick="pickChannel(this,'${c.id}')"><span class="ic">${c.icon}</span><span class="txt">${c.title}</span><span class="cnt">${c.count}</span></div>`).join('');
+    `<div class="sn-item" data-cnt="${c.count}" onclick="pickChannel(this,'${c.id}')"><span class="ic">${snIcoForChannel(c.id)}</span><span class="txt">${c.title}</span><span class="cnt">${c.count}</span></div>`).join('');
   const tmEl=document.getElementById('snSubTeam');
   if(tmEl)tmEl.innerHTML=(DB.teams||[]).map(t=>
-    `<div class="sn-item" data-cnt="${t.count}" onclick="pickTeam(this,'${t.id}')"><span class="ic" style="color:${t.color}">${t.icon}</span><span class="txt">${t.title}</span><span class="cnt">${t.count}</span></div>`).join('');
+    `<div class="sn-item" data-cnt="${t.count}" onclick="pickTeam(this,'${t.id}')"><span class="ic">${snIco('team')}</span><span class="txt">${t.title}</span><span class="cnt">${t.count}</span></div>`).join('');
   const gpEl=document.getElementById('snSubGroup');
   if(gpEl){
     const gc=ch=>DB.conversations.filter(c=>c.isGroup&&c.channel===ch);
-    const gitem=(ch,icon,label)=>{const u=gc(ch).reduce((s,c)=>s+(c.unread||0),0);
-      return`<div class="sn-item" onclick="pickGroupChannel(this,'${ch}')"><span class="ic">${icon}</span><span class="txt">${label}</span>${u?`<span class="cnt">${u}</span>`:''}</div>`;};
-    gpEl.innerHTML=gitem('whatsapp-web','💻','WhatsApp Web')+gitem('whatsapp-api','🟢','WhatsApp API');
+    const gitem=(ch,label)=>{const u=gc(ch).reduce((s,c)=>s+(c.unread||0),0);
+      return`<div class="sn-item" onclick="pickGroupChannel(this,'${ch}')"><span class="ic">${snIcoForChannel(ch)}</span><span class="txt">${label}</span><span class="cnt">${u||0}</span></div>`;};
+    gpEl.innerHTML=gitem('whatsapp-web','WA Web Group')+gitem('whatsapp-api','WhatsApp Web');
   }
 }
 
@@ -893,7 +969,7 @@ function toggleBulk(id,on){on?bulkSel.add(id):bulkSel.delete(id);syncBulkBar();}
 function syncBulkBar(){
   const bar=document.getElementById('bulkBar');if(!bar)return;
   bar.classList.toggle('on',bulkSel.size>0);
-  const c=document.getElementById('bulkCount');if(c)c.textContent=`${bulkSel.size} dipilih`;
+  const c=document.getElementById('bulkCount');if(c)c.textContent=`${bulkSel.size} selected`;
 }
 function bulkClear(){bulkSel.clear();renderConvList();syncBulkBar();}
 function bulkApply(fn){bulkSel.forEach(id=>{const c=DB.conversations.find(x=>x.id===id);if(c)fn(c);});saveStore();bulkClear();if(typeof renderThread==='function'&&activeConvId)renderConvList();}
@@ -943,10 +1019,22 @@ function selectConv(id){
   document.getElementById('thread').style.display='';
   const ct=c.contactId?DB.contacts.find(x=>x.id===c.contactId):null;
   const name=c.isGroup?(c.groupName||'Group'):ct?ct.name:'Unknown';
-  const sub=c.isGroup?`${c.participants?.length||0} peserta · ${c.channel==='whatsapp-api'?'WhatsApp API':'WhatsApp'} · Grup`:
-    `${ct?.phone||''} · ${c.channel==='whatsapp-api'?'WhatsApp API':'WhatsApp Web'} · ${c.status||'open'}`;
+  const chMap={'whatsapp-api':'🟢 WhatsApp API','whatsapp-web':'🟢 WhatsApp Web','widget':'💬 Widget','instagram':'📷 Instagram','email':'✉️ Email','telegram':'✈️ Telegram'};
+  const chTxt=chMap[c.channel]||'🟢 WhatsApp Web';
+  const sub=c.isGroup?`${c.participants?.length||0} participants · ${chTxt} · Group`:
+    `<span class="chico">${chTxt.split(' ')[0]}</span><span>${ct?.phone||''}</span>`;
+  // Header avatar (rounded-square initials)
+  const initials=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const avEl=document.getElementById('wsAv');if(avEl)avEl.textContent=initials;
   document.getElementById('wsName').textContent=name;
-  document.getElementById('wsSub').textContent=sub;
+  document.getElementById('wsSub').innerHTML=sub;
+  // Assignment bar
+  const asBar=document.getElementById('wsAssign');
+  if(asBar){
+    asBar.style.display=c.isGroup?'none':'flex';
+    const team=DB.teams?.find(t=>t.id===c.teamId);
+    const tn=document.getElementById('asTeamName');if(tn)tn.textContent=team?team.title:'Unassigned Team';
+  }
   // Close button: initial visibility based on mode + detail state
   const isFloat=layout().classList.contains('drawerFloat');
   if(c.isGroup){
@@ -990,14 +1078,24 @@ function renderThread(id){
     // Channel disconnected banner
     if(m.disconnectedBanner)return`<div class="chat-banner err">🔌 Channel terputus. Pesan tidak dapat dikirim sampai terhubung kembali.</div>`;
     const dir=m.dir||'in';
-    const sender=isGroup&&dir==='in'&&m.sender?`<div class="sender"><span class="av" style="background:${randColor(m.sender)}">${m.sender[0]}</span><span class="nm">${m.sender}</span><span class="ty">${m.senderType||''}</span></div>`:'';
+    // Sender name above bubble (both in & out, per Figma) — skip for system/sep
+    let senderName=m.sender||'';
+    if(!senderName){
+      if(dir==='out')senderName=(DB.currentUser?.name)||(DB.users?.find(u=>u.id==='u1')?.name)||'Agent';
+      else{const cc=DB.conversations.find(x=>x.id===id);const ct3=cc?DB.contacts.find(x=>x.id===cc.contactId):null;senderName=ct3?ct3.name:'';}
+    }
+    const senderPhone=m.senderPhone?`<span class="ph">${m.senderPhone}</span>`:'';
+    const sender=senderName?`<div class="sender"><span class="nm">${senderName}</span>${senderPhone}</div>`:'';
     const mention=m.mention?'<span class="at">@Dany</span> ':'';
     // Reply quote
     const quote=m.replyTo?`<div class="reply-quote"><span class="rq-name">${m.replyTo.name}</span><span class="rq-text">${m.replyTo.text}</span></div>`:'';
-    // Attachment: image / file
+    // Body: voice / contact card / image / file / text
     let body=m.text||'';
-    if(m.image)body=`<div class="msg-image">🖼️ <span>${m.image}</span></div>`+(m.text?`<div style="margin-top:4px">${m.text}</div>`:'');
+    if(m.voice)body=`<div class="msg-voice"><div class="vplay">▶</div><div class="vwave"></div><span class="vdur">${m.voice}</span></div>`;
+    else if(m.contact)body=`<div class="msg-contact"><div class="mc-top"><div class="mc-av" style="background:${randColor(m.contact.name)}">${m.contact.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</div><div class="mc-name">${m.contact.name}</div></div><div class="mc-act">Message</div></div>`;
+    else if(m.image)body=`<div class="msg-image">🖼️ <span>${m.image}</span></div>`+(m.text?`<div style="margin-top:4px">${m.text}</div>`:'');
     else if(m.file)body=`<div class="msg-file">📎 <span class="fn">${m.file}</span><span class="fs">${m.fileSize||''}</span></div>`+(m.text?`<div style="margin-top:4px">${m.text}</div>`:'');
+    else body=(m.text||'').replace(/\n/g,'<br>');
     // Read receipt (out only)
     const receipt=dir==='out'?`<span class="rcpt ${m.read?'read':''}">${m.read?'✓✓':'✓'}</span>`:'';
     return`<div class="bub ${dir}">${sender}${quote}${mention}${body}<div class="t">${m.time}${receipt}</div></div>`;
@@ -1112,10 +1210,9 @@ function toggleDrawer(){
 function updateCloseBtn(detailVisible){
   const btnInline=document.getElementById('btnCloseConv');
   const btnDrawer=document.getElementById('drawerCloseConv');
-  if(btnInline)btnInline.style.display=detailVisible?'none':'';
+  if(btnInline)btnInline.style.display=''; // Figma: blue Close pill always in header
   if(btnDrawer){
-    btnDrawer.style.display=detailVisible?'block':'none';
-    if(detailVisible){btnDrawer.style.position='sticky';btnDrawer.style.bottom='0';btnDrawer.style.margin='12px 15px';btnDrawer.style.width='calc(100% - 30px)';btnDrawer.style.zIndex='3';}
+    btnDrawer.style.display='none'; // single close path = header pill
   }
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(drawerOpen||detailOpen)toggleDrawer();}});

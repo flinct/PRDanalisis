@@ -1,35 +1,35 @@
-# Grafana Error Pull — last run 2026-10-22T22:31:30
-Window: 5m | total errors: 5000 (TRUNCATED at limit)
+# Grafana Error Pull — last run 2026-11-17T13:47:12
+Window: 5m | total errors: 69
 
 | n | kategori |
 |---|---|
-| 473 | whatsapp | - | Error: connect ENETUNREACH 2a03:2880:f34b:120:face:b00c:0:167:443 - Local (:::0) |
-| 472 | whatsapp | - | [90m    at createConnectionError (node:net:1678:14)[39m |
-| 472 | whatsapp | - | Error: connect ETIMEDOUT 57.144.151.32:443 |
-| 472 | whatsapp | - | [errors]: [ |
-| 471 | whatsapp | - | message: [32m'WebSocket Error ()'[39m |
-| 471 | whatsapp | - | error: [32m'Request Time-out'[39m, |
-| 470 | whatsapp | - | [90m    at TLSSocket.socketErrorListener (node:_http_client:518:5)[39m |
-| 470 | whatsapp | - | [90m    at emitErrorEvent (node:_http_client:105:11)[39m |
-| 470 | whatsapp | - | at emitErrorAndClose [90m(/app/[39mnode_modules/[4mws[24m/lib/websocket.js:1041:13[90m)[39m |
-| 12 | whatsapp | - | error: [32m'Precondition Required'[39m, |
-| 7 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:28:51 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
-| 7 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:28:51 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
-| 7 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:28:51 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
-| 5 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:30:25 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
-| 5 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:30:25 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
-| 5 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:30:25 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
-| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:30:28 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
-| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:30:28 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
-| 4 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:30:28 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
-| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:29:05 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
-| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:29:05 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
-| 4 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:29:05 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
-| 4 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:28:26 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
-| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:27:59 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
-| 4 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:27:59 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
-| 4 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:27:59 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
-| 3 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:31:20 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
-| 3 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:31:20 PM [33m   WARN[39m [38;5;3m[BaileysService] [39mError: WebSocket Error () |
-| 3 | whatsapp | - | [95m[Nest] 7  - [39m10/22/2026, 3:31:20 PM [95m  DEBUG[39m [38;5;3m[BaileysService] [39m[95m{"connection":"close","lastDisconnect":{"error":{"d |
-| 3 | whatsapp | - | [33m[Nest] 7  - [39m10/22/2026, 3:30:52 PM [33m   WARN[39m [38;5;3m[WhatsAppConnectionService] [39mError: WebSocket Error () |
+| 17 | channel-service | - | Error: Account channel with id <n> not found not found |
+| 3 | api-gateway | - | ForbiddenException: Insufficient permission |
+| 2 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:44:51 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 2 | whatsapp | - | error: [32m'No session found to decrypt message'[39m, |
+| 1 | api-gateway | - | [31m[Nest] 7  - [39m11/17/2026, 6:45:36 AM [31m  ERROR[39m [38;5;3m[GrpcToHttpExceptionFilter] [39m[31mError: Insufficient permission[39m |
+| 1 | api-gateway | - | [31m[Nest] 7  - [39m11/17/2026, 6:45:35 AM [31m  ERROR[39m [38;5;3m[GrpcToHttpExceptionFilter] [39m[31mError: Insufficient permission[39m |
+| 1 | api-gateway | - | [31m[Nest] 7  - [39m11/17/2026, 6:45:19 AM [31m  ERROR[39m [38;5;3m[GrpcToHttpExceptionFilter] [39m[31mError: Insufficient permission[39m |
+| 1 | api-gateway | - | NotFoundException: Cannot GET / |
+| 1 | api-gateway | - | [31m[Nest] 7  - [39m11/17/2026, 6:44:46 AM [31m  ERROR[39m [38;5;3m[GrpcToHttpExceptionFilter] [39m[31mError: Cannot GET /[39m |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:46:59 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:46:51 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:46:34 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:46:02 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:45:39 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:45:05 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:43:38 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:43:36 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:42:58 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:42:52 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:42:46 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:42:37 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:42:26 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:42:20 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | channel-service | - | [31m[Nest] 7  - [39m11/17/2026, 6:42:19 AM [31m  ERROR[39m [38;5;3m[GrpcExceptionFilter] [39m[31mError[2041]: Account channel with id <n> not f |
+| 1 | mongodb | - | {"t":{"$date":"2026-11-17T06:46:42.076+00:00"},"s":"I",  "c":"EXECUTOR", "id":22989,   "ctx":"conn306638","msg":"Error sending response to client. End |
+| 1 | mongodb | - | {"t":{"$date":"2026-11-17T06:42:56.089+00:00"},"s":"I",  "c":"CONNPOOL", "id":22572,   "ctx":"SearchIndexMgmtExecutor","msg":"Dropping all pooled conn |
+| 1 | mongodb | - | {"t":{"$date":"2026-11-17T06:42:26.069+00:00"},"s":"I",  "c":"CONNPOOL", "id":22572,   "ctx":"ReplNetwork","msg":"Dropping all pooled connections","at |
+| 1 | mongodb | - | {"t":{"$date":"2026-11-17T06:46:42.079+00:00"},"s":"I",  "c":"EXECUTOR", "id":22989,   "ctx":"conn290479","msg":"Error sending response to client. End |
+| 1 | mongodb | - | {"t":{"$date":"2026-11-17T06:46:42.933+00:00"},"s":"I",  "c":"EXECUTOR", "id":22989,   "ctx":"conn289823","msg":"Error sending response to client. End |
+| 1 | whatsapp | - | [31m[Nest] 7  - [39m11/17/2026, 6:43:37 AM [31m  ERROR[39m [38;5;3m[WhatsAppConnectionService] [39m[31m[baileys] failed to decrypt message[39m |

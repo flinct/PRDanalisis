@@ -1,0 +1,105 @@
+🎨 **Canvas pen.dev (`auth.pen`):** https://app.pen.dev/s/OiLO8VuowBjRHuIzQCqiGlqUyVZfeyboKINOCNHvrYQ
+
+<!-- ROADMAP-META:START -->
+Impact/Effort/Testing: H / H / H
+<!-- ROADMAP-META:END -->
+
+## Buat apa
+
+Payung tunggal untuk redesign **auth + subscription** SatuInbox: register email-first, pembayaran via widget APIBayar, gating subscription per-role, custom mode (KYB), dan RBAC owner-ceiling. Semua turunan dari audit `[Audit] - Auth - redesign and breakdown` (WP 4927), sudah **code-verified** terhadap BE `v2.7.0` (`3e2d9bc1`) + FE branch `data-cy`.
+
+Tujuan bisnis: signup self-serve tanpa manual approval untuk paket reguler, monetisasi paket Flow/Connect/Command, dan menutup celah keamanan auth (token reuse, API-key & WS leak saat tenant expired).
+
+## Scope — 8 child WP
+
+| # | Phase | Fokus | Impact |
+|---|---|---|---|
+| 1 | P1 | Login / session lifecycle hardening | ISOLATED (X3 HIGH) |
+| 2 | P2 | New register email-first (owner) | HIGH |
+| 3 | P3 | Register member (invited) + owner-ceiling | HIGH (RBAC core) |
+| 4 | P4 | Subscribe + widget APIBayar + pending state | HIGH (money) |
+| 5 | P5 | Subscription lifecycle gating | HIGHEST |
+| 6 | P6 | Custom mode (CS gate → KYB → superadmin) | HIGH |
+| 7 | P7 | Account recovery + confirm email change | ISOLATED |
+| 8 | Design | Implementasi UI per canvas `auth.pen` | cross-screen |
+
+## Child index (WP id)
+
+| WP | Subject |
+|---|---|
+| 5090 | [infra] Auth — Login & session lifecycle hardening |
+| 5091 | [setting] Auth — New register email-first (owner, non-custom skip approval) |
+| 5092 | [setting] Auth — Register member (invited) + owner-ceiling RBAC |
+| 5093 | [billing] Subscription — Subscribe, widget APIBayar & pending state |
+| 5094 | [billing] Subscription — Lifecycle gating (expired owner-only, API-key & WS) |
+| 5095 | [billing] Subscription — Custom mode: CS gate → KYB → superadmin activation |
+| 5096 | [setting] Auth — Account recovery & confirm email change |
+| 5097 | [setting] Design spec — Implementasi UI auth & subscription (canvas auth.pen) |
+
+## Out of Scope
+
+2FA/MFA, SSO/social login, phone/OTP verification, payment gateway in-house, custom role editor granular penuh, rilis mobile app (dikoordinasi terpisah).
+
+## Current State (code-verified v2.7.0 @ 3e2d9bc1)
+
+- Register masih **1-step 5 field** (`register.dto.ts:25-55`); endpoint set-credential owner **belum ada** (0 hit).
+- Expired = **full tenant lockout**: `member.service.ts:1373` bulk-deactivate semua member → `app.controller.ts:704` disable auth tiap user.
+- Gating FE **nol**: `proxy.ts` `firstRedirect` chain tanpa `handleSubscription` (`proxy.ts:458-485`); JWT tanpa claim subscription.
+- API-key bocor saat expired: `ApiKeyGuard` 0 subscription check + **11 open-controller**; WS `ws-auth.guard.ts` API-key path juga tanpa check.
+- Topup webhook **double-credit** (AUTH-12 P0): `handleTopupWebhook` tanpa guard `status !== Paid` sebelum `$inc`.
+- owner-ceiling **0% implemented** (grep `ceiling|ownerPermission|isSubset` = 0 hit RBAC).
+- REJECTED/APPROVED onboarding **blank screen**: `ManageOnboardingPage.tsx` hanya handle ONBOARDING + WAITING_APPROVAL.
+
+## Keputusan PM terkunci
+
+- **D-P2-1:** non-custom **skip approval total** → set APPROVED langsung setelah set-credential; gating diserahkan ke subscription (P5).
+- **D-P4-1/2:** metode pembayaran dipilih **di dalam widget APIBayar**; D5 = launcher widget, SatuInbox tidak build UI metode.
+- **D-P5-1:** saat expired **hanya OWNER bisa login** (force /subscription); **member force-logout + blok login** → wajib komponen baru `reactivateOrganizationMembers`.
+- **D-P6-1/2/3:** custom **REPLACE** paket B2C; KYB **manual admin toggle** (sementara); **hybrid** RBAC reuse + feature-flag tipis per-company.
+- **Paket (sementara, spec M canvas):** Flow Rp199rb (2 member) · Connect Rp699rb (3) · Command Rp1.499rb (5) · Custom (hubungi sales).
+
+## Regression Safety
+
+Setiap child wajib menyebut protected-behavior yang tidak boleh rusak. Area shared: `proxy.ts`, shape JWT/session, `deactivateAuthByUserId` (3 call-site / 4 jalur), `ApiKeyGuard` + `WsAuthGuard`, RBAC `Role.permission[]`, money path billing (sudah idempoten — jangan dirusak).
+
+## Dependencies
+
+- WP **4927** `[Audit] - Auth - redesign and breakdown` — sumber analisa.
+- WP **5085 / 5086** — bug + test backlog payment method limit (QA-3, T-1..T-9) → tumpang-tindih P4, jangan duplikasi.
+- WP **4904** — bug referenceId APIBayar kepanjangan (terkait P4).
+- WP **2331** — SuperAdmin Phase 1 onboarding approval → **konflik** dengan D-P2-1, perlu diselaraskan.
+
+## Effort & Reference
+
+Total estimasi **±264 jam** (provisional, pre-brief; jam per-child di WP masing-masing).
+
+Dokumen: `PRD/Auth/new-auth-flow/00-index-dependency-map.md`, `P1..P7`, `design-spec/auth-subscription-design-spec.md`
+Assessment: `Assessments/audit/detail-auth/auth-subscription-new-flow-phase-review.md`, `auth-subscription-impact-blast-radius.md`
+
+> **Governance:** seluruh PRD masih **v0.1 PRE-BRIEF** (bypass gate tercatat). Implementasi wajib lewat Change Intake Brief → Reviewer Gate A → Requirement Package Freeze.
+
+---
+
+## Subscription Redesign (S1–S6) — child WP baru (2026-10-30)
+
+> Scope **package-redesign** (katalog 3-tier GANTI TOTAL + Custom snapshot + money-path + migrasi + billing-contract) dari PRD `PRD/Auth/new-auth-flow/subscribtion-new/` (induk `PRD-subscription-redesign.md` + sub-PRD S1–S6). **Berbeda dari child auth-flow 5093/5094/5095** (subscribe / gating / custom-KYB = alur auth lama) — jangan duplikasi; lihat Overlap.
+
+| WP | Sub | Fokus | Prio | Depend |
+|---|---|---|---|---|
+| 5116 | S1 | Package Catalog (Flow/Connect/Command, ganti total + deprecate lama) | HIGH (fondasi) | — |
+| 5117 | S2 | Custom Package (snapshot per-company + feature flag) | HIGH | S1 |
+| 5118 | S3 | Lifecycle (state machine, cancel/expire/dunning/grace/suspend) | HIGH | S1 |
+| 5119 | S4 | Money-Path Hardening (F-01/F-02/F-12) | **P0 parallel** | — |
+| 5120 | S5 | Migration (remap/grandfather existing subscriber) | HIGH (prasyarat rilis) | S1,S2 |
+| 5121 | S6 | Billing Contract Fixes (arrears/free-month/feature-gate/credit-note/PPN/quota-reset) | MEDIUM | S1,S3 |
+
+**Code-verified BE v2.7.0 (`package-pricing.schema.ts`):** katalog / quota / tier / add-on / `isCustom` = **ADA (config-only)**; **`ownerCompanyId` & `features[]` = TIDAK ADA → GAP dev** (C-1/C-2 = resolver FR-120). Re-cek prod-2.8.1.
+
+**Overlap vs child auth lama:**
+- S4 (#5119) FR-402 = AUTH-12 = singgungan #5094 (topup double-credit) → **satu perbaikan**.
+- S3 (#5118) state machine ↔ #5094 lifecycle-gating → selaraskan, jangan dobel (#5118 = definisi state+dunning; #5094 = enforcement expired owner-only/API-key/WS).
+- S2 (#5117) model Custom snapshot ↔ #5095 custom-mode KYB → #5117 = model data; #5095 = flow UX upgrade.
+
+**Design in-app:** WP **#5122** `[setting] Design spec — Subscription in-app` (6 screen SUB·*: overview `BMIQW` · Manage Paket grid `RHLV9` · Wallet modal `XwnuQ` · Custom Provisioning `b7uvTJ` · Cancel `d7A0o` · Proration `wG7SQ`) — doc `design-spec-subscription-inapp.md` v1.1, canvas `auth.pen`. Pelengkap #5097 (design auth onboarding).
+
+> Semua PRD masih **v0.1 PRE-BRIEF**.

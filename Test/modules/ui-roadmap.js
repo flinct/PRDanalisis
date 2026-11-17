@@ -62,6 +62,107 @@ async function rmPersistEstimate(wpId, next) {
     try { window.dispatchEvent(new CustomEvent("rm-estimate-updated", { detail: { id: String(wpId) } })); } catch (_) {}
   } catch (_) {}
 }
+
+// EstimatePanel hoisted to module scope (2026-10-27): was defined inside RoadmapPage(),
+// which gave it a NEW function identity each render -> React remounted it on every
+// RoadmapPage re-render (e.g. ResizeObserver setRmPinW), flashing null->estimated view (jitter).
+const EstimatePanel = ({ wp, ctx, effortFb, testingFb, estWFb }) => {
+  const [est, setEst] = React.useState(null);     // { category, confidence, devHours, qaHours, evidence[], ... , override:{} }
+  const [st, setSt] = React.useState(null);        // null | 'running' | error string
+  const [bulkRunning, setBulkRunning] = React.useState(() => !!(window.__rmBulkLast && window.__rmBulkLast.running));
+  const loadedRef = React.useRef(false);
+  // disable tombol Estimate manual saat bulk jalan (R3) — dengar event, bukan prop dari parent (hindari re-render parent).
+  React.useEffect(() => {
+    const onProg = (e) => setBulkRunning(!!(e.detail && e.detail.running));
+    window.addEventListener("rm-bulk-estimate-progress", onProg);
+    return () => window.removeEventListener("rm-bulk-estimate-progress", onProg);
+  }, []);
+  // load existing estimate for this wp from IDB (on mount + on external bulk update via event)
+  const reload = React.useCallback(async () => {
+    try { const all = await window.loadRoadmapIDB(RM_EST_KEY); if (all && all[wp.id]) setEst(all[wp.id]); } catch (_) {}
+  }, [wp.id]);
+  React.useEffect(() => { let dead = false; (async () => { if (!dead) await reload(); loadedRef.current = true; })(); return () => { dead = true; }; }, [wp.id]);
+  // R2: bulk estimate persists to IDB then broadcasts; reload this panel if it's the same wp.
+  React.useEffect(() => {
+    const onUpd = (e) => { if (e.detail && String(e.detail.id) === String(wp.id)) reload(); };
+    window.addEventListener("rm-estimate-updated", onUpd);
+    return () => window.removeEventListener("rm-estimate-updated", onUpd);
+  }, [wp.id, reload]);
+  // persist this wp's estimate (shared helper: read-modify-write + broadcast). no global state churn.
+  const persist = (next) => rmPersistEstimate(wp.id, next);
+  const effHours = (() => {
+    if (!est) return { dev: null, qa: null, src: null };
+    const ov = est.override || {};
+    return { dev: ov.devHours != null ? ov.devHours : (est.devHours != null ? est.devHours : null),
+      qa: ov.qaHours != null ? ov.qaHours : (est.qaHours != null ? est.qaHours : null),
+      src: (ov.devHours != null || ov.qaHours != null) ? "manual" : "ai" };
+  })();
+  const setOverride = (field, val) => setEst((cur) => {
+    const num = val === "" || val == null ? null : Number(val);
+    const next = { ...(cur || {}), override: { ...((cur && cur.override) || {}), [field]: (num != null && Number.isFinite(num)) ? num : null } };
+    persist(next); return next;
+  });
+  const run = async () => {
+    if (st === "running") return;
+    setSt("running");
+    try {
+      const next = await rmPostEstimate(wp.id, ctx);
+      next.override = (est && est.override) || {};
+      setEst(next); persist(next); setSt(null);
+    } catch (e) {
+      setSt(e.name === "AbortError" ? "timeout — estimasi terlalu lama (>7 menit)" : (e.message || "gagal"));
+    }
+  };
+  const running = st === "running";
+  const confColor = { high: "#22c55e", medium: "#f59e0b", low: "#ef4444" }[est && est.confidence] || "#64748b";
+  const totalH = (effHours.dev != null || effHours.qa != null) ? ((effHours.dev || 0) + (effHours.qa || 0)) : null;
+  const inp = { width: 54, background: "#0C1022", color: "#fff", border: "1px solid #2A3555", borderRadius: 4, padding: "2px 5px", fontSize: 11, outline: "none", fontFamily: "inherit" };
+  return (
+    <div onClick={(e) => e.stopPropagation()} style={{display:"flex",flexDirection:"column",gap:6,padding:"8px 10px",background:"#f59e0b0a",borderRadius:6,border:"1px solid #f59e0b20",marginTop:6}}>
+      <div style={{display:"flex",alignItems:"center",gap:6}}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span style={{fontSize:12,fontWeight:700,color:"#e5e7eb"}}>Estimate {totalH != null ? `${totalH}j (${Math.ceil(totalH/8)}h)` : ""}</span>
+        {est && <span style={{marginLeft:"auto",fontSize:9,fontWeight:700,color:confColor,border:`1px solid ${confColor}55`,borderRadius:4,padding:"1px 5px"}}>{(est.category==="new"?"baru":est.category==="update"?"update":"?")} · {est.confidence||"?"}</span>}
+      </div>
+      {!est && !running && <div style={{fontSize:10,color:"#64748b"}}>Belum diestimasi. Klik tombol untuk hitung dari repo real.</div>}
+      {running && <div style={{fontSize:10,color:"#f59e0b"}}>⏳ Hermes menganalisa repo BE+FE… (bisa 1-4 menit)</div>}
+      {typeof st === "string" && st !== "running" && <div style={{fontSize:10,color:"#ef4444"}}>⚠ {st}</div>}
+      {est && (
+        <>
+          <div style={{display:"flex",alignItems:"center",gap:8,fontSize:11,color:"#cbd5e1"}}>
+            <span style={{color:"#8B93A7"}}>Dev</span>
+            <input type="number" min="0" value={effHours.dev != null ? effHours.dev : ""} placeholder={est.devHours != null ? String(est.devHours) : "—"} onChange={(e) => setOverride("devHours", e.target.value)} style={inp} /><span style={{color:"#64748b"}}>jam</span>
+            <span style={{color:"#8B93A7",marginLeft:4}}>QA</span>
+            <input type="number" min="0" value={effHours.qa != null ? effHours.qa : ""} placeholder={est.qaHours != null ? String(est.qaHours) : "—"} onChange={(e) => setOverride("qaHours", e.target.value)} style={inp} /><span style={{color:"#64748b"}}>jam</span>
+            {effHours.src === "manual" && <span title="di-override manual" style={{fontSize:9,color:"#f59e0b",fontWeight:700}}>✎ manual</span>}
+          </div>
+          {est.reasoning && <div style={{fontSize:10,color:"#94a3b8",lineHeight:1.4}}>{est.reasoning}</div>}
+          {!!(est.evidence && est.evidence.length) && (
+            <details style={{fontSize:10}}>
+              <summary style={{cursor:"pointer",color:"#3b82f6"}}>Evidence ({est.evidence.length} file)</summary>
+              <div style={{display:"flex",flexDirection:"column",gap:2,marginTop:3}}>
+                {est.evidence.map((ev, i) => <code key={i} style={{color:"#8B93A7",fontSize:9,wordBreak:"break-all"}}>{ev}</code>)}
+              </div>
+            </details>
+          )}
+          {!!(est.assumptions && est.assumptions.length) && (
+            <details style={{fontSize:10}}>
+              <summary style={{cursor:"pointer",color:"#a78bfa"}}>Asumsi ({est.assumptions.length})</summary>
+              <ul style={{margin:"3px 0 0 14px",padding:0,color:"#8B93A7",fontSize:9}}>{est.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
+            </details>
+          )}
+          {!!(est.researchCited && est.researchCited.length) && (
+            <div style={{fontSize:9,color:"#64748b"}}>Sumber: {est.researchCited.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" style={{color:"#3b82f6",marginRight:6}}>[{i+1}]</a>)}</div>
+          )}
+          <div style={{fontSize:9,color:"#475569"}}>Draft AI · {est.ts ? new Date(est.ts).toLocaleString() : ""}</div>
+        </>
+      )}
+      <button type="button" onClick={run} disabled={running || bulkRunning} title={bulkRunning ? "Bulk estimate sedang berjalan — tunggu selesai" : ""} style={{alignSelf:"flex-start",background:(running||bulkRunning)?"#1e293b":"transparent",color:(running||bulkRunning)?"#64748b":"#f59e0b",border:"1px solid #f59e0b",borderRadius:5,padding:"3px 11px",fontSize:10,fontWeight:700,cursor:(running||bulkRunning)?"default":"pointer"}}>{running ? "Menghitung…" : bulkRunning ? "Bulk jalan…" : est ? "⚡ Estimasi ulang" : "⚡ Estimasi (AI)"}</button>
+      <div style={{fontSize:9,color:"#475569"}}>Fallback H/M/L: Dev {effortFb}w · QA {testingFb}w = {estWFb}w</div>
+    </div>
+  );
+};
+
 // ═══════════════════════════════════════════════════════════════════════════
 // AUTO-SCHEDULE (2026-10-21) — anchor per version → forward-fill jadwal via PlannerEngine.
 // NON-DESTRUCTIVE: hasil auto DISIMPAN TERPISAH di roadmap_autoschedule_v1 (BUKAN op_edits_v1),
@@ -201,8 +302,9 @@ const RM_CATEGORY_DEFAULTS = [
   { slug: 'widget',       name: 'Widget Platform',                  tier: 'primary' },
   { slug: 'setting',      name: 'Settings & Onboarding',            tier: 'primary' },
   { slug: 'growth',       name: 'Growth, GTM & Demo Readiness',     tier: 'primary' },
+  { slug: 'auth',         name: 'Auth & Subscription',              tier: 'primary' },
   { slug: 'infra',        name: 'Infra, Performance & Security',    tier: 'supporting' },
-  { slug: 'billing',      name: 'Billing, Subscription & Fraud',    tier: 'supporting' },
+  { slug: 'billing',      name: 'Fraud',                            tier: 'supporting' },
   { slug: 'stab',         name: 'Production Stabilization',         tier: 'supporting' },
   { slug: 'ops',          name: 'Ops, QA & BAU',                    tier: 'supporting' },
 ];
@@ -237,6 +339,15 @@ function categoryColor(slug, vocab) { const m = categoryMeta(slug, vocab); retur
 
 // ── Auto-suggest keyword engine (ordered rules; port of build_milestones.py) ──
 const RM_CAT_RULES = [
+  // Meeting = aktivitas operasional (Ops/BAU). Prefix "Meeting"/"[Meeting]" di judul menang atas
+  // SEMUA rule domain (termasuk stab/release/conversation/channels) yang menyedot via kata kunci
+  // di isi judul meeting (mis. "[Meeting] ... bad decrypt" bukan incident, itu brainstorm).
+  ['ops', /^\s*\[?\s*meeting\b/i],
+  // Auth & Subscription (slug 'auth'): prefix bracket auth/subscription/billing/setting/infra di
+  // judul → kategori auth. Taruh SEBELUM stab (yang ^\[...auth...) agar [auth]/[setting] menang.
+  // [fraud] → slug 'billing' (kini bernama "Fraud"), dicek lebih dulu agar tak tertelan rule auth.
+  ['billing', /^\s*\[\s*fraud\s*\]/i],
+  ['auth', /^\s*\[\s*(?:auth|subscription|subs|billing|setting|infra)\s*\]/i],
   ['stab', /^\[(?:[^\]]*service|auth|redash|webhook|compass|mongodb|nestjs|rabbit|grpc|fastify|api[ -]?gateway|auth-failures|mongodb-timeout|webhook-delivery|widget-settings)|occurrence|oomkilled|oom killed|memory leak|network ?timeout|root cause|investigasi|v2\.8\.[0-9] regression|regression:|degraded channel|silently drops|bad decrypt/i],
   ['ops', /template-tmp|rules to create|adjusting regression/i],
   ['infra', /cicd|ci\/cd/i],
@@ -279,28 +390,53 @@ if (typeof window !== 'undefined') {
 // ponytail: one component for prio/status/E/I/T. Absolute menu, outside-click close.
 function RoadmapDropdown({ value, options, colorMap, w, radius, onChange }) {
   const [open, setOpen] = React.useState(false);
-  const ref = React.useRef(null);
+  const [pos, setPos] = React.useState(null); // {left, top, up} fixed-viewport coords
+  const ref = React.useRef(null);     // pill wrapper
+  const menuRef = React.useRef(null); // floating menu
+  // ponytail: menu di-PORTAL ke position:fixed (koordinat dari rect pill) supaya LOLOS dari
+  // overflow:hidden container Gantt + z-index footer "Fokus relasi" (sticky z40). Flip ke atas
+  // kalau ruang bawah kurang. Reposisi saat scroll/resize. zIndex 9100 > footer, < modal(9000 pakai inset).
+  const measure = React.useCallback(() => {
+    const el = ref.current; if (!el) return;
+    const r = el.getBoundingClientRect();
+    const MENU_H = Math.min(260, options.length * 30 + 8);
+    const below = window.innerHeight - r.bottom;
+    const up = below < MENU_H + 8 && r.top > below; // flip kalau bawah sempit & atas lebih lega
+    setPos({ left: r.left, top: up ? r.top - 4 : r.bottom + 4, up, w: r.width });
+  }, [options.length]);
   React.useEffect(() => {
-    if (!open) return;
-    const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, [open]);
+    if (!open) { setPos(null); return; }
+    measure();
+    const close = (e) => {
+      if (ref.current && ref.current.contains(e.target)) return;
+      if (menuRef.current && menuRef.current.contains(e.target)) return;
+      setOpen(false);
+    };
+    const onScrollResize = () => measure();
+    document.addEventListener("mousedown", close);
+    window.addEventListener("scroll", onScrollResize, true); // capture: tangkap scroll container Gantt
+    window.addEventListener("resize", onScrollResize);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      window.removeEventListener("scroll", onScrollResize, true);
+      window.removeEventListener("resize", onScrollResize);
+    };
+  }, [open, measure]);
   const c = colorMap[value] || "#94a3b8";
+  const menu = (open && pos) ? ReactDOM.createPortal(
+    <div ref={menuRef} style={{ position: "fixed", left: pos.left, top: pos.top, transform: pos.up ? "translateY(-100%)" : "none", zIndex: 9100, minWidth: Math.max(90, pos.w), background: "#111827", border: "1px solid #263244", borderRadius: 6, overflow: "hidden", boxShadow: "0 10px 30px rgba(0,0,0,0.6)", maxHeight: 260, overflowY: "auto" }}>
+      {options.map((o) => (
+        <div key={o} onClick={(e) => { e.stopPropagation(); onChange(o); setOpen(false); }}
+          onMouseEnter={(e) => (e.currentTarget.style.background = "#1e293b")}
+          onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+          style={{ padding: "6px 10px", fontSize: 10, fontWeight: 700, color: colorMap[o] || "#cbd5e1", cursor: "pointer", whiteSpace: "nowrap", textAlign: "center" }}>{o}</div>
+      ))}
+    </div>, document.body) : null;
   return (
     <div ref={ref} style={{ width: w, flexShrink: 0, display: "flex", alignItems: "center", position: "relative" }}>
       <span onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
         style={{ display: "flex", width: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: radius >= 12 ? "5px 8px" : "5px 6px", background: c + "20", borderRadius: radius, fontSize: 9, fontWeight: 700, color: c, whiteSpace: "nowrap" }}>{value}</span>
-      {open && (
-        <div style={{ position: "absolute", top: "100%", left: 0, marginTop: 4, zIndex: 50, background: "#111827", border: "1px solid #263244", borderRadius: 6, overflow: "hidden", minWidth: 90 }}>
-          {options.map((o) => (
-            <div key={o} onClick={(e) => { e.stopPropagation(); onChange(o); setOpen(false); }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "#1e293b")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-              style={{ padding: "6px 10px", fontSize: 10, fontWeight: 700, color: colorMap[o] || "#cbd5e1", cursor: "pointer", whiteSpace: "nowrap", textAlign: "center" }}>{o}</div>
-          ))}
-        </div>
-      )}
+      {menu}
     </div>
   );
 }
@@ -553,7 +689,8 @@ function QLinkPopup({ x, y, qLabel, months, versions, current, activeMi, onClose
   const [search, setSearch] = React.useState("");
   const selIds = new Set(sel.map((v) => String(v.id)));
   const toggleVer = (v) => setSel((s) => selIds.has(String(v.id)) ? s.filter((x) => String(x.id) !== String(v.id)) : [...s, { id: v.id, name: v.name, color: verColor(v.id) }]);
-  const filtered = (versions || []).filter((v) => !search.trim() || (v.name || "").toLowerCase().includes(search.trim().toLowerCase()));
+  const filtered = (versions || []).filter((v) => !search.trim() || (v.name || "").toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => (a.name || "").localeCompare((b.name || ""), undefined, { numeric: true, sensitivity: "base" }));
   const canLink = sel.length > 0 &&
     (scope.type === "all-months" || scope.type === "all-weeks" ||
      (scope.type === "months" && (scope.months || []).length > 0) ||
@@ -721,6 +858,41 @@ function RoadmapPage() {
   }, []);
   React.useEffect(() => { if (rmAnchorsLoaded.current) window.saveRoadmapIDB(rmAnchors, RM_ANCHOR_KEY); }, [rmAnchors]);
   React.useEffect(() => { if (rmAnchorsLoaded.current) window.saveRoadmapIDB(rmTargets, RM_TARGET_KEY); }, [rmTargets]);
+  // Dual-write anchor+target+estEnd ke server (app_state version_schedule_v1) supaya Tracker bisa baca lintas-device.
+  // IDB tetap jadi cache cepat/offline; server = source of truth yang dibaca Tracker.
+  // - anchor  = tanggal mulai version (manual)
+  // - target  = deadline manual (opsional)
+  // - estEnd  = ESTIMASI SELESAI dari auto-scheduler = max(qaEnd) semua WP version ini (dihitung dari JAM estimate).
+  //             Inilah "sampai tanggal berapa task hasil estimate sebenarnya". Tracker pakai ini sbg end-date utama.
+  React.useEffect(() => {
+    if (!rmAnchorsLoaded.current) return;
+    const schedule = {};
+    for (const [vid, d] of Object.entries(rmAnchors || {})) { if (d) (schedule[vid] = schedule[vid] || {}).anchor = d; }
+    for (const [vid, d] of Object.entries(rmTargets || {})) { if (d) (schedule[vid] = schedule[vid] || {}).target = d; }
+    // estEnd per version = max(qaEnd) dari hasil auto-schedule, dikelompokkan via versionId tiap WP.
+    const byId = (opTree && opTree.byId) || new Map();
+    const estMax = {};
+    for (const [wpId, r] of Object.entries(rmAutoResult || {})) {
+      if (!r || !r.qaEnd) continue;
+      const wp = byId.get(Number(wpId)) || byId.get(wpId);
+      const vid = wp && wp.versionId != null ? String(wp.versionId) : null;
+      if (!vid) continue;
+      if (!estMax[vid] || r.qaEnd > estMax[vid]) estMax[vid] = r.qaEnd; // ISO YYYY-MM-DD → string compare = date compare
+    }
+    for (const [vid, d] of Object.entries(estMax)) { if (d) (schedule[vid] = schedule[vid] || {}).estEnd = d; }
+    // endMode per version: estEnd ada → "auto" (end dari jam), else target manual → "manual". Server juga punya default.
+    for (const vid of Object.keys(schedule)) {
+      const sv = schedule[vid];
+      sv.endMode = sv.estEnd ? "auto" : (sv.target ? "manual" : null);
+    }
+    const t = setTimeout(() => {
+      fetch("/api/dashboard/version-schedule", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ schedule, updatedBy: "roadmap" }),
+      }).catch(() => {});
+    }, 400); // debounce: anchor+target+estEnd sering berubah beruntun saat auto-schedule
+    return () => clearTimeout(t);
+  }, [rmAnchors, rmTargets, rmAutoResult, opTree]);
   // reload estimate snapshot when an estimate is (re)computed, so scheduler input stays fresh
   React.useEffect(() => {
     const h = () => { window.loadRoadmapIDB(RM_EST_KEY).then((s) => { if (s && typeof s === "object") setRmAutoEst(s); }).catch(() => {}); };
@@ -739,12 +911,15 @@ function RoadmapPage() {
     let raf = 0;
     const upd = () => {
       const el = rmScrollRef.current;
-      if (el && el.clientWidth) setRmPinW(el.clientWidth);
+      // GUARD (2026-10-27): only commit when width actually changes. ResizeObserver fires on
+      // HEIGHT changes too (e.g. expanding a row), and an unconditional setRmPinW would re-render
+      // RoadmapPage → reflow → RO fires again = feedback loop that fed the estimate-section jitter.
+      if (el && el.clientWidth) setRmPinW((prev) => prev === el.clientWidth ? prev : el.clientWidth);
       else raf = requestAnimationFrame(upd); // container belum ter-layout → coba frame berikut
     };
     upd();
     const el = rmScrollRef.current;
-    const ro = (el && typeof ResizeObserver !== "undefined") ? new ResizeObserver(() => { if (rmScrollRef.current) setRmPinW(rmScrollRef.current.clientWidth); }) : null;
+    const ro = (el && typeof ResizeObserver !== "undefined") ? new ResizeObserver(() => { const n = rmScrollRef.current; if (n) setRmPinW((prev) => prev === n.clientWidth ? prev : n.clientWidth); }) : null;
     if (ro && el) ro.observe(el);
     window.addEventListener("resize", upd);
     return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); window.removeEventListener("resize", upd); };
@@ -895,17 +1070,21 @@ function RoadmapPage() {
     return ids;
   }, [relFocus, relMap]);
   // Dependency badge: 🔗 N for a WP with ≥1 non-breakdown relation. Click → focus-filter on that WP's cluster.
+  // ALWAYS renders a fixed-width slot (COLW.dep) so rows without relations reserve the same space → columns stay aligned.
   const relBadge = (wpId) => {
     const n = (relMap.get(wpId) || []).length;
-    if (!n) return null;
+    const slot = { width: COLW.dep, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" };
+    if (!n) return <div style={slot} />;
     const active = relFocus === wpId;
     return (
-      <button type="button"
-        title={active ? "Klik lagi untuk tampilkan semua" : n + " dependency · klik untuk lihat task yang berelasi"}
-        onClick={(e) => { e.stopPropagation(); setRelFocus(active ? null : wpId); }}
-        style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 2, background: active ? "#6366f1" : "#312e81", color: active ? "#fff" : "#c7d2fe", border: "1px solid " + (active ? "#818cf8" : "#4338ca"), borderRadius: 999, padding: "1px 7px", fontSize: 9, fontWeight: 800, cursor: "pointer", lineHeight: 1.4 }}>
-        🔗 {n}
-      </button>
+      <div style={slot}>
+        <button type="button"
+          title={active ? "Klik lagi untuk tampilkan semua" : n + " dependency · klik untuk lihat task yang berelasi"}
+          onClick={(e) => { e.stopPropagation(); setRelFocus(active ? null : wpId); }}
+          style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 2, background: active ? "#6366f1" : "#312e81", color: active ? "#fff" : "#c7d2fe", border: "1px solid " + (active ? "#818cf8" : "#4338ca"), borderRadius: 999, padding: "1px 7px", fontSize: 9, fontWeight: 800, cursor: "pointer", lineHeight: 1.4 }}>
+          🔗 {n}
+        </button>
+      </div>
     );
   };
   // parent→children tree from the cache. Milestone (typeId 2) nodes carry their Feature/child WPs.
@@ -936,6 +1115,43 @@ function RoadmapPage() {
     if (kids && kids.length) return <div onClick={(e) => { e.stopPropagation(); rmFlashRel([wp.id, ...kids.map((k) => k.id)], kids[0].id, "#" + wp.id + " " + (wp.subject || "") + " + " + kids.length + " sub-task"); }} style={{ fontSize: 9, color: "#7c90a8", lineHeight: 1.1, marginTop: 1, cursor: "pointer" }} title={"Klik: fokus — tampilkan hanya task ini + " + kids.length + " sub-task (ESC reset)"}>⊞ {kids.length} sub-task</div>;
     return null;
   };
+  // ── PARENT / CONTAINER detection (2026-10-30) — Epic/Milestone = always container; Feature/others = parent only if they actually have children in OP. ──
+  // Container WP (Epic, Milestone) harus diperlakukan seperti Model B: TIDAK diestimasi, TIDAK dijadwalkan sendiri, TIDAK di-push tanggalnya.
+  // Alasan: durasinya turunan dari child. OP juga OTOMATIS mengakumulasi time/estimate & tanggal dari child (parent read-only di sisi itu),
+  // jadi push manual parent = double-count / konflik dengan agregasi OP.
+  const RM_CONTAINER_TYPES = new Set(["epic", "milestone"]);
+  const rmTypeOf = (wp) => String((opEdits[wp.id] && opEdits[wp.id].opType) || wp.typeName || "").trim().toLowerCase();
+  const rmIsContainerType = (wp) => RM_CONTAINER_TYPES.has(rmTypeOf(wp));
+  // Punya child DI OP (cache-wide, bukan hanya scope aktif) — ini validator untuk auto-akumulasi OP.
+  const rmHasOpChild = (wp) => { const c = opTree.childrenOf.get(wp.id); return !!(c && c.length); };
+  // Parent efektif: Epic/Milestone SELALU, atau tipe apa pun (termasuk Feature) yang punya child di OP.
+  const rmIsParentWp = (wp) => rmIsContainerType(wp) || rmHasOpChild(wp);
+  // ── ESTIMATE ↔ OP sync (2026-10-30): roadmap devHours+qaHours → OP estimatedTime (ISO8601 "PT<N>H"). ──
+  // Total jam roadmap untuk 1 WP (dev+qa), hormati override manual. null bila belum ada estimate.
+  const rmEstTotalHours = (wp) => {
+    const e = rmAutoEst[wp.id]; if (!e) return null;
+    const ov = e.override || {};
+    const dev = ov.devHours != null ? Number(ov.devHours) : (e.devHours != null ? Number(e.devHours) : null);
+    const qa = ov.qaHours != null ? Number(ov.qaHours) : (e.qaHours != null ? Number(e.qaHours) : null);
+    if (dev == null && qa == null) return null;
+    return (dev || 0) + (qa || 0);
+  };
+  // Parse ISO8601 duration OP ("P1DT8H", "PT35H", "PT30M") → jam (float). "" / 0 / null → 0.
+  const rmParseOpHours = (iso) => {
+    if (!iso || typeof iso !== "string") return 0;
+    const m = iso.match(/^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/);
+    if (!m) return 0;
+    const [, w, d, h, mi, s] = m.map((x) => (x ? Number(x) : 0));
+    return w * 40 + d * 8 + h + mi / 60 + s / 3600; // OP working day = 8h, week = 5d (40h)
+  };
+  // Estimate roadmap ≠ estimatedTime OP → perlu push. Hanya untuk LEAF (parent/container di-skip: OP rollup child).
+  const rmEstDiffers = (wp) => {
+    if (rmIsParentWp(wp)) return false;
+    const total = rmEstTotalHours(wp); if (total == null) return false;
+    return Math.abs(total - rmParseOpHours(wp.estimatedTime)) > 0.01;
+  };
+  // ISO8601 duration untuk payload OP dari jam bulat roadmap.
+  const rmHoursToIso = (h) => (h && h > 0) ? ("PT" + Math.round(h) + "H") : null;
   // version + priority/status meta + available assignees from OpenProject.
   // Cached to IDB (roadmap_op_meta_v1) so the detail-panel status dropdown works instantly on reload, before the network returns.
   const opMetaLoaded = React.useRef(false);
@@ -981,9 +1197,11 @@ function RoadmapPage() {
     // ── Model B (2026-10-22): parent (punya child) TIDAK dijadwalkan sendiri — tanggalnya = agregat child.
     // Scheduler hanya jalankan LEAF (WP tanpa child dalam set ini) + child yg punya estimate (skip no-est via PE).
     const idSet = new Set(versionRows.map((w) => w.id));
+    // Parent dalam scope ini = (a) punya child yang IKUT di scope (agregat bisa dihitung di sini), ATAU
+    // (b) Epic/Milestone / tipe lain yang punya child DI OP (cache-wide) — selalu container, jangan dijadwalkan sendiri.
     const isParentHere = (wp) => { const c = opTree.childrenOf.get(wp.id); return !!(c && c.some((ch) => idSet.has(ch.id))); };
-    const leafRows = versionRows.filter((wp) => !isParentHere(wp));
-    const parentRows = versionRows.filter((wp) => isParentHere(wp));
+    const leafRows = versionRows.filter((wp) => !isParentHere(wp) && !rmIsParentWp(wp));
+    const parentRows = versionRows.filter((wp) => isParentHere(wp) || rmIsParentWp(wp));
     const tasks = leafRows.map((wp) => rmWpToSchedTask(wp, opRowView(wp), rmAutoEst[wp.id]));
     // people/cap: reuse planner config if present, else 1 dev + 1 qa, 8h/day (prototype-parity default).
     const cfg = window._plannerCfg || {};
@@ -1044,6 +1262,7 @@ function RoadmapPage() {
         const r = rmAutoResult[wpId];
         if (!r || rmDroppedAuto.has(wpId)) return;
         if (r.isParentAgg) return; // parent agregat (Model B) — tanggal turunan child, JANGAN commit ke OP
+        if (rmIsParentWp(wp)) return; // Epic/Milestone atau WP ber-child di OP — OP auto-akumulasi tanggal/estimate child, jangan commit manual
         const v = opRowView(wp);
         const hasManual = !!(v.startDate && v.dueDate);
         if (hasManual) return; // override skipped — manual wins
@@ -1068,15 +1287,25 @@ function RoadmapPage() {
   const parseRoadmapMeta = (description) => {
     const d = String(description || "");
     const out = { impact: "", effort: "", testing: "", dependency: "" };
-    if (!/ROADMAP-META:START/.test(d)) return out;
+    // READ fallback (2026-11-09): parse the metric/dependency lines wherever they appear in the OP
+    // description — inside the managed ROADMAP-META block OR written manually at OP. Previously this
+    // bailed when the marker was absent, so WP whose "Impact/Effort/Testing: H / H / H" was typed by
+    // hand (10 WP, e.g. #5089) showed a BLANK metric column in the roadmap. The marker is only needed
+    // to REBUILD the block on push (buildMetaBlock, untouched), never to READ existing values.
     const LV = { H: "H", M: "M", L: "L", "-": "", "": "" };
     const mi = d.match(/Impact\/Effort\/Testing:\s*(.+)/);
     if (mi) {
       const [i, e, t] = mi[1].trim().split("/").map((x) => (x || "").trim());
       out.impact = LV[i] != null ? LV[i] : ""; out.effort = LV[e] != null ? LV[e] : ""; out.testing = LV[t] != null ? LV[t] : "";
     }
-    const dep = d.match(/Dependency:\s*(.+)/);
-    if (dep && dep[1].trim()) out.dependency = dep[1].trim();
+    // Dependency: only trust this line when it is structured meta — inside the managed marker block,
+    // OR accompanied by the metric line. A bare "**Dependency:** <prose>" in a free-text brief (e.g.
+    // #5299) is narrative, not a field value, so don't leak it into the dependency column.
+    const hasMarker = /ROADMAP-META:START/.test(d);
+    if (hasMarker || mi) {
+      const dep = d.match(/Dependency:\s*(.+)/);
+      if (dep && dep[1].trim()) out.dependency = dep[1].trim();
+    }
     return out;
   };
   // category vocab (Fase 1+2): config override ∪ defaults. Loaded from roadmap_cfg_v1.categoryVocab.
@@ -1504,6 +1733,20 @@ function RoadmapPage() {
     // timeline dates: only send when the user actually edited them (overlay present).
     if (o.startDate !== undefined) payload.startDate = o.startDate || "";
     if (o.dueDate !== undefined) payload.dueDate = o.dueDate || "";
+    // ── VALIDATOR (2026-10-30): WP parent/container (Epic/Milestone atau punya child di OP) — JANGAN push tanggal.
+    // OP otomatis mengakumulasi start/due & time estimate dari child; mengirim tanggal manual di parent akan
+    // ditolak/ditimpa oleh OP atau menimbulkan konflik agregasi (double-count). Strip kedua field, biarkan field lain.
+    if (rmIsParentWp(wp) && (payload.startDate !== undefined || payload.dueDate !== undefined)) {
+      delete payload.startDate; delete payload.dueDate;
+      const why = rmIsContainerType(wp) ? ("tipe " + (wp.typeName || "container")) : "punya sub-task";
+      try { console.warn("[push] #" + wp.id + " parent (" + why + ") — tanggal tidak dipush; OP akumulasi dari child."); } catch (_) {}
+    }
+    // estimatedTime: push total jam roadmap (dev+qa) bila BEDA dari OP. LEAF saja — parent di-skip (OP rollup child).
+    // rmEstDiffers sudah memfilter parent & no-estimate, jadi di sini cukup kirim bila berbeda.
+    if (rmEstDiffers(wp)) {
+      const total = rmEstTotalHours(wp);
+      payload.estimatedTime = rmHoursToIso(total);
+    }
     // nothing to push → no-op success (avoids a pointless PATCH that OP might treat as a touch).
     if (Object.keys(payload).length === 0) { setOpPushState((p) => ({ ...p, [wp.id]: "ok" })); return true; }
     setOpPushState((p) => ({ ...p, [wp.id]: "saving" }));
@@ -1522,13 +1765,25 @@ function RoadmapPage() {
   const [opBulkPush, setOpBulkPush] = React.useState(null); // null | { total, done, ok, fail, running, errors:[{id,msg}] }
   const dirtyOpIds = (scopeRows) => {
     const ids = new Set(scopeRows.map((w) => String(w.id)));
-    return Object.keys(opEdits).filter((id) => ids.has(String(id)) && opEdits[id] && Object.keys(opEdits[id]).length > 0);
+    const fromOverlay = Object.keys(opEdits).filter((id) => ids.has(String(id)) && opEdits[id] && Object.keys(opEdits[id]).length > 0);
+    // Estimate roadmap ≠ estimatedTime OP → juga dirty (push estimatedTime), meski tak ada overlay edit lain.
+    const fromEst = scopeRows.filter((w) => rmEstDiffers(w)).map((w) => String(w.id));
+    return Array.from(new Set([...fromOverlay, ...fromEst]));
   };
   const pushAllOpToOP = async (scopeRows) => {
-    const byId = Object.fromEntries((opCache.rows || []).map((w) => [String(w.id), w]));
     const ids = dirtyOpIds(scopeRows);
     if (!ids.length) { setOpBulkPush({ total: 0, done: 0, ok: 0, fail: 0, running: false, errors: [] }); setTimeout(() => setOpBulkPush(null), 2500); return; }
-    setOpBulkPush({ total: ids.length, done: 0, ok: 0, fail: 0, running: true, errors: [] });
+    // PRE-PUSH REFRESH GUARD (2026-10-26): base desc di-rebuild dari wp.description cache (pushOpToOP:1507).
+    // Kalau cache stale (desc di-edit dari luar dashboard, mis. via MCP/OP UI), push menimpa desc terbaru
+    // dengan versi lama. Month View tak punya tombol ↻ Refresh, jadi tak ada cara manual refresh sebelum push.
+    // Refresh cache DULU & pakai RETURN value (bukan opCache state yang masih stale di closure ini) untuk byId.
+    // Kalau refresh gagal → fallback ke cache lama + tandai warning, push tetap jalan (jangan blokir total).
+    setOpBulkPush({ total: ids.length, done: 0, ok: 0, fail: 0, running: true, errors: [], note: "sync cache…" });
+    const fresh = await refreshOpCache();
+    const rows = (fresh && fresh.rows) || opCache.rows || [];
+    const byId = Object.fromEntries(rows.map((w) => [String(w.id), w]));
+    const preErrors = fresh ? [] : [{ id: "-", msg: "refresh cache gagal — push pakai cache lama (desc bisa stale)" }];
+    setOpBulkPush({ total: ids.length, done: 0, ok: 0, fail: 0, running: true, errors: [...preErrors] });
     let ok = 0, fail = 0; const errors = [];
     const pushedOk = [];
     for (const id of ids) {
@@ -1563,6 +1818,18 @@ function RoadmapPage() {
   const estBulkStopRef = React.useRef(false);
   const estBulkAbortRef = React.useRef(null); // AbortController WP yang sedang jalan — Stop memanggil .abort()
   const toggleEstSelect = (wpId) => setEstSelect((prev) => { const n = new Set(prev); const k = String(wpId); n.has(k) ? n.delete(k) : n.add(k); return n; });
+  // Bulk change kategori: tulis msDocs[wpId].category untuk semua WP terpilih (LOCAL, IDB roadmap_ms_docs_v1).
+  // Satu setState batch (bukan loop per-WP) — hindari render-storm pohon besar.
+  const bulkSetCategory = (slug) => {
+    const ids = Array.from(estSelect);
+    if (!ids.length || !slug) return;
+    setMsDocs((prev) => {
+      const next = { ...prev };
+      ids.forEach((id) => { next[id] = { ...(next[id] || {}), category: slug }; });
+      try { saveRoadmapIDB(next, "roadmap_ms_docs_v1"); } catch (_) {}
+      return next;
+    });
+  };
   // refresh snapshot WP terestimasi dari IDB (dipanggil saat section diaktifkan). dipakai untuk sembunyikan
   // checkbox pada row yang sudah ada estimasi + tentukan default-check (hanya yang belum diestimasi).
   const refreshEstDoneIds = async () => {
@@ -1599,7 +1866,8 @@ function RoadmapPage() {
   // hitung target: row scope yang BELUM diestimasi (∩ selection kalau ada).
   const estTargets = async (scopeRows) => {
     const all = (await window.loadRoadmapIDB(RM_EST_KEY)) || {};
-    let rows = (scopeRows || []).filter((w) => !rmIsEstimated(all[w.id]));
+    // Jangan estimasi Epic/Milestone atau WP yang punya child di OP — durasinya turunan child & OP auto-akumulasi.
+    let rows = (scopeRows || []).filter((w) => !rmIsParentWp(w) && !rmIsEstimated(all[w.id]));
     if (estSelect.size) rows = rows.filter((w) => estSelect.has(String(w.id)));
     return rows;
   };
@@ -1765,7 +2033,7 @@ function RoadmapPage() {
     Effort: { H: "High — 3+ sprint points", M: "Medium — 1-2 sprints", L: "Low — under a sprint" },
     Testing: { H: "High — E2E + integration", M: "Medium — unit + smoke", L: "Low — spot check" },
   };
-  const COLW = { num: 28, task: 260, area: 100, prio: 50, status: 90, eim: 50, assignee: 90 };
+  const COLW = { num: 28, task: 260, dep: 40, area: 100, prio: 50, status: 90, eim: 50, assignee: 90 };
   const txt = (w, color, size, bold, extra) => ({ width: w, flexShrink: 0, color, fontSize: size, fontWeight: bold ? 700 : 400, textAlign: "left", ...(extra || {}) });
   // flatten role list → ordered [{ini,color,name}] for the avatar column.
   // roadmap slots: [assigneeIni, [qaIni...], accountableIni] (initials keyed to AV/FULL).
@@ -2205,16 +2473,20 @@ function RoadmapPage() {
     const etaMin = running && p.total ? Math.ceil((p.total - p.done) * 3) : 0;
     // tutup panel progress (hanya saat tidak running) — reset state global + broadcast null.
     const closeProgress = () => { window.__rmBulkLast = null; window.dispatchEvent(new CustomEvent("rm-bulk-estimate-progress", { detail: null })); };
+    // Tombol default hidden: hanya muncul saat >1 item dipilih ATAU ada proses/progress aktif (jaga panel progress tetap tampil).
+    const showBtn = selectCount > 1 || running || !!p;
     return (
       <div style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: 4 }}>
+        {showBtn && (
         <button type="button" disabled={running} onClick={() => { if (!running) onRun(); }}
           title={selectCount ? `Estimate ${selectCount} WP terpilih yang belum diestimasi` : "Estimate semua WP belum-diestimasi di tampilan ini"}
           style={{ background: running ? "#1e293b" : "transparent", color: running ? "#64748b" : "#f59e0b", border: "1px solid #f59e0b", borderRadius: 6, padding: "5px 12px", fontSize: 11, fontWeight: 700, cursor: running ? "default" : "pointer", whiteSpace: "nowrap" }}>
           {running ? "Estimasi jalan…" : `⚡ Bulk Estimate${selectCount ? ` (${selectCount} dipilih)` : ""}`}
         </button>
+        )}
         {/* Batal pilih: hanya saat ada pilihan DAN belum ada proses/progress aktif. Begitu Estimate diklik
             (p terisi / running), tombol ini hilang — tak muncul lagi selama panel progress masih terbuka. */}
-        {selectCount > 0 && !running && !p && (
+        {selectCount > 1 && !running && !p && (
           <button type="button" onClick={onClearSelect}
             style={{ background: "transparent", color: "#94a3b8", border: "1px solid #1e293b", borderRadius: 6, padding: "5px 10px", fontSize: 10, cursor: "pointer" }}>Batal pilih</button>
         )}
@@ -2245,99 +2517,19 @@ function RoadmapPage() {
       </div>
     );
   };
-  const EstimatePanel = ({ wp, ctx, effortFb, testingFb, estWFb }) => {
-    const [est, setEst] = React.useState(null);     // { category, confidence, devHours, qaHours, evidence[], ... , override:{} }
-    const [st, setSt] = React.useState(null);        // null | 'running' | error string
-    const [bulkRunning, setBulkRunning] = React.useState(() => !!(window.__rmBulkLast && window.__rmBulkLast.running));
-    const loadedRef = React.useRef(false);
-    // disable tombol Estimate manual saat bulk jalan (R3) — dengar event, bukan prop dari parent (hindari re-render parent).
-    React.useEffect(() => {
-      const onProg = (e) => setBulkRunning(!!(e.detail && e.detail.running));
-      window.addEventListener("rm-bulk-estimate-progress", onProg);
-      return () => window.removeEventListener("rm-bulk-estimate-progress", onProg);
-    }, []);
-    // load existing estimate for this wp from IDB (on mount + on external bulk update via event)
-    const reload = React.useCallback(async () => {
-      try { const all = await window.loadRoadmapIDB(RM_EST_KEY); if (all && all[wp.id]) setEst(all[wp.id]); } catch (_) {}
-    }, [wp.id]);
-    React.useEffect(() => { let dead = false; (async () => { if (!dead) await reload(); loadedRef.current = true; })(); return () => { dead = true; }; }, [wp.id]);
-    // R2: bulk estimate persists to IDB then broadcasts; reload this panel if it's the same wp.
-    React.useEffect(() => {
-      const onUpd = (e) => { if (e.detail && String(e.detail.id) === String(wp.id)) reload(); };
-      window.addEventListener("rm-estimate-updated", onUpd);
-      return () => window.removeEventListener("rm-estimate-updated", onUpd);
-    }, [wp.id, reload]);
-    // persist this wp's estimate (shared helper: read-modify-write + broadcast). no global state churn.
-    const persist = (next) => rmPersistEstimate(wp.id, next);
-    const effHours = (() => {
-      if (!est) return { dev: null, qa: null, src: null };
-      const ov = est.override || {};
-      return { dev: ov.devHours != null ? ov.devHours : (est.devHours != null ? est.devHours : null),
-        qa: ov.qaHours != null ? ov.qaHours : (est.qaHours != null ? est.qaHours : null),
-        src: (ov.devHours != null || ov.qaHours != null) ? "manual" : "ai" };
-    })();
-    const setOverride = (field, val) => setEst((cur) => {
-      const num = val === "" || val == null ? null : Number(val);
-      const next = { ...(cur || {}), override: { ...((cur && cur.override) || {}), [field]: (num != null && Number.isFinite(num)) ? num : null } };
-      persist(next); return next;
-    });
-    const run = async () => {
-      if (st === "running") return;
-      setSt("running");
-      try {
-        const next = await rmPostEstimate(wp.id, ctx);
-        next.override = (est && est.override) || {};
-        setEst(next); persist(next); setSt(null);
-      } catch (e) {
-        setSt(e.name === "AbortError" ? "timeout — estimasi terlalu lama (>7 menit)" : (e.message || "gagal"));
-      }
-    };
-    const running = st === "running";
-    const confColor = { high: "#22c55e", medium: "#f59e0b", low: "#ef4444" }[est && est.confidence] || "#64748b";
-    const totalH = (effHours.dev != null || effHours.qa != null) ? ((effHours.dev || 0) + (effHours.qa || 0)) : null;
-    const inp = { width: 54, background: "#0C1022", color: "#fff", border: "1px solid #2A3555", borderRadius: 4, padding: "2px 5px", fontSize: 11, outline: "none", fontFamily: "inherit" };
+  // ── BulkCategoryBar — set kategori LOCAL untuk semua WP terpilih. Default hidden; muncul saat >1 dipilih. ──
+  const BulkCategoryBar = ({ selectCount, vocab, onPick }) => {
+    const [done, setDone] = React.useState(null);
+    if (selectCount <= 1) return null;
     return (
-      <div onClick={(e) => e.stopPropagation()} style={{display:"flex",flexDirection:"column",gap:6,padding:"8px 10px",background:"#f59e0b0a",borderRadius:6,border:"1px solid #f59e0b20",marginTop:6}}>
-        <div style={{display:"flex",alignItems:"center",gap:6}}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-          <span style={{fontSize:12,fontWeight:700,color:"#e5e7eb"}}>Estimate {totalH != null ? `${totalH}j (${Math.ceil(totalH/8)}h)` : ""}</span>
-          {est && <span style={{marginLeft:"auto",fontSize:9,fontWeight:700,color:confColor,border:`1px solid ${confColor}55`,borderRadius:4,padding:"1px 5px"}}>{(est.category==="new"?"baru":est.category==="update"?"update":"?")} · {est.confidence||"?"}</span>}
-        </div>
-        {!est && !running && <div style={{fontSize:10,color:"#64748b"}}>Belum diestimasi. Klik tombol untuk hitung dari repo real.</div>}
-        {running && <div style={{fontSize:10,color:"#f59e0b"}}>⏳ Hermes menganalisa repo BE+FE… (bisa 1-4 menit)</div>}
-        {typeof st === "string" && st !== "running" && <div style={{fontSize:10,color:"#ef4444"}}>⚠ {st}</div>}
-        {est && (
-          <>
-            <div style={{display:"flex",alignItems:"center",gap:8,fontSize:11,color:"#cbd5e1"}}>
-              <span style={{color:"#8B93A7"}}>Dev</span>
-              <input type="number" min="0" value={effHours.dev != null ? effHours.dev : ""} placeholder={est.devHours != null ? String(est.devHours) : "—"} onChange={(e) => setOverride("devHours", e.target.value)} style={inp} /><span style={{color:"#64748b"}}>jam</span>
-              <span style={{color:"#8B93A7",marginLeft:4}}>QA</span>
-              <input type="number" min="0" value={effHours.qa != null ? effHours.qa : ""} placeholder={est.qaHours != null ? String(est.qaHours) : "—"} onChange={(e) => setOverride("qaHours", e.target.value)} style={inp} /><span style={{color:"#64748b"}}>jam</span>
-              {effHours.src === "manual" && <span title="di-override manual" style={{fontSize:9,color:"#f59e0b",fontWeight:700}}>✎ manual</span>}
-            </div>
-            {est.reasoning && <div style={{fontSize:10,color:"#94a3b8",lineHeight:1.4}}>{est.reasoning}</div>}
-            {!!(est.evidence && est.evidence.length) && (
-              <details style={{fontSize:10}}>
-                <summary style={{cursor:"pointer",color:"#3b82f6"}}>Evidence ({est.evidence.length} file)</summary>
-                <div style={{display:"flex",flexDirection:"column",gap:2,marginTop:3}}>
-                  {est.evidence.map((ev, i) => <code key={i} style={{color:"#8B93A7",fontSize:9,wordBreak:"break-all"}}>{ev}</code>)}
-                </div>
-              </details>
-            )}
-            {!!(est.assumptions && est.assumptions.length) && (
-              <details style={{fontSize:10}}>
-                <summary style={{cursor:"pointer",color:"#a78bfa"}}>Asumsi ({est.assumptions.length})</summary>
-                <ul style={{margin:"3px 0 0 14px",padding:0,color:"#8B93A7",fontSize:9}}>{est.assumptions.map((a, i) => <li key={i}>{a}</li>)}</ul>
-              </details>
-            )}
-            {!!(est.researchCited && est.researchCited.length) && (
-              <div style={{fontSize:9,color:"#64748b"}}>Sumber: {est.researchCited.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" style={{color:"#3b82f6",marginRight:6}}>[{i+1}]</a>)}</div>
-            )}
-            <div style={{fontSize:9,color:"#475569"}}>Draft AI · {est.ts ? new Date(est.ts).toLocaleString() : ""}</div>
-          </>
-        )}
-        <button type="button" onClick={run} disabled={running || bulkRunning} title={bulkRunning ? "Bulk estimate sedang berjalan — tunggu selesai" : ""} style={{alignSelf:"flex-start",background:(running||bulkRunning)?"#1e293b":"transparent",color:(running||bulkRunning)?"#64748b":"#f59e0b",border:"1px solid #f59e0b",borderRadius:5,padding:"3px 11px",fontSize:10,fontWeight:700,cursor:(running||bulkRunning)?"default":"pointer"}}>{running ? "Menghitung…" : bulkRunning ? "Bulk jalan…" : est ? "⚡ Estimasi ulang" : "⚡ Estimasi (AI)"}</button>
-        <div style={{fontSize:9,color:"#475569"}}>Fallback H/M/L: Dev {effortFb}w · QA {testingFb}w = {estWFb}w</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: 4 }}>
+        <select value="" title="Ubah kategori semua WP terpilih"
+          onChange={(e) => { const s = e.target.value; if (s) { onPick(s); setDone({ slug: s, n: selectCount }); } }}
+          style={{ background: "transparent", color: "#94a3b8", border: "1px solid #1e293b", borderRadius: 6, padding: "5px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", outline: "none" }}>
+          <option value="">🏷 Ubah kategori ({selectCount})…</option>
+          {(vocab || RM_CATEGORY_DEFAULTS).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+        </select>
+        {done && <span style={{ fontSize: 9, color: "#22c55e", whiteSpace: "nowrap" }}>✓ {done.n} task diubah</span>}
       </div>
     );
   };
@@ -2662,7 +2854,7 @@ function RoadmapPage() {
         <div data-rmwp={wp.id} onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } toggle(ouid); }} style={{ display: "flex", alignItems: "stretch", gap: 0, background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#f59e0b2e" : zebra, boxShadow: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "inset 3px 0 0 #f59e0b" : "none", transition: "background .3s, box-shadow .3s", cursor: "pointer" }}>
           {/* ── FROZEN META GROUP: sticky left (seperti RoadmapGantt), hanya timeline yang scroll. ── */}
           <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "7px 12px", position: "sticky", left: 24, zIndex: 3, background: (rmHiRel && rmHiRel.ids.has(String(wp.id))) ? "#2a2418" : "#0B0F15", flexShrink: 0, borderRight: "1px solid #1e293b" }}>
-          {(opBucketOf(wp) === "done" || estDoneIds.has(String(wp.id)))
+          {(opBucketOf(wp) === "done")
             ? <div style={txt(COLW.num, "#475569", 10, false)}>{oOpen ? "▾" : "▸"} {wp.id}</div>
             : (
               <div className={"rm-idcell" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-idcell-on" : "") + (estSelect.has(String(wp.id)) ? " rm-idcell-checked" : "")} style={txt(COLW.num, "#475569", 10, false)}>
@@ -2676,7 +2868,8 @@ function RoadmapPage() {
           </div>
           {relBadge(wp.id)}
           <div style={txt(COLW.area, "#94a3b8", 10, false)}>{wp.typeName || "—"}</div>
-          <div style={{width:40,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center'}}>
+          <div style={{width:40,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',gap:3}}>
+            {estDoneIds.has(String(wp.id)) && <span title="Sudah diestimasi" style={{color:'#22c55e',fontSize:11,fontWeight:700,lineHeight:1}}>✓</span>}
             <button type="button" onClick={(e) => { e.stopPropagation(); bdClick(wp.id, {id:wp.id,task:v.subject||wp.typeName,opId:wp.id,typeName:wp.typeName,assigneeName:wp.assigneeName,priorityName:wp.priorityName}); }} style={{background:'none',border:'none',cursor:'pointer',padding:0,color:'var(--accent-warning,#F59E0B)',fontSize:14}} title="Breakdown → Subtask">⚡</button>
           </div>
           <div onClick={(e) => e.stopPropagation()}><RoadmapDropdown value={v.prio} options={PRIO_OPTS} colorMap={prio} w={COLW.prio} radius={4} onChange={(x) => setOpEdit(wp.id, "prio", x)} /></div>
@@ -2778,7 +2971,11 @@ function RoadmapPage() {
             );
           })()}
         </div>
-        {oOpen && <OpDetailPanel wp={wp} opWk={opWk} monthLabel={q.months[monthView.mi]} />}
+        {oOpen && (
+          <div style={{ position: "sticky", left: 0, zIndex: 4, width: rmPinW || undefined, boxSizing: "border-box", overflow: "hidden" }}>
+            <OpDetailPanel wp={wp} opWk={opWk} monthLabel={q.months[monthView.mi]} />
+          </div>
+        )}
         </React.Fragment>
       );
     };
@@ -2823,15 +3020,22 @@ function RoadmapPage() {
             const targetVal = rmTargets[verKey] || "";
             return (
               <div style={{ display: "flex", alignItems: "center", gap: 6 }} onClick={(e) => e.stopPropagation()}>
-                <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 10, color: "#94a3b8", cursor: "pointer" }} title="Aktifkan auto-schedule (non-destruktif, manual tetap menang)">
-                  <input type="checkbox" checked={rmAutoOn} onChange={(e) => setRmAutoOn(e.target.checked)} style={{ accentColor: "#3b82f6" }} /> Auto-schedule
-                </label>
-                {rmAutoOn && mvVerIds.length > 0 && (
+                {/* Date selector (mulai/target) SELALU tampil kalau version terpilih — tak perlu centang auto-schedule dulu.
+                    (user 2026-11-10: "set start end date nya show aja, check auto schedule baru muncul over cap dll") */}
+                {mvVerIds.length > 0 && (
                   <>
                     <span style={{ fontSize: 10, color: "#64748b" }}>mulai</span>
                     <input type="date" value={anchorVal} onChange={(e) => setRmAnchors((p) => ({ ...p, [verKey]: e.target.value }))} title="Anchor date (tanggal mulai version ini)" style={{ background: "#0b1220", border: "1px solid #263244", borderRadius: 6, color: "#E6EAF1", padding: "4px 6px", fontSize: 11, colorScheme: "dark" }} />
                     <span style={{ fontSize: 10, color: "#64748b" }}>target</span>
-                    <input type="date" value={targetVal} onChange={(e) => setRmTargets((p) => ({ ...p, [verKey]: e.target.value }))} title="Target endpoint / deadline (opsional) — dipakai hitung compression rate" style={{ background: "#0b1220", border: "1px solid #263244", borderRadius: 6, color: "#E6EAF1", padding: "4px 6px", fontSize: 11, colorScheme: "dark" }} />
+                    <input type="date" value={targetVal} onChange={(e) => setRmTargets((p) => ({ ...p, [verKey]: e.target.value }))} title="Target endpoint / deadline (dipakai hitung compression rate)" style={{ background: "#0b1220", border: "1px solid #263244", borderRadius: 6, color: "#E6EAF1", padding: "4px 6px", fontSize: 11, colorScheme: "dark" }} />
+                    <div style={{ width: 1, height: 18, background: "#1e293b" }} />
+                  </>
+                )}
+                <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 10, color: "#94a3b8", cursor: "pointer" }} title="Aktifkan auto-schedule (non-destruktif, manual tetap menang) — hitung compression & over-capacity">
+                  <input type="checkbox" checked={rmAutoOn} onChange={(e) => setRmAutoOn(e.target.checked)} style={{ accentColor: "#3b82f6" }} /> Auto-schedule
+                </label>
+                {rmAutoOn && mvVerIds.length > 0 && (
+                  <>
                     <button type="button" onClick={() => rmComputeSchedule(monthOpRows, verKey)} style={{ background: "#f59e0b", color: "#1c1917", border: "none", borderRadius: 6, padding: "5px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }} title="Hitung jadwal dari anchor (preview, belum commit)">⚡ Schedule</button>
                     {/* ── Compression chip: endpoint + rate + fits (tampil setelah Schedule di-hit) ── */}
                     {rmCompression && rmCompression.versionId === verKey && rmCompression.endpoint && (() => {
@@ -2878,7 +3082,10 @@ function RoadmapPage() {
               {(() => {
                 const PE = window.PlannerEngine;
                 let sum = null;
-                if (PE && PE.devHoursOf && PE.wpToTask) {
+                // Over-cap/compression HANYA muncul setelah auto-schedule di-run (user 2026-11-10):
+                // start–end di-show dulu; badge kapasitas baru tampil kalau rmAutoOn aktif & ada hasil schedule.
+                const rmScheduled = rmAutoOn && rmAutoResult && Object.keys(rmAutoResult).length > 0;
+                if (rmScheduled && PE && PE.devHoursOf && PE.wpToTask) {
                   // config dari Planner (jam/hari + multiplier) supaya angka header == angka Capacity Analysis.
                   const cfg = window._plannerCfg || {};
                   const wh = cfg.workHoursPerDay > 0 ? cfg.workHoursPerDay : (PE.WORK_HOURS_DEFAULT || 8);
@@ -2964,10 +3171,15 @@ function RoadmapPage() {
               const ready = nDirty > 0 && !(bp && bp.running);
               return (
                 <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+                  {/* ↻ Refresh — paritas dengan All View; refresh opCache (termasuk description) sebelum push manual. */}
+                  {opCache.loading && <span style={{ fontSize: 10, color: "#64748b" }}>sync…</span>}
+                  {opCache.ts && !opCache.loading && <span style={{ fontSize: 9, color: "#475569" }} title={new Date(opCache.ts).toLocaleString()}>synced</span>}
+                  <button type="button" onClick={() => refreshOpCache()} disabled={opCache.loading} title="Refresh cache dari OpenProject (sinkron desc & field terbaru)"
+                    style={{ background: "transparent", color: "#3b82f6", border: "1px solid #3b82f6", borderRadius: 6, padding: "4px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer", opacity: opCache.loading ? 0.5 : 1, whiteSpace: "nowrap" }}>↻ Refresh</button>
                   {bp && (
                     <span style={{ fontSize: 10, fontWeight: 700, color: bp.running ? "#f59e0b" : bp.fail ? "#ef4444" : "#22c55e" }}
                       title={bp.errors && bp.errors.length ? bp.errors.map((e) => "#" + e.id + ": " + e.msg).join("\n") : ""}>
-                      {bp.running ? `Push ${bp.done}/${bp.total}…` : bp.total === 0 ? "Tak ada perubahan" : `✓ ${bp.ok} terkirim${bp.fail ? ` · ✗ ${bp.fail} gagal` : ""}`}
+                      {bp.running ? (bp.note || `Push ${bp.done}/${bp.total}…`) : bp.total === 0 ? "Tak ada perubahan" : `✓ ${bp.ok} terkirim${bp.fail ? ` · ✗ ${bp.fail} gagal` : ""}`}
                     </span>
                   )}
                   <button type="button" disabled={(bp && bp.running) || nDirty === 0}
@@ -2979,6 +3191,7 @@ function RoadmapPage() {
                   {/* Bulk estimate: komponen mandiri (ZERO setState RoadmapPage → tak crash tab). gap 4 dari Push. */}
                   <BulkEstimateBar onRun={() => runBulkEstimate(monthOpRows)} onClearSelect={() => setEstSelect(new Set())} selectCount={estSelect.size}
                     onStop={() => { estBulkStopRef.current = true; if (estBulkAbortRef.current) { try { estBulkAbortRef.current.abort(); } catch (_) {} } const l = window.__rmBulkLast || {}; estPush({ ...l, current: null, note: "Menghentikan…" }); }} />
+                  <BulkCategoryBar selectCount={estSelect.size} vocab={msVocab} onPick={(slug) => bulkSetCategory(slug)} />
                 </div>
               );
             })()}
@@ -2988,6 +3201,7 @@ function RoadmapPage() {
             <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", position: "sticky", left: 24, zIndex: 5, background: "#111827", flexShrink: 0, borderRight: "1px solid #1e293b" }}>
             <div style={txt(COLW.num, "#e5e7eb", 10, true)}>#</div>
             <div style={txt(COLW.task, "#e5e7eb", 10, true, { width: COLW.task, flexShrink: 0 })}>Task</div>
+            <div style={{width:COLW.dep,flexShrink:0,fontSize:10,fontWeight:700,color:"#e5e7eb",textAlign:'center'}} title="Dependency (relasi non-parent-child)">🔗</div>
             <div style={txt(COLW.area, "#e5e7eb", 10, true)}>Area</div>
             <div style={{width:40,flexShrink:0,fontSize:10,fontWeight:700,color:"#e5e7eb",textAlign:'center'}}>BD</div>
             <div style={txt(COLW.prio, "#e5e7eb", 10, true, { textAlign: "center" })}>Prio</div>
@@ -3144,7 +3358,11 @@ function RoadmapPage() {
           <div onClick={(e) => e.stopPropagation()}>{avatars(ouid, v.subject || "", opFlat, () => setOpAssign({ wpId: wp.id }))}</div>
           {qStrip(QUARTERS.map((_q, qi) => barQuarterEdit(wp, qi)))}
         </div>
-        {oOpen && <OpDetailPanel wp={wp} />}
+        {oOpen && (
+          <div style={{ position: "sticky", left: 0, zIndex: 4, width: rmPinW || undefined, boxSizing: "border-box", overflow: "hidden" }}>
+            <OpDetailPanel wp={wp} />
+          </div>
+        )}
       </React.Fragment>
     );
   };
@@ -3194,6 +3412,7 @@ function RoadmapPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", background: "#111827", borderRadius: 8 }}>
           <div style={txt(COLW.num, "#475569", 10, true)}>#</div>
           <div style={txt(COLW.task, "#e5e7eb", 10, true, { flex: 1, width: "auto", minWidth: COLW.task })}>Task</div>
+          <div style={{width:COLW.dep,flexShrink:0,fontSize:10,fontWeight:700,color:"#e5e7eb",textAlign:'center'}} title="Dependency (relasi non-parent-child)">🔗</div>
           <div style={txt(COLW.area, "#e5e7eb", 10, true)}>Type</div>
           <div style={{width:40,flexShrink:0,fontSize:10,fontWeight:700,color:"#e5e7eb",textAlign:'center'}}>BD</div>
           <div style={txt(COLW.prio, "#e5e7eb", 10, true, { textAlign: "center" })}>Prio</div>

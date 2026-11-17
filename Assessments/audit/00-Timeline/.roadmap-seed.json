@@ -3223,6 +3223,21 @@
           1
         ]
       }
+    },
+    "Q4 2026|2": {
+      "versions": [
+        {
+          "id": 105,
+          "name": "prod-2.8.5",
+          "color": "#ef4444"
+        }
+      ],
+      "scope": {
+        "type": "months",
+        "months": [
+          2
+        ]
+      }
     }
   },
   "roadmap_assignees_v1": {
@@ -3304,13 +3319,18 @@
         "tier": "primary"
       },
       {
+        "slug": "auth",
+        "name": "Auth & Subscription",
+        "tier": "primary"
+      },
+      {
         "slug": "infra",
         "name": "Infra, Performance & Security Hardening",
         "tier": "supporting"
       },
       {
         "slug": "billing",
-        "name": "Billing, Subscription & Fraud",
+        "name": "Fraud",
         "tier": "supporting"
       },
       {
@@ -4516,12 +4536,6 @@
       "startDate": "2045-11-08",
       "dueDate": "2045-12-20"
     },
-    "2331": {
-      "impact": "M",
-      "effort": "H",
-      "testing": "M",
-      "status": "backlog"
-    },
     "2332": {
       "startDate": "2048-02-26",
       "dueDate": "2048-04-08"
@@ -4606,24 +4620,14 @@
       "startDate": "2044-12-28",
       "dueDate": "2045-02-08"
     },
-    "2697": {
-      "impact": "H",
-      "effort": "H",
-      "testing": "H",
-      "startDate": "2026-10-01",
-      "dueDate": "2026-10-31"
-    },
     "2830": {
       "startDate": "2044-08-10",
       "dueDate": "2044-09-21"
     },
-    "2908": {
+    "2909": {
       "impact": "M",
-      "effort": "M",
-      "testing": "M",
-      "prio": "P1",
-      "startDate": "2026-11-02",
-      "dueDate": "2026-11-30"
+      "testing": "H",
+      "effort": "M"
     },
     "2910": {
       "startDate": "2042-03-19",
@@ -4636,13 +4640,6 @@
       "prio": "P3",
       "status": "next"
     },
-    "2970": {
-      "impact": "H",
-      "effort": "H",
-      "testing": "H",
-      "startDate": "2026-11-02",
-      "dueDate": "2026-11-30"
-    },
     "2974": {
       "startDate": "2063-05-23",
       "dueDate": "2063-07-04"
@@ -4650,11 +4647,6 @@
     "3062": {
       "startDate": "2030-08-14",
       "dueDate": "2030-09-25"
-    },
-    "3146": {
-      "impact": "H",
-      "effort": "H",
-      "testing": "H"
     },
     "3161": {
       "status": "now",
@@ -4665,16 +4657,14 @@
       "startDate": "2042-12-24",
       "dueDate": "2043-02-04"
     },
-    "3183": {
-      "status": "backlog",
-      "prio": "P1"
-    },
     "3199": {
       "impact": "H",
       "effort": "M",
       "testing": "M",
       "prio": "P3",
-      "status": "next"
+      "status": "next",
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
     },
     "3200": {
       "status": "backlog"
@@ -4700,11 +4690,6 @@
       "devEffortHours": 80,
       "qaTestingHours": 40
     },
-    "3327": {
-      "impact": "L",
-      "effort": "L",
-      "testing": "L"
-    },
     "3412": {
       "startDate": "2037-10-21",
       "dueDate": "2037-12-02"
@@ -4727,14 +4712,6 @@
       "startDate": "2037-09-16",
       "dueDate": "2037-10-28"
     },
-    "3727": {
-      "impact": "H",
-      "effort": "H",
-      "testing": "M",
-      "startDate": "2026-11-02",
-      "dueDate": "2026-11-30",
-      "status": "now"
-    },
     "3732": {
       "impact": "H",
       "effort": "M",
@@ -4754,6 +4731,10 @@
       "impact": "H",
       "effort": "H",
       "testing": "M"
+    },
+    "3799": {
+      "startDate": "2026-11-30",
+      "dueDate": "2026-12-06"
     },
     "3830": {
       "impact": "H",
@@ -4810,13 +4791,6 @@
       "startDate": "2037-08-12",
       "dueDate": "2037-09-23"
     },
-    "4432": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-11-30",
-      "impact": "M",
-      "effort": "H",
-      "testing": "M"
-    },
     "4433": {
       "startDate": "2037-07-08",
       "dueDate": "2037-08-19"
@@ -4845,93 +4819,15 @@
       "startDate": "2036-12-10",
       "dueDate": "2037-01-21"
     },
-    "4440": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
-      "effort": "M",
-      "testing": "H"
-    },
-    "4441": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
-      "effort": "M",
-      "testing": "H",
-      "prio": "P1"
-    },
-    "4442": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
-      "effort": "M",
-      "testing": "H"
-    },
-    "4443": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
-      "effort": "M",
-      "testing": "H"
-    },
-    "4444": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
-      "effort": "M",
-      "testing": "H"
-    },
-    "4445": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
-      "effort": "M",
-      "testing": "H"
-    },
-    "4446": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
-      "effort": "M",
-      "testing": "H",
-      "assigneeId": 16,
-      "qa": [
-        5
-      ]
-    },
     "4451": {
       "impact": "M",
       "effort": "M",
       "testing": "L"
     },
-    "4455": {
-      "prio": "P1",
-      "impact": "M",
-      "testing": "H",
-      "effort": "M",
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21"
-    },
     "4456": {
       "impact": "H",
       "effort": "H",
       "testing": "H"
-    },
-    "4457": {
-      "impact": "H",
-      "effort": "H",
-      "testing": "H",
-      "startDate": "2026-11-02",
-      "dueDate": "2026-11-30",
-      "prio": "P1"
-    },
-    "4458": {
-      "impact": "M",
-      "prio": "P1",
-      "effort": "M",
-      "testing": "H",
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21"
     },
     "4459": {
       "prio": "P1",
@@ -4941,11 +4837,11 @@
       "startDate": "2026-11-02",
       "dueDate": "2026-12-21"
     },
-    "4517": {
-      "status": "now",
-      "impact": "M",
-      "effort": "M",
-      "testing": "H",
+    "4521": {
+      "startDate": "2026-10-01",
+      "dueDate": "2026-10-31"
+    },
+    "4522": {
       "startDate": "2026-10-01",
       "dueDate": "2026-10-31"
     },
@@ -4957,75 +4853,90 @@
       "startDate": "2026-10-01",
       "dueDate": "2026-10-31"
     },
-    "4528": {
-      "impact": "M",
-      "effort": "M",
-      "testing": "H",
-      "startDate": "2026-10-01",
-      "dueDate": "2026-10-31",
-      "responsibleId": 25
-    },
-    "4529": {
-      "status": "now",
-      "impact": "M",
-      "effort": "M",
-      "testing": "H",
-      "startDate": "2026-10-01",
-      "dueDate": "2026-10-31"
-    },
     "4557": {
       "impact": "H",
       "effort": "M",
       "testing": "M"
     },
-    "4625": {
-      "responsibleId": 14,
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
+    "4894": {
+      "testing": "H",
+      "effort": "M",
+      "impact": "H"
+    },
+    "4916": {
+      "impact": "M",
+      "effort": "M",
+      "testing": "M"
+    },
+    "4918": {
+      "testing": "M",
+      "effort": "M",
+      "impact": "L"
+    },
+    "5045": {
+      "testing": "M",
+      "effort": "M",
+      "impact": "M"
+    },
+    "5086": {
       "impact": "M",
       "effort": "H",
       "testing": "H"
     },
-    "4659": {
-      "impact": "M",
+    "5110": {
+      "testing": "M",
+      "effort": "M",
+      "impact": "L"
+    },
+    "5195": {
+      "impact": "H",
+      "effort": "M",
+      "testing": "M"
+    },
+    "5234": {
+      "impact": "H",
+      "effort": "M",
+      "testing": "L"
+    },
+    "5237": {
+      "testing": "M",
+      "effort": "M",
+      "impact": "L"
+    },
+    "5247": {
+      "testing": "M",
+      "effort": "M",
+      "impact": "L"
+    },
+    "5254": {
+      "impact": "L",
       "effort": "L",
-      "testing": "L",
-      "startDate": "2026-11-02",
-      "dueDate": "2026-11-30"
+      "testing": "L"
     },
-    "4862": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
-      "effort": "M",
+    "5259": {
+      "impact": "H",
+      "effort": "H",
       "testing": "H"
     },
-    "4863": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
-      "effort": "M",
-      "testing": "H"
+    "5280": {
+      "impact": "L",
+      "effort": "L",
+      "testing": "L"
     },
-    "4864": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
+    "5291": {
+      "testing": "M",
       "effort": "M",
-      "testing": "H"
+      "impact": "M"
     },
-    "4865": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
-      "effort": "M",
-      "testing": "H"
+    "5321": {
+      "effort": "M"
     },
-    "4866": {
-      "startDate": "2026-11-02",
-      "dueDate": "2026-12-21",
-      "impact": "M",
-      "effort": "M",
+    "5323": {
+      "effort": "M"
+    },
+    "5329": {
+      "impact": "H",
+      "effort": "H",
       "testing": "H"
     }
   },
@@ -6424,6 +6335,1368 @@
       ],
       "researchCited": [],
       "ts": 1792675150518,
+      "override": {}
+    },
+    "4894": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 12,
+      "qaHours": 8,
+      "evidence": [
+        "apps/omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/conversations/chat-room/mention-navigator/MentionNavigatorPopover.tsx",
+        "apps/omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/conversations/chat-room/mention-navigator/MentionNavigatorButton.tsx",
+        "apps/omnichannel-satuinbox-fe/apps/omnichannel/services/conversation/use-account-channel-mentions.service.ts",
+        "apps/omnichannel-satuinbox-fe/apps/omnichannel/hooks/conversation/cache-handler/use-update-unread-count.ts",
+        "apps/omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/conversations/chat-lists/chat-item/ConversationCard.tsx",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/repositories/message.repository.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/services/message.service.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/utils/mention.util.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/processors/inbound-message.processor.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/services/conversation.service.ts",
+        "omnichannel-satuinbox-be/apps/api-gateway/src/app/conversation/conversation.controller.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/repositories/message.repository.spec.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/services/message.service.account-mentions.spec.ts",
+        "omnichannel-satuinbox-be/apps/api-gateway/src/app/conversation/conversation.controller.account-mentions.spec.ts"
+      ],
+      "analogs": [
+        "omnichannel-satuinbox-be/apps/whatsapp/src/app/utils/baileys-mentions.util.spec.ts",
+        "omnichannel-satuinbox-be/apps/conversation-service/src/app/controllers/message.controller.spec.ts"
+      ],
+      "reasoning": "Fitur Mention History sudah ada end-to-end (FE MentionNavigator + GET /conversation/:id/account-mentions → message.service.listAccountChannelMentions → repository.findAccountChannelMentions), jadi ini 'update': bug ada di ketidaksesuaian predikat. Predikat increment badge (messageMentionsAccountChannel di mention.util.ts) match via mentionAll/mentions.phone/resolvedJid/jid, tapi query history hanya cek mentionAll, mentions.phone $in, resolvedJid regex, plus filter sender.type=CLIENT dan gate conversation.isGroup yang tidak dipakai jalur increment — mention yang match hanya via jid/LID tak-teresolusi atau data isGroup/sender.type tak konsisten membuat panel kosong sementara badge muncul. Perbaikan = alignment predikat query vs increment (+ normalisasi phone/JID), review gate isGroup/sender.type, dan pastikan mark-read (unreadMentionCount:0 di conversation.repository) tak menghapus jejak mention (history berbasis message sudah cukup bila query benar). Estimasi dev 12 jam (analisis data DEV, fix repository+service+util, extend 3 layer spec), QA 8 jam (uji grup WA nyata: badge→buka room→history, @all, pagination, mark-read, regresi chat list).",
+      "assumptions": [
+        "Kondisi data DEV membentuk mention yang di-badge lewat jalur yang tidak di-cover query history (jid-only/LID unresolved atau mismatch isGroup/sender.type) — perlu verifikasi 1 dokumen message contoh di DEV untuk memastikan field penyebab persisnya",
+        "Perbaikan cukup di query/predicate + guard FE tanpa migrasi data; jika ternyata mentions.phone tersimpan tak ternormalisasi, tambah +2 jam dev untuk backfill/normalisasi"
+      ],
+      "researchCited": [],
+      "ts": 1794380264432,
+      "override": {}
+    },
+    "4916": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 6,
+      "qaHours": 5,
+      "evidence": [
+        "be/apps/broadcast-service/src/app/repositories/broadcast.repository.ts",
+        "be/apps/analytics-service/src/app/services/broadcast-campaign-pipeline.builder.ts",
+        "be/apps/analytics-service/src/app/services/configurable-export.service.ts",
+        "be/apps/api-gateway/src/app/broadcast/dto/get-list-broadcast.dto.ts",
+        "fe/apps/omnichannel/components/molecules/broadcast/FilterDate.tsx",
+        "fe/apps/omnichannel/utils/statistic/broadcast-export-params.ts",
+        "fe/packages/helpers/src/format-date-time.ts"
+      ],
+      "analogs": [
+        "fe/apps/omnichannel/components/molecules/broadcast/FilterDate.tsx#getEndDate (normalisasi single-day +1 hari, pola perbaikan yang sudah ada)",
+        "be/apps/analytics-service/src/app/services/configurable-export.service.spec.ts (test date-range applyDateRange, template regression test)"
+      ],
+      "reasoning": "Match kuat: modul Broadcast List, filter tanggal, dan export XLSX semua sudah ada, jadi ini bug update (high confidence). Akar bug konsisten di kode: FE FilterDate mengirim endDate via formatAPIDate 'yyyy-MM-dd' (tengah malam awal hari) tanpa end-of-day kecuali kasus single-day, lalu BE memakai $lte: new Date(endDate) di broadcast.repository (list & summary) dan analytics-service (broadcast-campaign-pipeline.builder, configurable-export.applyDateRange) — sehingga record 31 Agustus setelah 00:00 ter-exclude saat filter 1–31, dan muncul saat range melewati 1 Sep; celah boundary yang sama antara list dan export menjelaskan mismatch UI vs XLSX. Perbaikan kecil tapi tersebar di 2 service (broadcast-service, analytics-service) + FE filter/params, plus unit test boundary baru (repository belum punya spec date-filter).",
+      "assumptions": [
+        "Perbaikan diarahkan ke konsistensi boundary end-of-day/exclusive-next-day di sisi BE (atau normalisasi FE+export params) tanpa mengubah kontrak API startDate/endDate",
+        "QA mencakup regresi range: single-day, akhir bulan (28/30/31), cross-month, dan paritas isi UI vs XLSX pada timezone WIB",
+        "Tidak ada perubahan skema DB; estimasi asumsi scope hanya normalisasi filter tanggal, bukan revamp filter"
+      ],
+      "researchCited": [],
+      "ts": 1794381497627,
+      "override": {}
+    },
+    "5045": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 8,
+      "qaHours": 6,
+      "evidence": [
+        "apps/omnichannel/hooks/conversation/message-handler/use-jump-to-quoted-message.ts",
+        "apps/omnichannel/stores/conversation/message.store.ts",
+        "apps/omnichannel/components/pages/ManageConversationPage.tsx",
+        "apps/omnichannel/components/molecules/conversations/chat-lists/ConversationChatLists.tsx",
+        "apps/omnichannel/components/molecules/conversations/chat-lists/chat-item/ConversationCard.tsx",
+        "apps/omnichannel/hooks/conversation/message-handler/use-chatroom-message-action.ts",
+        "apps/omnichannel/hooks/conversation/use-conversation-room-detail.ts"
+      ],
+      "analogs": [
+        "apps/omnichannel/hooks/conversation/message-handler/use-chatroom-message-action.ts#handleSelectConversation (jalur sinkronisasi list+URL yang sudah benar)",
+        "apps/omnichannel/hooks/conversation/message-handler/use-jump-to-quoted-message.ts (mesin jump cross-room reply-privately dari parent #4524)"
+      ],
+      "reasoning": "Match kuat 'update': seluruh mesin reply-privately jump sudah ada — useJumpToQuotedMessage/handleReplyClick/pendingJumpMessage di use-jump-to-quoted-message.ts dan message.store.ts, highlight list dari activeConversation.id di ConversationChatLists.tsx, dan sync URL id di ManageConversationPage.tsx. Bug murni state-sync: jalur jump (router.push ke /conversation/all?id=group) tidak menjalankan rangkaian sinkronisasi lengkap seperti handleSelectConversation (leave room lama + setActiveConversation + URL params + selected state), sehingga list/highlight/URL tertinggal di conversation personal. Blast radius kecil-menengah: ~4-7 file FE (jump hook, message store, ManageConversationPage, ConversationChatLists/ConversationCard, kemungkinan use-conversation-room-detail ref edge-case), call-site handleReplyClick 1 (ConversationChatRoomMessage), tanpa test existing sehingga QA manual penuh. Tidak ada indikasi perubahan BE (room sudah pindah benar, data quoted.conversationId sudah tersedia).",
+      "assumptions": [
+        "Perbaikan murni di FE; BE tidak berubah karena navigasi room dan data reply-privately sudah bekerja",
+        "Tidak ada unit/integration test FE untuk jump-quoted-message sehingga QA berbasis manual regression",
+        "Regresi QA mencakup: jump reply-privately lintas room, highlight list, URL/selected state, dan normal conversation switching (klik list, filter, section nav)",
+        "Estimasi dev termasuk investigasi edge-case: group conversation tidak ada di list filter aktif (perlu fetch/append ke cache list)"
+      ],
+      "researchCited": [],
+      "ts": 1794364988576,
+      "override": {}
+    },
+    "5086": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 18,
+      "qaHours": 36,
+      "evidence": [
+        "be/apps/payment-service/src/app/constants/base.constant.ts",
+        "be/apps/payment-service/src/app/services/gateway.service.ts",
+        "be/apps/payment-service/src/app/services/payment.service.ts",
+        "be/apps/payment-service/src/app/services/subscription.service.ts",
+        "be/apps/payment-service/src/app/services/billing.service.ts",
+        "be/apps/payment-service/src/app/processors/subscription-expiry.processor.ts",
+        "be/apps/payment-service/src/app/processors/downgrade-transition.processor.ts",
+        "be/apps/payment-service/src/app/services/apibayar-reference.spec.ts",
+        "be/apps/api-gateway/src/app/payment/payment.controller.ts",
+        "be/apps/api-gateway/src/app/payment/decorators/payment.decorators.ts",
+        "be/apps/api-gateway/src/app/payment/dto/create-subscription.dto.ts",
+        "be/apps/channel-service/src/app/services/account-channel-group.service.ts",
+        "fe/apps/omnichannel/constants/settings/billing.constant.ts",
+        "fe/apps/omnichannel/components/molecules/settings/billing/manage-package/CostSummaryPanel.tsx",
+        "fe/apps/omnichannel/components/molecules/settings/billing/manage-package/AddonSelectionSection.tsx",
+        "fe/apps/omnichannel/hooks/payment/useSingleFlight.ts",
+        "fe/apps/omnichannel/components/molecules/settings/billing/modal/TopUpModal.tsx"
+      ],
+      "analogs": [
+        "be:GATEWAY_AMOUNT_LIMIT (MIN 10rb/MAX 1Mrd) + validasi di gateway.service.ts sbagai baseline limit per-method",
+        "fe:ADDON_QUANTITY_LIMIT {MIN:0,MAX:100} di billing.constant.ts sbagai baseline limit add-on",
+        "be:apibayar-reference.spec.ts (408 baris, uji limit & referenceId) sbagai template test",
+        "fe:useSingleFlight.ts + @Throttle api-gateway sbagai baseline anti double-charge"
+      ],
+      "reasoning": "Semua area T-1..T-9 punya match kuat di kode existing (subscription.service.ts 2.489 baris: proration/change-package, gracePeriodDate endDate+10 hari, expiry & reminder processor), jadi 'update' — WP ini eksekusi QA plus perbaikan gap kecil. Gap nyata dari grep: tidak ada limit per-method (QRIS/BT/VA) — hanya limit global 10rb–1Mrd; DTO qty add-on tanpa validasi Max (baru clamp FE 100); dan tidak ada idempotency guard khusus change-package (baru Throttle + useSingleFlight). Dev 18 jam menutup gap-gap itu; QA 36 jam untuk 9 area uji lintas payment-service, channel-service, notification-service di jalur uang.",
+      "assumptions": [
+        "Nilai limit QRIS/BT/VA per-method dan batas qty add-on (T-9) butuh keputusan produk — devHours mengasumsikan enforcement config kecil, bukan fitur baru",
+        "Uji T-5/T-6 (grace period & expired) butuh manipulasi tanggal/staging atau koordinasi waktu nyata (endDate+10 hari)",
+        "Uji T-1..T-3 pakai sandbox/APIBayar asli; perilaku disable widget diasumsikan di sisi widget pembayaran pihak ketiga + FE TopUpModal",
+        "Jika T-7 terbukti channel account tidak turun saat add-on dihapus, perbaikan cross-service (payment-service→channel-service) di luar 18 jam dev — estimasi hanya mencakup kasus gap yang teridentifikasi"
+      ],
+      "researchCited": [],
+      "ts": 1794379893477,
+      "override": {}
+    },
+    "5089": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 440,
+      "qaHours": 250,
+      "evidence": [
+        "be/apps/auth-service/src/app/app.controller.ts",
+        "be/apps/auth-service/src/app/app.service.ts",
+        "be/apps/auth-service/src/app/services/session.service.ts",
+        "be/apps/auth-service/src/app/services/jwt-token.service.ts",
+        "be/apps/auth-service/src/app/controllers/role.controller.ts",
+        "be/apps/api-gateway/src/guards/api-key.guard.ts",
+        "be/apps/api-gateway/src/guards/ws-auth.guard.ts",
+        "be/apps/api-gateway/src/app/auth/auth.controller.ts",
+        "be/apps/api-gateway/src/app/auth/dtos/register.dto.ts",
+        "be/apps/people-service/src/app/services/member.service.ts",
+        "be/apps/payment-service/src/app/services/subscription.service.ts",
+        "be/apps/payment-service/src/app/services/wallet.service.ts",
+        "be/apps/payment-service/src/app/services/gateway.service.ts",
+        "be/apps/payment-service/src/app/services/payment.service.ts",
+        "fe/apps/omnichannel/proxy.ts",
+        "fe/apps/omnichannel/components/pages/ManageOnboardingPage.tsx",
+        "fe/apps/omnichannel/constants/rbac.ts",
+        "fe/apps/omnichannel/components/molecules/settings/billing"
+      ],
+      "analogs": [
+        "be/apps/payment-service/src/app/services/subscription.service.ts (lifecycle, 37 methods)",
+        "be/apps/payment-service/src/app/processors/subscription-expiry.processor.ts",
+        "be/apps/payment-service/src/app/services/gateway.service.ts (APIBayar /widget/token/server)",
+        "be/apps/auth-service/src/app/services/jwt-token.service.ts (session/JWT)",
+        "fe/apps/omnichannel/components/molecules/settings/billing (5384 LOC baseline UI)",
+        "be/apps/api-gateway/src/app/auth/dtos/reset-password.dto.ts (recovery pattern)"
+      ],
+      "reasoning": "Blast radius nyata: 5 microservice (auth, people, payment, company, notification) + api-gateway + FE, dengan fondasi kuat yang sudah ada (subscription.service 2489 LOC, api-key.guard, ws-auth.guard, wallet.handleTopupWebhook, member.deactivateOrganizationMembers) sehingga klasifikasi 'update'. Namun sejumlah inti masih 0% (owner-ceiling RBAC, set-credential, email-first 2-step, widget pending, KYB) sehingga separuh lebih effort adalah build baru dan confidence diturunkan ke medium. Estimasi dijumlah per 9 child WP: hardening/session ~40h, register email-first ~40h, RBAC owner-ceiling ~60h, widget+pending ~48h, lifecycle gating (HIGHEST) ~64h, KYB ~48h, recovery ~32h, UI cross-screen ~64h, Lincah OAuth ~40h. QA dinaikkan untuk area money (P4/P5) dan lintas-regresi auth (P1/P5).",
+      "assumptions": [
+        "Unit jam-orang, OP workday 8 jam; dev dan QA terpisah",
+        "devHours/qaHours = total keseluruhan Epic 5089 (akumulasi 9 child)",
+        "Widget APIBayar = launcher + pending-state; UI metode pembayaran dibangun di widget (D5), bukan di SatuInbox",
+        "KYB manual admin toggle (D-P6-2) tanpa integrasi dokumen otomatis",
+        "Lincah OAuth dinilai fitur baru (tidak ada infrastruktur OAuth login di auth-service)",
+        "Uji regresi wajib lintas 5 microservice + FE middleware proxy.ts"
+      ],
+      "researchCited": [],
+      "ts": 1793353124123,
+      "override": {}
+    },
+    "5090": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 26,
+      "qaHours": 15,
+      "evidence": [
+        "apps/auth-service/src/app/strategies/refresh.strategy.ts",
+        "apps/auth-service/src/app/schemas/session.schema.ts",
+        "apps/auth-service/src/app/services/session.service.ts",
+        "apps/auth-service/src/app/app.controller.ts",
+        "apps/auth-service/src/app/dto/update-session.dto.ts",
+        "apps/api-gateway/src/app/auth/auth.controller.ts",
+        "apps/api-gateway/src/strategies/jwt.strategy.ts",
+        "apps/api-gateway/src/websocket/services/auth.service.ts",
+        "apps/api-gateway/src/websocket/controllers/notification-emit.controller.ts",
+        "apps/omnichannel/app/api/auth/[...nextauth]/authOption.ts",
+        "apps/omnichannel/helpers/refresh-access-token.ts",
+        "apps/omnichannel/hooks/useAxiosPrivateApi.ts",
+        "apps/omnichannel/hooks/auth/useManageAuthAPIRequest.ts"
+      ],
+      "analogs": [
+        "apps/api-gateway/src/websocket/controllers/notification-emit.controller.ts (pola RMQ MessagePattern -> emit room user:{userId}, jadi template socket-disconnect-on-invalidation)",
+        "apps/auth-service/src/app/services/session.service.ts (deleteActiveSessionByUserId/deleteAllSessionsByUserId/setSessionInvalidationReason = baseline revoke sesi)",
+        "apps/api-gateway/src/app/auth/auth.controller.ts (logout :343 + GET /me :264 existing = baseline logout scope & bootstrap gate)"
+      ],
+      "reasoning": "Update, bukan fitur baru: seluruh surface auth/session sudah ada dan terverifikasi di repo — refresh.strategy.ts:94-105 memang hanya cek isActive (nol perbandingan token), app.controller.ts:923 memangkas expiresAt ke ONE_DAY vs ONE_WEEK di :814 (bug nyata, dan refresh token sudah rotate per refresh di :927 jadi reuse-detection cukup bandingkan hash), session.schema menyimpan refreshToken plaintext, dan room user:{userId} sudah ada (websocket/services/auth.service.ts:172). Blast radius terbesar = item session management (endpoint/gRPC baru + UI FE, proto ikut) dan WS disconnect-on-invalidation; sisanya edit kecil terarah di auth-service + 2 call-site refresh FE. QA tinggi karena test existing nyaris nol (11 it() di auth-service, ~0 di api-gateway auth), sensitif keamanan, dan verifikasi multi-device/socket harus dibangun dari nol.",
+      "assumptions": [
+        "Refresh token sudah rotate per refresh (handleSessionUpdate app.controller.ts:927) — reuse-detection cukup SHA-256(token masuk) != session.refreshTokenHash -> revoke semua sesi user; tanpa token-versioning tambahan.",
+        "Hash SHA-256 tanpa salt cukup (token acak high-entropy); sesi aktif lama invalid saat deploy -> re-login sekali, dicatat di release note.",
+        "Item 6 (socket-disconnect-on-invalidation) shared implementasi dengan P5-N10; jika effort dibagi dengan P5, kurangi ~2-3 jam dev dari WP ini.",
+        "UI session management diasumsikan masuk ke halaman settings/profile FE yang sudah ada; jika harus bikin section navigasi baru, +2 jam dev.",
+        "Logout default berubah jadi this-device = perubahan perilaku publik, dicakup QA + komunikasi release note (tanpa effort dev tambahan).",
+        "Tidak ada perubahan shape JWT/session untuk route lain (constraint regression, dicek QA)."
+      ],
+      "researchCited": [],
+      "ts": 1793352240165,
+      "override": {}
+    },
+    "5091": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 44,
+      "qaHours": 22,
+      "evidence": [
+        "apps/auth-service/src/app/app.service.ts",
+        "apps/auth-service/src/app/app.controller.ts",
+        "apps/auth-service/src/app/schemas/auth.schema.ts",
+        "apps/auth-service/src/app/schemas/session.schema.ts",
+        "apps/api-gateway/src/app/auth/dtos/register.dto.ts",
+        "apps/api-gateway/src/app/auth/auth.controller.ts",
+        "apps/api-gateway/src/strategies/jwt.strategy.ts",
+        "libs/proto-types/src/lib/auth.ts",
+        "apps/company-service/src/app/controllers/company.controller.ts",
+        "apps/company-service/src/app/services/company.service.ts",
+        "libs/common/src/lib/constants/base.constant.ts",
+        "apps/omnichannel/components/molecules/register/RegisterForm.tsx",
+        "apps/omnichannel/components/pages/auth/ManageRegisterPage.tsx",
+        "apps/omnichannel/validations/register/registerSchema.ts",
+        "apps/omnichannel/services/useActionAuth.service.ts",
+        "apps/omnichannel/hooks/auth/useRegisterForm.ts",
+        "apps/omnichannel/proxy.ts"
+      ],
+      "analogs": [
+        "validateMemberOnboarding (apps/auth-service/src/app/app.service.ts:187) sebagai basis POST /auth/complete-registration",
+        "validateAndUpdateEmailToken + expiry TTL (app.service.ts:172-180, auth.schema.ts) untuk token binding + auto-expire",
+        "resendMemberAuthToken (app.service.ts:~1063) untuk pola resend token",
+        "useRegisterMember/reset-password FE (components/molecules/reset-password) sebagai pola email-first"
+      ],
+      "reasoning": "Update besar pada register flow eksistensi penuh: register() (app.service.ts:153), RegisterDto 5 field (register.dto.ts:23-56), status WAITING_APPROVAL di auth+session schema dan COMPANY_REGISTERED handler (app.controller.ts:504-511) terverifikasi; perubahan RegisterRequest menyentuh 20 call-site di 5 file (proto, auth-service, api-gateway) dan OnboardingStatusEnum masuk JWT -> proxy.ts:406 (blast radius semua route). businessCategory 0 hit (field baru), endpoint complete-registration belum ada (adaptasi validateMemberOnboarding), dan praktis tidak ada test existing untuk auth (hanya spec libs/e2e non-auth) sehingga QA harus bangun suite dari nol. Dev ~44 jam: rewrite register+split DTO+anti-enumeration (12), complete-registration+jenis usaha field (7), skip-approval non-custom (5), rate-limit per-endpoint (3), email normalization + migrasi 4 langkah dry-run/backup (9), token binding+TTL (4), FE 2-step+D3 (12), koordinasi mobile breaking DTO (2). QA ~22 jam: regression status-onboarding blast radius penuh, custom/KYB tetap approve, rate-limit, TTL expiry, case-insensitive uniqueness, migrasi staging, e2e baru.",
+      "assumptions": [
+        "Definisi non-custom vs KYB/custom final di Reviewer Gate A; custom tetap jalur manual PATCH approve",
+        "Migrasi normalisasi email butuh maintenance window + backup penuh; konflik duplikat case-insensitive (User@X vs user@x) diselesaikan manual",
+        "Mobile app (breaking RegisterDto) di-update terpisah; QA hanya smoke lintas-platform",
+        "Template email baru (verifikasi + 'sudah terdaftar' generik) via notification-service SES sudah ada infrastruktur"
+      ],
+      "researchCited": [],
+      "ts": 1793354026115,
+      "override": {}
+    },
+    "5092": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 24,
+      "qaHours": 12,
+      "evidence": [
+        "apps/api-gateway/src/app/member/member.controller.ts",
+        "apps/people-service/src/app/services/member.service.ts",
+        "apps/people-service/src/app/schemas/member.schema.ts",
+        "apps/auth-service/src/app/services/role.service.ts",
+        "apps/auth-service/src/app/app.controller.ts",
+        "apps/company-service/src/app/schemas/company.schema.ts",
+        "libs/common/src/lib/decorators/index.ts",
+        "libs/common/src/lib/enums/index.ts",
+        "apps/people-service/src/app/services/member.service.spec.ts",
+        "apps/people-service/src/app/controllers/member.controller.spec.ts",
+        "apps/omnichannel/components/molecules/member/InputSelectRole.tsx",
+        "apps/omnichannel/components/molecules/member/ModalInviteMember.tsx",
+        "apps/omnichannel/components/molecules/member/ModalChangeRole.tsx",
+        "apps/omnichannel/hooks/member/use-manage-member-api-request.ts"
+      ],
+      "analogs": [
+        "libs/common/src/lib/decorators/index.ts (RequirePermissions/RequireRoles) + apps/api-gateway/src/guards/permission.guard.ts — pola guard write-path",
+        "apps/people-service/src/app/services/member.service.ts:874-910 (updateRoleMember: extractRole + RoleInfo denormalized + emit MEMBER_ROLE_UPDATED) — pola re-sync RoleInfo + invalidasi sesi",
+        "apps/auth-service/src/app/app.controller.ts:593 (handleEventChangeRole → appService.updateRole) — pola session invalidation existing",
+        "InputSelectRole.tsx sudah punya prop exclude — analog filter dropdown FE"
+      ],
+      "reasoning": "Update (high confidence): semua write-path dan file terkait ketemu persis (invite member.controller.ts:194, updateRoleMember :261, RoleInfo member.schema.ts:117-145), tapi grep ceiling|isSubset nol hit = guard util subset benar-benar baru. Blast radius nyata: ~10 file BE lintas 3 service (people, auth, company untuk fetch role owner via company.owner.userId) + 4 file FE; porsi terbesar adalah reconcile async owner-turun (strip member + re-sync RoleInfo + invalidasi sesi via event MEMBER_ROLE_UPDATED yang sudah ada). Test spec member.service/controller sudah ada sebagai baseline QA; dev 24 jam terverifikasi dari scope 6 item, QA 12 jam karena RBAC inti butuh regresi lintas fitur + matriks ceiling.",
+      "assumptions": [
+        "'owner turun' = permission role owner dikurangi via updatePermissions (role.service.ts:223) → memicu reconcile async",
+        "Ceiling = subset permission[] role tujuan terhadap permission role owner (owner = company.owner.userId, role-nya ADMIN)",
+        "SUPER_ADMIN bypass di level guard, tanpa perubahan schema/proto",
+        "Gating subscription member (item 6, lihat P5) masih dependency; estimasi ~2 jam hook sederhana, bisa bergeser jika P5 mengubah kontrak",
+        "Tidak ada perubahan proto — payload roleId sudah ada"
+      ],
+      "researchCited": [],
+      "ts": 1793351871721,
+      "override": {}
+    },
+    "5093": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 24,
+      "qaHours": 11,
+      "evidence": [
+        "apps/payment-service/src/app/services/wallet.service.ts",
+        "apps/payment-service/src/app/repositories/wallet.repository.ts",
+        "apps/payment-service/src/app/services/payment.service.ts",
+        "apps/payment-service/src/app/services/gateway.service.ts",
+        "apps/payment-service/src/app/repositories/wallet-transaction.repository.ts",
+        "apps/payment-service/src/app/services/reminder-schedule.service.ts",
+        "apps/payment-service/src/app/controllers/payment.controller.spec.ts",
+        "apps/omnichannel/helpers/payment.ts",
+        "apps/omnichannel/components/molecules/settings/billing/modal/TopUpModal.tsx",
+        "apps/omnichannel/components/molecules/settings/billing/table/InvoiceTableColumn.tsx",
+        "apps/omnichannel/components/molecules/settings/billing/manage-package/ManagePackageContent.tsx",
+        "apps/omnichannel/hooks/payment/usePaymentApi.ts"
+      ],
+      "analogs": [
+        "apps/payment-service/src/app/processors/subscription-expiry.processor.ts",
+        "apps/payment-service/src/app/processors/auto-renewal.processor.ts",
+        "apps/omnichannel/helpers/payment.ts (openPaymentWidget launcher topup)",
+        "apps/payment-service/src/app/services/wallet.service.ts:164 (cancelPendingByCompany cleanup)"
+      ],
+      "reasoning": "Update pada payment-service yang sudah matang: terverifikasi handleTopupWebhook (wallet.service.ts:459-509) tidak guard status sebelum updateToken ($inc murni di wallet.repository.ts:88) — bug P0 nyata; requestPaymentBill (payment.service.ts:520) create paymentLog Pending tanpa dedupe; gateway.service.ts hanya punya /widget/token/server tanpa endpoint inquiry. Analog kuat tersedia untuk semua item (processor expiry, widget launcher di TopUpModal:235/InvoiceTableColumn:70), tapi test existing hanya getPaymentInfo sehingga QA harus menulis test money-path baru (webhook idempotency, expiry, proration regression). Estimasi dev 24 jam (8 item: P0 guard 1.5, expiry processor 5, pending dedupe 2, tombol Batalkan 3.5, D5 launcher 4.5, preselect plan 3.5, reconcile/fallback TTL 2, copy 2) + QA 11 jam (Testing H: regression upgrade/downgrade/renewal/voucher/auto-renewal + AC1-6).",
+      "assumptions": [
+        "APIBayar tidak punya endpoint inquiry (OQ-P4-1 terbuka) → reconcile via TTL expiry by-age; jika inquiry tersedia, tambah ~2-3 jam dev",
+        "Mesin subscribe (proration/upgrade/downgrade/renewal) tidak diubah — hanya regression safety",
+        "Frame pending & D5 ada di FE billing ManagePackage/Invoice flow; copy reminder/comeback lewat reminder-schedule pipeline yang sudah ada",
+        "ReferenceId contract asimetris (INV-TU-* vs paymentLog._id) dipertahankan tanpa perubahan"
+      ],
+      "researchCited": [],
+      "ts": 1793350216719,
+      "override": {}
+    },
+    "5094": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 54,
+      "qaHours": 34,
+      "evidence": [
+        "apps/auth-service/src/app/services/jwt-token.service.ts",
+        "apps/auth-service/src/app/app.controller.ts",
+        "apps/auth-service/src/app/app.service.ts",
+        "apps/auth-service/src/app/services/session.service.ts",
+        "apps/people-service/src/app/services/member.service.ts",
+        "apps/payment-service/src/app/services/subscription.service.ts",
+        "apps/payment-service/src/app/constants/subscription.constant.ts",
+        "apps/payment-service/src/app/processors/subscription-expiry.processor.ts",
+        "apps/api-gateway/src/guards/api-key.guard.ts",
+        "apps/api-gateway/src/guards/ws-auth.guard.ts",
+        "apps/api-gateway/src/strategies/jwt.strategy.ts",
+        "apps/omnichannel/proxy.ts",
+        "apps/omnichannel/constants/pages.ts"
+      ],
+      "analogs": [
+        "apps/omnichannel/proxy.ts:handleOnboardingRedirect (pola handler gating di firstRedirect chain)",
+        "apps/auth-service/src/app/services/session.service.ts:deleteAllSessionsByUserId + SessionInvalidationReasonEnum (infra invalidasi sesi sudah ada, dipakai ulang)",
+        "apps/people-service/src/app/services/member.service.ts:deactivateOrganizationMembers (baseline untuk reactivateOrganizationMembers)",
+        "apps/omnichannel/components/molecules/conversations/chat-room/DisconnectedAccountBanner.tsx (pola banner FE untuk pre-expiry)"
+      ],
+      "reasoning": "Semua komponen inti SUDAH ADA di repo (proxy chain, guard, JWT payload, flow deactivate) — klasifikasi update dengan confidence high; hanya reactivateOrganizationMembers, handler subscription-redirect, dan banner yang benar-benar baru. Blast radius besar tapi terkonsentrasi: 1 middleware FE untuk semua route, 1 guard API-key yang melayani 12 open-controller (perubahan cukup di guard, bukan per controller), infra SessionInvalidation + checkSessionInvalidation sudah ada sehingga item socket-disconnect tinggal menyambung event ke gateway. Estimasi dev 54 jam (terbesar: JWT claim + event-driven refresh ~10j, reactivate ~8j, proxy gate ~8j, per-userId gating ~6j, socket invalidation ~6j, banner ~5j, guards ~6j, cache-zero-perf + integrasi ~5j) dan QA 34 jam (regresi seluruh route proxy, 4 jalur deactivateAuthByUserId harus terjaga, boundary grace H-10, owner-vs-member, reaktivasi otomatis) — sejalan dengan ballpark brief +/-56 jam.",
+      "assumptions": [
+        "Reactivate memakai jalur event symmetric ke SUBSCRIPTION_EXPIRED (emit dari payment-service saat subscription kembali ACTIVE), dengan rekam siapa yang di-deactivate via subscription agar non-owner yang tadinya inactive by-choice tidak ikut diaktifkan",
+        "Event-driven refresh klaim subscription = force-refresh token saat event perubahan status, bukan fetch DB per request (zero-perf R3)",
+        "Scope FE hanya apps/omnichannel (apps/widget di luar scope gating owner/member)",
+        "Uji regresi proxy memakai suite eksisting + kasus manual terarah, bukan pembuatan test harness baru"
+      ],
+      "researchCited": [],
+      "ts": 1793350492773,
+      "override": {}
+    },
+    "5095": {
+      "category": "new",
+      "confidence": "high",
+      "devHours": 56,
+      "qaHours": 20,
+      "evidence": [
+        "omnichannel-satuinbox-be/apps/payment-service/src/app/schemas/package-pricing.schema.ts",
+        "omnichannel-satuinbox-be/apps/payment-service/src/app/repositories/package-pricing.repository.ts",
+        "omnichannel-satuinbox-be/proto/payment.proto",
+        "omnichannel-satuinbox-be/apps/payment-service/src/app/services/subscription.service.ts",
+        "omnichannel-satuinbox-be/apps/payment-service/src/app/services/payment.service.ts",
+        "omnichannel-satuinbox-be/apps/api-gateway/src/app/payment/payment.controller.ts",
+        "omnichannel-satuinbox-be/apps/api-gateway/src/app/system/template-pricing/system-template-pricing.controller.ts",
+        "omnichannel-satuinbox-be/apps/api-gateway/src/app/role/role.controller.ts",
+        "omnichannel-satuinbox-be/apps/auth-service/src/app/services/role.service.ts",
+        "omnichannel-satuinbox-be/apps/auth-service/src/app/app.controller.ts",
+        "omnichannel-satuinbox-be/apps/company-service/src/app/dto/register-company.dto.ts",
+        "omnichannel-satuinbox-be/apps/api-gateway/src/guards/api-key.guard.ts",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/pages/ManageOnboardingPage.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/components/molecules/settings/billing/manage-package/ManagePackageContent.tsx",
+        "omnichannel-satuinbox-fe/apps/omnichannel/constants/pages.ts"
+      ],
+      "analogs": [
+        "omnichannel-satuinbox-be/apps/api-gateway/src/app/system/template-pricing/system-template-pricing.controller.ts",
+        "omnichannel-satuinbox-be/apps/payment-service/src/app/services/subscription.service.ts#cancelPreviousSubscription",
+        "omnichannel-satuinbox-be/apps/payment-service/src/app/processors/downgrade-transition.processor.ts",
+        "omnichannel-satuinbox-be/apps/auth-service/src/app/app.controller.ts (onboarding approve/reject)"
+      ],
+      "reasoning": "Klasifikasi new: grep terverifikasi kybUnlocked=0 hit, tidak ada feature-flag infra sama sekali, proto/payment.proto tidak punya RPC manage package (hanya GetSubscriptionPackage), dan gateway role.controller.ts hanya expose GET — jadi surface superadmin assign custom package, flag per-company, companyId binding, dan expose permission editor semuanya baru. Update murni hanya fix REJECTED/APPROVED (ManageOnboardingPage.tsx 45 baris, hanya handle ONBOARDING+WAITING_APPROVAL) dan reuse upgrade engine (cancelPreviousSubscription + carry-over) untuk REPLACE B2C. Dev 56 jam = build-up per item (entry 3 + CS gate 5 + kybUnlocked 6 + assign/replace package 14 + companyId 5 + feature-flag tipis 8 + expose permission editor 4 + fix screen 6 + API-key owner-ceiling 5); QA 20 jam karena test infra tipis (payment-service hanya 3 spec, FE 0 file test) sehingga tenant-isolation, billing replace, dan RBAC ceiling diuji manual/semi-manual.",
+      "assumptions": [
+        "Feature-flag 'tipis' per-company = satu collection flag + satu read path consume, bukan platform flag penuh",
+        "SUPER_ADMIN role + decorator AdminOnly (libs/common) sudah ada, tidak bikin role/permission model baru",
+        "Jam belum termasuk governance (Change Intake Brief, Gate A, Requirement Package Freeze) dan sinkronisasi WP 2331",
+        "Endpoint manage package custom = surface baru di payment-service + gateway, tapi logika billing REPLACE memakai upgrade engine existing (jangan rewrite)"
+      ],
+      "researchCited": [],
+      "ts": 1793352835409,
+      "override": {}
+    },
+    "5096": {
+      "category": "new",
+      "confidence": "high",
+      "devHours": 18,
+      "qaHours": 7,
+      "evidence": [
+        "apps/api-gateway/src/app/auth/auth.controller.ts",
+        "apps/api-gateway/src/app/auth/dtos/index.ts",
+        "apps/auth-service/src/app/app.controller.ts",
+        "apps/auth-service/src/app/schemas/auth.schema.ts",
+        "apps/notification-service/src/app/constant/base.constant.ts",
+        "libs/security/src/lib/constants/security.constants.ts",
+        "proto/auth.proto",
+        "apps/omnichannel/validations/reset-password/reset-password.schema.ts",
+        "packages/i18n/src/translations/login/id.json",
+        "apps/omnichannel/hooks/auth/useRegisterForm.ts"
+      ],
+      "analogs": [
+        "apps/api-gateway/src/app/auth/auth.controller.ts (send-link-reset-password:416 → validate-reset-token:385 → reset-password:447)",
+        "apps/auth-service/src/app/app.controller.ts (validateEmailToken + emailVerificationToken single-use+expiry)",
+        "apps/api-gateway/src/app/widget/widget.open.controller.ts (@Throttle pattern)",
+        "apps/api-gateway/src/app/transcript/transcript.public.controller.ts (@Throttle pattern)"
+      ],
+      "reasoning": "Confirm email change 0 hit di BE (grep changeEmail/updateEmail/newEmail/oldEmail nihil di auth) dan 0 di FE — fitur murni baru; reset password as-built ada dan hanya dipertahankan. Baseline kuat: alur token reset-password (3 endpoint) + emailVerificationToken (single-use/expiry) di auth.schema.ts, jadi pola token dua-arah (old+new) ~2x kompleksitas reset flow; throttle 1/60s + 5/jam/email butuh counter per-email custom (global DEFAULT_RATE_LIMIT_MAX=100/menit, terverifikasi di security.constants.ts:51 dan send-email-verification:483 tanpa @Throttle). Dev 18j = BE flow+proto+notification templates ~10j, throttle custom ~2j, FE form+2 halaman konfirmasi+i18n ~5j, cek binding company/subscription + normalisasi email ~1j; QA 7j (regresi reset 30m, timing throttle, cross-account token, binding) dengan baseline spec ada di apps/auth-service/src/app/app.controller.spec.ts + app.service.spec.ts.",
+      "assumptions": [
+        "Token email-change disimpan sebagai field collection baru/di auth document mengikuti pola emailVerificationToken — tanpa microservice baru",
+        "Counter 5/jam/email perlu storage persisten (mongo/cache) karena @nestjs/throttler default tidak support per-email",
+        "FE sudah punya desain canvas CONFIRM EMAIL CHANGE (mobile+desktop) sehingga UI cukup implementasi, bukan eksplorasi desain",
+        "Company/subscription binding by userId, bukan email — item scope 'jangan rusak binding' hanya butuh verifikasi regresi, bukan perubahan struktur"
+      ],
+      "researchCited": [],
+      "ts": 1793372669616,
+      "override": {}
+    },
+    "5097": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 88,
+      "qaHours": 40,
+      "evidence": [
+        "apps/omnichannel/app/[locale]/(auth)/login/page.tsx",
+        "apps/omnichannel/app/[locale]/(auth)/register/page.tsx",
+        "apps/omnichannel/app/[locale]/(auth)/reset-password/page.tsx",
+        "apps/omnichannel/app/[locale]/(auth)/set-new-password/page.tsx",
+        "apps/omnichannel/app/[locale]/(auth)/verification-member/page.tsx",
+        "apps/omnichannel/components/molecules/login/LoginForm.tsx",
+        "apps/omnichannel/components/molecules/register/RegisterForm.tsx",
+        "apps/omnichannel/components/molecules/onboarding/OnboardingForm.tsx",
+        "apps/omnichannel/components/molecules/onboarding/OnboardingWaitingCondition.tsx",
+        "apps/omnichannel/components/molecules/onboarding/OnboardingBussinessNumberUpload.tsx",
+        "apps/omnichannel/app/[locale]/(main)/settings/subscriptions/manage-package/page.tsx",
+        "apps/omnichannel/app/[locale]/(main)/settings/subscriptions/payment-details/page.tsx",
+        "apps/omnichannel/components/molecules/settings/billing/manage-package/PlanSelectionSection.tsx",
+        "apps/omnichannel/components/molecules/settings/add-ons/modal/PaymentInfoModal.tsx",
+        "apps/omnichannel/hooks/billing/use-package-selection.ts",
+        "apps/omnichannel/hooks/payment/usePaymentApi.ts",
+        "apps/omnichannel/components/molecules/member/ModalInviteMember.tsx",
+        "apps/omnichannel/components/pages/auth/ManageMemberVerificationPage.tsx",
+        "BE:apps/payment-service/src/app/constants/subscription.constant.ts",
+        "BE:apps/payment-service/src/app/processors/subscription-expiry.processor.ts"
+      ],
+      "analogs": [
+        "apps/omnichannel/components/molecules/settings/billing/manage-package/PlanSelectionSection.tsx (pricing cards D4)",
+        "apps/omnichannel/components/molecules/settings/add-ons/modal/PaymentInfoModal.tsx (payment UI D5)",
+        "apps/omnichannel/components/molecules/onboarding/OnboardingWaitingCondition.tsx (KYB waiting/superadmin gate)",
+        "apps/widget/app/[locale]/no-access (lock screen)",
+        "apps/omnichannel/components/molecules/conversations/chat-room/chat-room-content/ExpiredConversationWindow.tsx (banner gating)"
+      ],
+      "reasoning": "Klasifikasi update: 6 dari 8 area match kuat file nyata — auth (login/register/reset/set-password/verification, ~40 file, 2.5k LOC), subscription/billing (manage-package/payment-details + ~40 file, 7.3k LOC), invite member (ModalInviteMember, ManageMemberVerificationPage). Blast radius total ~116 file TSX eksisting + ~15 layar baru (wizard D1-D3, D4/D5 + 3 result state, banner H-10 + lock screen, Contact CS gate, landing pricing D0) yang semua punya analog in-repo; BE payment-service sudah sediakan API (subscription-expiry.processor, package-pricing) sehingga asumsi minim perubahan BE. Estimasi dev 88 jam dari jumlah area×kompleksitas layar nyata (8 area, 87 frame), QA 40 jam manual karena 0 test FE existing dan banyak state (3 hasil pembayaran, validasi wizard, gating edge case, responsive web+mobile).",
+      "assumptions": [
+        "Scope 'web & mobile' = responsive breakpoint di FE repo ini; repo mobile app di luar izin baca → estimasi belum termasuk implementasi mobile native",
+        "BE auth-service/payment-service dianggap API sudah tersedia; jika endpoint baru dibutuhkan, tambah ~16-24 jam BE dev",
+        "QA 100% manual (tidak ada test FE existing); visual regression vs design spec 87 frame",
+        "i18n ID/EN untuk semua teks baru mengikuti pola i18n existing"
+      ],
+      "researchCited": [],
+      "ts": 1793370741100,
+      "override": {}
+    },
+    "5110": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 7,
+      "qaHours": 6,
+      "evidence": [
+        "apps/analytics-service/src/app/services/row-scope.service.ts",
+        "apps/analytics-service/src/app/services/broadcast-campaign-pipeline.builder.ts",
+        "apps/analytics-service/src/app/services/configurable-export.service.ts",
+        "apps/analytics-service/src/app/schemas/broadcast-export-data.schema.ts",
+        "apps/analytics-service/src/app/repositories/broadcast-export-data.repository.ts",
+        "apps/analytics-service/src/app/services/export-report-job.service.ts",
+        "apps/broadcast-service/src/app/services/broadcast-row-export.service.ts"
+      ],
+      "analogs": [
+        "apps/analytics-service/src/app/services/row-scope.service.spec.ts",
+        "apps/analytics-service/src/app/services/broadcast-campaign-pipeline.builder.spec.ts",
+        "apps/analytics-service/src/app/services/configurable-export.service.spec.ts",
+        "apps/analytics-service/src/app/services/export-report-job.service.spec.ts"
+      ],
+      "reasoning": "Bug terdeteksi di row-scope export analytics-service: SPV (permission statistic:read_team) menghasilkan predicate {teamId:{$in:[...]}} dari RowScopeService.resolveScope, tapi collection broadcastexportdata TIDAK punya field teamId (hanya teamInboxIdAtSendTime), sehingga $match di broadcast pipeline (baris spread rowScopePredicate) dan query Per Penerima selalu menghasilkan 0 row — persis gejala: admin (ALL, predicate kosong) normal, SPV kosong termasuk akun fresh. Fix = translasi predicate READ_TEAM ke teamInboxIdAtSendTime untuk domain broadcast (atau tambah field alias + backfill), plus regresi test; blast radius kecil (±5 file BE, 18 ref rowScopePredicate, FE tidak tersentuh).",
+      "assumptions": [
+        "SPV = role SUPERVISOR dengan permission statistic:read_team sesuai pola test export-report-job.service.spec.ts",
+        "teamInboxIdAtSendTime sudah terisi konsisten oleh sync (broadcast-row-export.service), jadi tidak perlu backfill data",
+        "Perbaikan murni BE; FE hanya mengirim request export dan tidak memfilter data",
+        "Verifikasi akhir butuh akun SPV + admin di DEV (kredensial diserahkan ke QA)"
+      ],
+      "researchCited": [],
+      "ts": 1794363549786,
+      "override": {}
+    },
+    "5116": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 64,
+      "qaHours": 32,
+      "evidence": [
+        "BE/apps/payment-service/src/app/schemas/package-pricing.schema.ts",
+        "BE/apps/payment-service/src/app/services/subscription.service.ts",
+        "BE/apps/payment-service/src/app/services/quota-usage.service.ts",
+        "BE/apps/payment-service/src/app/constants/subscription.constant.ts",
+        "BE/libs/proto-types/src/lib/payment.ts",
+        "BE/apps/channel-service/src/app/services/account-channel.service.ts",
+        "BE/apps/channel-service/src/app/schemas/platform.schema.ts",
+        "BE/apps/api-gateway/src/guards/api-key.guard.ts",
+        "BE/apps/api-gateway/src/app/account-channel/account-channel.open.controller.ts",
+        "FE/apps/omnichannel/components/molecules/settings/billing/manage-package/PlanSelectionSection.tsx",
+        "FE/apps/omnichannel/components/molecules/settings/billing/manage-package/CostSummaryPanel.tsx",
+        "FE/apps/omnichannel/hooks/billing/use-package-selection.ts"
+      ],
+      "analogs": [
+        "BE/apps/api-gateway/src/guards/api-key.guard.ts (gate Redis-cached → pola zero-perf untuk FR-120)",
+        "BE/apps/payment-service/src/app/services/quota-usage.service.ts + validateQuota RPC (enforcement quota type×platform → baseline PKG-01)",
+        "BE/apps/channel-service/src/app/schemas/platform.schema.ts (billing.perBroadcast → broadcast Rp100 config-only)",
+        "FE/apps/omnichannel/hooks/billing/use-package-selection.ts (paket data-driven via plans API, bukan hardcoded)"
+      ],
+      "reasoning": "Kategori update: engine package_pricing_rules sudah data-driven (schema terverifikasi: rulePrice type×platform+isAddon+isUnlimited, pricingTiers, isActive, isCustom) sehingga 3 paket+Custom mayoritas config/seed, tapi features[] benar-benar TIDAK ada di schema (verified) → FR-120 butuh field baru + resolver, PKG-01 (komposisi channel) butuh rule baru di jalur validateQuota gRPC (channel-service→payment-service), dan PKG-03 (Open API gate) butuh check plan di api-key.guard/open controllers (12 file). Dev ~64 jam (seed+migrasi ~8, PKG-01 ~12, PKG-03 ~10, FR-120 schema+proto+resolver cache ~16, FE manage-package display spek+proto Plan ~12, integrasi/regresi harga ~6); QA ~32 jam (proration upgrade/downgrade di subscription.service 2489 bar, quota enforcement, gate 403, reject channel ke-3, add-on 149k, broadcast Rp100, FE flows — praktis manual karena test existing nyaris nol: hanya 3 spec payment-service, FE 0 test).",
+      "assumptions": [
+        "A-2 harga final 199/699/1.499k dan A-3 member exclude owner dipakai",
+        "Seed ditulis sebagai script migrasi manual — tidak ada infrastruktur seed di payment-service (grep seed=0)",
+        "Feature-gate resolver membaca claim/cache (Redis/JWT) mengikuti pola api-key.guard, bukan DB per-request (NFR)",
+        "Proration logic existing tidak diubah, hanya harga dari seed baru → scope QA = regression re-test",
+        "Proto Plan/GetPlansResponse perlu field tambahan (features/spesifikasi) untuk FE menampilkan spek paket baru"
+      ],
+      "researchCited": [],
+      "ts": 1793353776527,
+      "override": {}
+    },
+    "5117": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 60,
+      "qaHours": 40,
+      "evidence": [
+        "apps/payment-service/src/app/schemas/package-pricing.schema.ts",
+        "apps/payment-service/src/app/repositories/package-pricing.repository.ts",
+        "apps/payment-service/src/app/services/subscription.service.ts",
+        "apps/payment-service/src/app/schemas/subscription.schema.ts",
+        "apps/payment-service/src/app/libs/mappers/payment.mapper.ts",
+        "apps/api-gateway/src/app/payment/payment.controller.ts",
+        "apps/api-gateway/src/guards/roles.guard.ts",
+        "libs/common/src/lib/enums/index.ts",
+        "proto/payment.proto",
+        "tools/scripts/db/satuinbox_payment.package_pricing_rules.json",
+        "apps/omnichannel/app/[locale]/(main)/settings/subscriptions/manage-package/page.tsx",
+        "apps/omnichannel/services/billing/use-get-subscription.service.ts"
+      ],
+      "analogs": [
+        "apps/payment-service/src/app/schemas/subscription.schema.ts (snapshot rulePrice/basePrice per subscription = pola snapshot yang dipakai ulang untuk snapshot PackagePricing per-company)",
+        "apps/payment-service/src/app/services/subscription.service.ts:createSubscriptionRecord/buildSubscriptionData (provisioning + validasi paket existing)",
+        "apps/payment-service/src/app/repositories/package-pricing.repository.ts:getGroupedSubscriptionPackages (query katalog yang sudah filter isCustom:false)",
+        "apps/api-gateway/src/app/system/template-pricing/system-template-pricing.controller.ts + guards/roles.guard.ts (pola controller admin ber-RBAC untuk provisioning sales-gated)"
+      ],
+      "reasoning": "Update pada surface yang sudah ada: schema PackagePricing sudah punya isCustom (schema L72-73, proto/payment.proto L700, mapper L267, bahkan seed sudah ada 1 record isCustom:true), tapi ownerCompanyId dan features terkonfirmasi TIDAK ada (C-1/C-2 gap nyata), dan query katalog findActive/getGroupedSubscriptionPackages hanya match isActive:true,isCustom:false sehingga record custom tersembunyi juga dari owner (C-4 perlu scope query). Blast radius nyata: schema+proto+mapper+repository+layanan provisioning snapshot (analog snapshot rulePrice di subscription.schema.ts)+endpoint baru di payment.controller (633 baris)+RBAC (RoleTypeEnum belum punya SALES, hanya SUPER_ADMIN/ADMIN → perlu tambah role atau map ke MANAGE_SUBSCRIPTION)+perluasan resolver S1 FR-120 + sentuhan kecil FE billing; jam dihitung per komponen itu (60 dev) dan QA dinaikkan karena money path + risiko bocor lintas-tenant (AC-2/AC-3 wajib).",
+      "assumptions": [
+        "S1 (#5116) resolver FR-120 sudah merge sebelum S2 dikerjakan — estimasi resolver hanya extend (features flag + owner-ceiling), bukan bangun dari nol; jika S1 belum ada, tambah ~12-16h dev",
+        "Provisioning surface = API/gRPC + pola controller admin (seperti system-template-pricing); UI form khusus Sales/SuperAdmin tidak dihitung — jika perlu UI baru, tambah ~8-12h dev",
+        "Role SALES belum ada di RoleTypeEnum (libs/common/src/lib/enums/index.ts L14-22); opsi tambah role SALES atau map ke permission MANAGE_SUBSCRIPTION sudah termasuk hitungan",
+        "Validasi EH-006 (cegah duplikat custom per company) diimplementasi via partial unique index ownerCompanyId + cek service",
+        "Re-cek query katalog di prod-2.8.1 sebelum build (sesuai PRD §9 A-5); jika bentuk query berbeda, revisi kecil pada estimasi",
+        "FE hanya penyesuaian tampilan/types halaman manage-package & services/billing (PRD non-tujuan: flow UX upgrade P6)",
+        "QA mengacu ROADMAP-META Testing H: isolation matrix company X/Y/Z, negative RBAC AC-5, owner-ceiling AC-6, regression subscription flow + quota consumption + FE subscription pages"
+      ],
+      "researchCited": [],
+      "ts": 1793351499000,
+      "override": {}
+    },
+    "5118": {
+      "category": "update",
+      "confidence": "medium",
+      "devHours": 70,
+      "qaHours": 26,
+      "evidence": [
+        "apps/payment-service/src/app/constants/subscription.constant.ts",
+        "apps/payment-service/src/app/schemas/subscription.schema.ts",
+        "apps/payment-service/src/app/services/subscription.service.ts",
+        "apps/payment-service/src/app/processors/subscription-expiry.processor.ts",
+        "apps/payment-service/src/app/processors/auto-renewal.processor.ts",
+        "apps/payment-service/src/app/processors/downgrade-transition.processor.ts",
+        "apps/payment-service/src/app/services/reminder-schedule.service.ts",
+        "apps/payment-service/src/app/services/billing.service.ts",
+        "apps/notification-service/src/app/constant/subscription-reminder.constant.ts",
+        "apps/api-gateway/src/app/payment/dto/manual-expire-subscription.dto.ts",
+        "apps/api-gateway/src/app/payment/dto/cancel-subscription.dto.ts",
+        "packages/constants/src/payment.ts"
+      ],
+      "analogs": [
+        "apps/payment-service/src/app/processors/subscription-expiry.processor.ts (grace-bounce, expire path)",
+        "apps/payment-service/src/app/processors/downgrade-transition.processor.ts (downgrade_scheduled)",
+        "apps/payment-service/src/app/processors/auto-renewal.processor.ts (FR-306 partial, 328 LOC)",
+        "apps/notification-service/src/assets/templates/subscription-reminder-*.hbs (reminder H-N analog)",
+        "apps/payment-service/src/app/constants/subscription.constant.ts:WalletStatusEnum.SUSPENDED"
+      ],
+      "reasoning": "Modul subscription sudah ada di payment-service (service 2.489 LOC, schema dgn gracePeriodDate, 34 call-site SubscriptionStatusEnum di 8 file, auto-renewal & downgrade processor, 4 template reminder) → update, bukan baru. Namun grep past_due/dunning = 0 hasil: state machine dunning (past_due→suspended→terminated) + scheduler reminder H-N adalah logika net-new di atas enum existing (6 status tanpa PAST_DUE/SUSPENDED/TERMINATED), plus wiring proto/gRPC, api-gateway, dan FE gating (45 file FE sentuh subscription). Estimasi bottom-up per FR (FR-301:8j, FR-302:18j, FR-303:8j, FR-307+FR-304:10j, FR-305:5j, FR-306:9j, cross-cutting+regresi service besar:11j) ≈ 70 jam dev; QA = matriks transisi 7-state + simulasi dunning berbasis waktu + regresi billing/wallet, test existing tipis (subscription.service tanpa spec) → 26 jam.",
+      "assumptions": [
+        "A-8 (H-3/+7/+14/+30), A-6 sisa token, A-7 auto-debit masih ASSUMED — angka/config bisa berubah saat OQ closed",
+        "Dependensi S1 (#5116) selesai dulu; scope FR-303 enforcement penuh tetap di #5094, S3 hanya definisi state + wiring gating reuse P5",
+        "Template dunning baru kemungkinan diperlukan (existing: reminder-before/grace-day/restricted/comeback) — diasumsikan extend template existing",
+        "QA mencakup pre+post implementation: transition matrix, simulasi scheduler dunning, webhook VA auto-debit"
+      ],
+      "researchCited": [],
+      "ts": 1793352453354,
+      "override": {}
+    },
+    "5119": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 40,
+      "qaHours": 28,
+      "evidence": [
+        "apps/payment-service/src/app/services/wallet.service.ts",
+        "apps/payment-service/src/app/repositories/wallet.repository.ts",
+        "apps/payment-service/src/app/schemas/wallet.schema.ts",
+        "apps/payment-service/src/app/processors/wallet-deduct.processor.ts",
+        "apps/broadcast-service/src/app/processors/broadcast.processor.ts",
+        "apps/broadcast-service/src/app/services/broadcast.service.ts",
+        "apps/api-gateway/src/guards/webhook-payment.guard.ts",
+        "apps/api-gateway/src/app/payment/payment-webhook.controller.ts",
+        "libs/common/src/lib/utils/webhook.utils.ts"
+      ],
+      "analogs": [
+        "apps/payment-service/src/app/repositories/wallet.repository.ts#deductToken (atomic $expr guard, dipakai ulang untuk reserve/deduct)",
+        "apps/payment-service/src/app/services/payment.service.spec.ts",
+        "apps/payment-service/src/app/repositories/voucher.repository.ts ($inc pattern)"
+      ],
+      "reasoning": "Semua komponen code-verified ada: bug F-02 persis di wallet.service.ts:459-498 (handleTopupWebhook credit tanpa cek state sebelumnya), F-12 di webhook-payment.guard.ts (static-secret compare), dan F-01 di alur broadcast.service.ts:399 (validateBroadcastEligibility) → async deduct via wallet-deduct.processor.ts (race check-vs-deduct). Skema wallet sudah punya field pendingToken/holdToken yang bisa dipakai untuk reserve-then-deduct, tapi updateHoldToken masih non-atomic (read-modify-save) dan deduct per-broadcast (quantity=1) tanpa idempotency key — blast radius ~9 file BE inti termasuk hot-path processor + MQ payload, dengan FR-404 tambah tabel trigger per-channel. Test existing nyaris nol untuk wallet/broadcast (hanya payment.service.spec), jadi QA besar: unit baru, uji konkurensi 2-broadcast, replay webhook, dan regresi billing lintas channel.",
+      "assumptions": [
+        "FE tidak berubah (semua FR backend; halaman billing FE hanya display)",
+        "Reserve memakai field pendingToken/holdToken yang sudah ada di wallet.schema, bukan skema baru",
+        "Idempotency key disisipkan lewat payload MessageQueuePatterns.WALLET_DEDUCT_BROADCAST + kolom di wallet-transaction",
+        "F-02 dikerjakan sekali di sini (overlap #5094/AUTH-12, jangan dobel)",
+        "NFR-001/002: operasi wallet wajib atomic MongoDB (findOneAndUpdate/$expr), tanpa hot-path roundtrip tambahan"
+      ],
+      "researchCited": [],
+      "ts": 1793353385689,
+      "override": {}
+    },
+    "5120": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 52,
+      "qaHours": 40,
+      "evidence": [
+        "apps/payment-service/src/app/services/subscription.service.ts",
+        "apps/payment-service/src/app/schemas/subscription.schema.ts",
+        "apps/payment-service/src/app/schemas/package-pricing.schema.ts",
+        "apps/payment-service/src/app/services/quota-usage.service.ts",
+        "apps/payment-service/src/app/processors/downgrade-transition.processor.ts",
+        "apps/payment-service/src/app/processors/subscription-expiry.processor.ts",
+        "apps/payment-service/src/app/repositories/subscription.repository.ts",
+        "apps/payment-service/src/app/repositories/package-pricing.repository.ts",
+        "libs/proto-types/src/lib/payment.ts",
+        "apps/api-gateway/src/app/payment/dto/calculate-subscription-prorate.dto.ts"
+      ],
+      "analogs": [
+        "apps/payment-service/src/app/processors/downgrade-transition.processor.ts (quota carry-over saat downgrade = basis reconcile over-quota/grace FR-505)",
+        "apps/payment-service/src/app/services/quota-usage.service.ts (recalc quotaLimit/quotaRemaining, clamp pemakaian)",
+        "apps/channel-service/src/app/seeders/account-channel-tiers.seed.ts (pola script/seed data internal)",
+        "apps/api-gateway/src/app/payment/dto/calculate-subscription-prorate.dto.ts (proration re-check jalur uang)"
+      ],
+      "reasoning": "Update, bukan baru: payment-service sudah punya domain subscription lengkap (subscription.service 2.489 LOC, schema packageId+subscriptionType, package-pricing dengan isCustom, processor downgrade yang sudah melakukan quota carry-over) — jadi S5 adalah orkestrasi migrasi di atas infra existing. Pekerjaan inti baru: mapping tabel + executor remap, dry-run report, backup/rollback, snapshot Custom per-company (schema package-pricing belum punya ownerCompanyId walau isCustom sudah ada), dan reconcile over-quota reuse pola downgrade-transition. Test existing sangat tipis (3 spec file di payment-service) sehingga QA harus bangun coverage migrasi + regression billing/quota dari nol, sesuai Testing H.",
+      "assumptions": [
+        "Mapping tabel A-4 (pakel lama → tier baru) diberikan PM sebelum kickoff; estimasi memasukkan setup + validasi tabel, bukan diskusi kebijakan.",
+        "S2 Custom snapshot butuh penambahan field ownerCompanyId di package-pricing (isCustom sudah ada) — dikerjakan di scope S5 bila S2 belum meng-cover.",
+        "Migrasi berjalan sebagai ops/internal command (SuperAdmin/ops script) dengan audit log, bukan UI user; dampak FE minimal (hanya bila perlu panel SuperAdmin, di luar estimasi).",
+        "Volume subscriber diasumsikan kecil-menengah (ribuan company) → batch script + maintenance window, tanpa zero-downtime pipeline khusus."
+      ],
+      "researchCited": [],
+      "ts": 1793351082996,
+      "override": {}
+    },
+    "5121": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 72,
+      "qaHours": 40,
+      "evidence": [
+        "apps/payment-service/src/app/services/voucher.service.ts",
+        "apps/payment-service/src/app/services/billing.service.ts",
+        "apps/payment-service/src/app/services/payment.service.ts",
+        "apps/payment-service/src/app/services/quota-usage.service.ts",
+        "apps/payment-service/src/app/services/wallet.service.ts",
+        "apps/payment-service/src/app/processors/broadcast-reset.processor.ts",
+        "apps/payment-service/src/app/schemas/voucher.schema.ts",
+        "apps/payment-service/src/app/schemas/billing-cycles.schema.ts",
+        "apps/payment-service/src/app/schemas/quota-usage.schema.ts",
+        "proto/payment.proto",
+        "apps/omnichannel/components/molecules/settings/billing/tabs/InvoiceTab.tsx",
+        "apps/omnichannel/components/molecules/settings/billing/tabs/SummaryTab.tsx",
+        "apps/omnichannel/hooks/billing/useVoucherValidation.ts",
+        "apps/omnichannel/hooks/billing/use-export-invoice.ts"
+      ],
+      "analogs": [
+        "voucher.service.ts buildDiscountLineItem/calculateDiscountLineItems (line-item diskon existing → dipakai sbagai basis credit-note & referral free-month)",
+        "broadcast-reset.processor.ts (monthly reset + self-re-emits → basis FR-606 boundary WIB)",
+        "wallet.service.ts topup flow (basis PPN token top-up)",
+        "sla-setting-resolver.service.ts (pola resolver di repo → analog feature-gate)"
+      ],
+      "reasoning": "Update pada surface billing yang sudah hidup: payment-service punya voucher.service (1014 LOC, line-item diskon via BillingItemDetail sudah ada), billing/payment/subscription service (~6.700 LOC gabungan), broadcast-reset.processor, dan FE InvoiceTab/SummaryTab + hooks voucher — jadi blast-radius nyata ada, tapi referral, credit-note, dan PPN belum ada sama sekali di code (grep 0 match) → mekanisme baru di atas schema existing. Estimasi dev 72j: FR-601 10j (repoint voucher ke draft periode + idempotent retry), FR-602 14j (referral reward ledger baru + base Rp0), FR-603 10j (wiring resolver S1 + 403 server-side), FR-604 10j (credit-note + guard + RBAC), FR-605 14j (tabel PPN + kalkulasi + FE), FR-606 6j (boundary WIB + carry-over), FR-607 5j (stacking rule), glue/addendum 4j. QA 40j: payment-service cuma 3 spec file (coverage tipis), money path wajib matrix kombinasi line-item×pajak, boundary 23:59/00:01, retry idempotency, gate matrix tier×role, dan regresi auto-renewal/wallet/downgrade.",
+      "assumptions": [
+        "S1 (#5116) sudah deliver resolver plan→features[] (FR-120) saat S6 mulai — S6 hanya wiring + enforce",
+        "S3 (#5118) lifecycle/grace sudah merge sebelum kalkulasi invoice diubah",
+        "A-9: token top-up taxable (default PRD)",
+        "Referral reward ledger = koleksi baru di payment-service, reuse pola voucher-redemption-log",
+        "Estimasi termasuk pembuatan test harness baru karena coverage test payment-service existing sangat tipis",
+        "Feature-gate enforcement di api-gateway/service level, bukan rebuild resolver"
+      ],
+      "researchCited": [],
+      "ts": 1793370481137,
+      "override": {}
+    },
+    "5122": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 36,
+      "qaHours": 12,
+      "evidence": [
+        "apps/omnichannel/app/[locale]/(main)/settings/subscriptions/billing/page.tsx",
+        "apps/omnichannel/app/[locale]/(main)/settings/subscriptions/manage-package/page.tsx",
+        "apps/omnichannel/app/[locale]/(main)/settings/subscriptions/payment-details/page.tsx",
+        "apps/omnichannel/components/molecules/settings/billing/summary/SummaryTabContent.tsx",
+        "apps/omnichannel/components/molecules/settings/billing/manage-package/PlanSelectionSection.tsx",
+        "apps/omnichannel/components/molecules/settings/billing/modal/TopUpModal.tsx",
+        "apps/omnichannel/services/billing/use-calculate-proration.service.ts",
+        "apps/omnichannel/services/wallet/use-get-quota-usage.service.ts",
+        "apps/omnichannel/components/molecules/settings/add-ons/AddOn.tsx",
+        "packages/i18n/src/translations/billing/id.json",
+        "proto/payment.proto",
+        "apps/payment-service/src/app/services/subscription.service.ts",
+        "apps/payment-service/src/app/services/wallet.service.ts"
+      ],
+      "analogs": [
+        "FE settings/subscriptions/billing (SummaryTab/PlanCard) -> screen overview BMIQW",
+        "FE billing/manage-package/PlanSelectionSection+CurrentPackageSection+AddonSelectionSection -> grid Manage Paket RHLV9",
+        "FE billing/modal/TopUpModal + services/wallet/use-get-wallet-balance -> Wallet & Top Up XwnuQ",
+        "FE services/billing/use-calculate-proration + CostSummaryPanel -> Proration wG7SQ",
+        "FE components/molecules/settings/add-ons/* + BE GetAddonPrices/ActivateAddon -> Add-on Management (baru)",
+        "BE CancelSubscription + processors/subscription-expiry.processor -> Cancel d7A0o & Dunning (rebuild kandidat)"
+      ],
+      "reasoning": "Surface subscription in-app sudah eksis kuat di repo: FE settings/subscriptions (billing/manage-package/payment-details, ~55 komponen billing+add-ons, services wallet & billing) dan BE payment.proto/payment-service (Subscription, Wallet, Quota, Addon, CalculateSubscriptionProrate) — jadi update/redesign atas surface yang ada, bukan fitur baru. 4 dari 6 screen punya analog komponen nyata; Cancel UI, Custom Provisioning SuperAdmin, dan MUV card belum ada di FE (MUV zero-match) sehingga desainnya net-new. Dev 36 jam = 6 screen ±25 jam (design system tetap, banyak analog) + 2 surface baru 8 jam (Add-on Management, MUV card) + sinkron doc v1.2/token/traceability S1-S6 3 jam; QA 12 jam review manual 2 siklus (FE tidak punya file test sama sekali, jadi QA murni review desain + validasi ke data/service nyata).",
+      "assumptions": [
+        "Scope penuh WP: finalisasi 6 frame SUB·* ke spec v1.2 + desain Add-on Management (§12) + MUV usage card (§13); kandidat rebuild Invoice & Billing serta Dunning/Suspend hanya dicatat sebagai gap, tidak dikerjakan di WP ini",
+        "Span-time 1/6/12 bln dikerjakan di flow onboarding #5093, di luar WP ini",
+        "Dev = design spec + canvas auth.pen (lapisan visual/UX), bukan implementasi FE/BE; implementasi S1-S6 terpisah",
+        "Design system tetap (palette hardcoded, Roboto, radius 14, shell 1440×1080) — tidak bikin token system baru",
+        "Termasuk 2 siklus review dengan tim Design + FE; jika 6 frame canvas sudah final sign-off, dev turun ke ±16 jam (2 surface baru + doc)"
+      ],
+      "researchCited": [],
+      "ts": 1794381859922,
+      "override": {}
+    },
+    "5125": {
+      "category": "new",
+      "confidence": "medium",
+      "devHours": 52,
+      "qaHours": 44,
+      "evidence": [
+        "apps/auth-service/src/app/app.service.ts",
+        "apps/auth-service/src/app/schemas/auth.schema.ts",
+        "apps/api-gateway/src/app/auth/auth.controller.ts",
+        "apps/api-gateway/src/app/auth/dtos/register.dto.ts",
+        "apps/api-gateway/src/app/auth/validations/strong-password.validation.ts",
+        "libs/security/src/lib/constants/security.constants.ts",
+        "apps/auth-service/src/app/strategies/local.strategy.ts",
+        "apps/company-service/src/app/services/company.service.ts",
+        "apps/api-gateway/src/app/account-channel/dto/complete-meta-oauth.dto.ts",
+        "apps/channel-service/src/app/services/account-channel.service.ts",
+        "apps/omnichannel/app/[locale]/(auth)/register/page.tsx",
+        "apps/omnichannel/app/[locale]/(auth)/register/verify-email/page.tsx",
+        "apps/omnichannel/hooks/auth/useRegisterForm.ts",
+        "apps/omnichannel/hooks/whatsapp-api/use-whatsapp-api-oauth.ts",
+        "apps/omnichannel/components/molecules/register/RegisterForm.tsx"
+      ],
+      "analogs": [
+        "apps/api-gateway/src/app/account-channel/dto/complete-meta-oauth.dto.ts (pola OAuth authorize→callback channel)",
+        "apps/omnichannel/hooks/instagram/use-instagram-oauth.ts + use-messenger-oauth.ts + use-whatsapp-api-oauth.ts (redirect OAuth FE)",
+        "apps/auth-service/src/app/app.service.ts register()+validateUserUniqueness()+createAuthRecord() (baseline register email manual)",
+        "apps/omnichannel/app/[locale]/(auth)/register/verify-email/page.tsx (D2 fallback saat email_verified=false)"
+      ],
+      "reasoning": "Klasifikasi new: grep 'lincah' di BE hanya menemukan vendor shipping (api.lincah.com, LincahAdapter tracking) — nol kode OAuth identitas; OAuth lib pun tidak ada (BE hanya passport-jwt/local, FE tanpa oauth lib) sehingga client authorize/callback+PKCE harus dibangun baru di auth-service+api-gateway dengan surface keamanan eksternal. Baseline kuat untuk bagian reuse: register email manual (auth.service register/validateUserUniqueness + FE register/*), analog OAuth redirect (channel Meta/IG/WA-API), dan company-service create — jadi P8 murni menambah jalur masuk D1→D3 di atas pipeline P2. Estimasi dev 52j (BE OAuth module+state/PKCE ~16j, pending-verified+fallback+dedup ~10j, schema additive registrationSource/lincahSubject+proto+gateway ~8j, FE tombol+callback+cancel/error ~12j, wiring D3 password-wajib+unit test ~6j) dan QA 44j (test design+security matrix 8j, uji OAuth state/replay/token-tak-persist 12j, trust/fallback/dedup 10j, regression register+login 14j).",
+      "assumptions": [
+        "Kontrak OAuth Lincah (authorize/token/userinfo URL, client_id/secret, scope email+email_verified) BELUM ADA (OQ-P8-1) — estimasi memakai authorization-code+PKCE standar; penyesuaian kontrak nyata bisa ±1-2 hari kerja",
+        "P2-N1 complete-registration (#5091) sudah merge saat P8 dikerjakan (dependency IN, di luar scope angka ini)",
+        "QA memakai mock/sandbox IdP Lincah karena kontrak & test env eksternal belum tersedia",
+        "Non-custom self-serve + subscription gating (D-P2-1/P5) reuse penuh tanpa pengembangan ulang",
+        "Mobile (OQ-P8-3) di-scope web dulu (default keputusan)",
+        "1 workday OP = 8 jam; dev dan qa terpisah"
+      ],
+      "researchCited": [
+        "https://datatracker.ietf.org/doc/html/rfc7636",
+        "https://datatracker.ietf.org/doc/html/rfc9700"
+      ],
+      "ts": 1793350871396,
+      "override": {}
+    },
+    "5195": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 7,
+      "qaHours": 6,
+      "evidence": [
+        "apps/conversation-service/src/app/controllers/message.controller.ts",
+        "apps/conversation-service/src/app/services/message.service.ts",
+        "apps/conversation-service/src/app/repositories/message.repository.ts",
+        "libs/common/src/lib/utils/formatter.utils.ts",
+        "proto/conversation.proto",
+        "apps/conversation-service/src/app/services/message.service.account-mentions.spec.ts",
+        "apps/conversation-service/src/app/repositories/message.repository.spec.ts",
+        "apps/api-gateway/src/app/conversation/conversation.controller.account-mentions.spec.ts",
+        "apps/omnichannel/hooks/conversation/cache-handler/message-helpers.ts"
+      ],
+      "analogs": [
+        "apps/conversation-service/src/app/controllers/message.controller.ts (cleanMessageReplyFrom pada getMessagesByConversationId/getConversationHistoryMessages)",
+        "libs/common/src/lib/utils/formatter.utils.ts cleanMessageReplyFrom",
+        "apps/ticket-service/src/app/services/ticket.service.ts populate replyFromMessage + guard"
+      ],
+      "reasoning": "Match kuat 'update': jalur mention list sudah ada lengkap (api-gateway get-account-mentions -> conversation-service getAccountChannelMentions -> listAccountChannelMentions -> findAccountChannelMentions dengan $lookup/$unwind replyFromMessage). Bug terletak pada sanitizer/pembentukan replyFromMessage yang lolos non-object (kemungkinan sisa ref tak ter-populate atau hasil $lookup) sehingga protobuf verify 'object expected'; guard cleanMessageReplyFrom sudah ada tapi tidak menutup semua bentuk nilai pada jalur ini. Perbaikan terpusat di populate/sanitizer + mapping proto, blast radius ~4-6 file BE, FE sudah punya guard isValidReplyFromMessageObject sehingga kemungkinan tanpa perubahan FE. Test existing sudah banyak (account-mentions spec di service, repository, api-gateway) sehingga regresi bisa ditambah cepat.",
+      "assumptions": [
+        "Perbaikan cukup di jalur query/payload BE (sanitizer cleanMessageReplyFrom + populate replyFromMessage), FE tidak perlu diubah",
+        "Tidak ada perubahan schema proto (field replyFromMessage sudah bertipe object)",
+        "Repro memakai data group conversation dengan reply+mention; QA mencakup regresi chat history & ticket reply path"
+      ],
+      "researchCited": [],
+      "ts": 1794363897198,
+      "override": {}
+    },
+    "5234": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 16,
+      "qaHours": 8,
+      "evidence": [
+        "apps/whatsapp/src/app/constant/baileys-events.constant.ts",
+        "apps/whatsapp/src/app/services/baileys.service.ts",
+        "apps/whatsapp/src/app/app.controller.ts",
+        "apps/conversation-service/src/app/processors/outbound-message.processor.ts",
+        "apps/conversation-service/src/app/adapters/whatsapp-web.adapter.ts",
+        "apps/conversation-service/src/app/services/conversation.service.ts",
+        "apps/people-service/src/app/schemas/client-contact.schema.ts",
+        "apps/omnichannel/components/molecules/conversations/chat-lists/chat-item/ConversationCard.tsx",
+        "apps/omnichannel/components/molecules/conversations/chat-room/ConversationChatRoomHeader.tsx",
+        "apps/omnichannel/components/molecules/conversations/chat-room/ConversationChatRoomInput.tsx"
+      ],
+      "analogs": [
+        "apps/whatsapp/src/app/services/baileys.service.ts#handleParticipantsUpdate (event group-participants.update sudah didaftarkan & di-handle untuk sync member)",
+        "apps/whatsapp/src/app/services/baileys.service.ts#isOutboundBlocked (pola blokir outbound yang sudah ada)",
+        "apps/omnichannel/components/molecules/conversations/chat-room/DisconnectedAccountBanner.tsx (pola banner peringatan di chat-room)",
+        "apps/omnichannel/components/molecules/conversations/chat-room/ConversationChatRoomNoSession.tsx (pola blokir input dengan pesan jelas)"
+      ],
+      "reasoning": "Match kuat: pipeline group-participants.update sudah ada di baileys.service.ts (handleParticipantsUpdate) tapi belum mendeteksi 'session number di-remove'; outbound via outbound-message.processor.ts + whatsapp-web.adapter.ts sudah ada tapi gagal senyap (sendMessage return null tanpa alasan). Update = deteksi action remove/add untuk JID sendiri (plus LID), simpan flag di client-contact (people-service sudah punya isGroup/metaData), blokir outbound + error reason jelas di conversation-service/whatsapp, badge di ConversationCard + banner di ConversationChatRoomHeader/Input. Test culture bagus (37 spec conversation-service, 18 spec whatsapp), tapi FE tanpa test otomatis — QA manual lebih berat di skenario kick/re-add.",
+      "assumptions": [
+        "Flag 'nomor dikeluarkan' disimpan di client-contact (people-service) dan di-propagate ke conversation via event CONVERSATION_UPDATE_MEMBER_CONTACT / payload existing",
+        "Identitas JID session sendiri tersedia dari sesi Baileys (sock.user/creds) — perlu penanganan suffix device & LID saat membandingkan participants",
+        "Outbound block dilakukan di sisi whatsapp (guard sendMessage) dan conversation-service men-surface error reason ke message status/error field existing; tanpa ubah retry engine (out of scope)",
+        "UI cukup badge di chat list + banner/blokir input di chat room; tidak ada halaman baru",
+        "Negative case grup di-delete tetap mengikuti perilaku existing (tidak menyentuh jalur itu)"
+      ],
+      "researchCited": [
+        "https://wapio.io/docs/group-no-longer-available",
+        "https://baileys.wiki/advanced/troubleshooting"
+      ],
+      "ts": 1794363250020,
+      "override": {}
+    },
+    "5247": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 14,
+      "qaHours": 8,
+      "evidence": [
+        "apps/analytics-service/src/app/services/configurable-export.service.ts",
+        "apps/analytics-service/src/app/seeders/export-column-registry.seeder.ts",
+        "apps/analytics-service/src/app/repositories/conversation-export-data.repository.ts",
+        "apps/analytics-service/src/app/schemas/conversation-export-data.schema.ts",
+        "apps/analytics-service/src/app/services/column-registry.service.ts",
+        "apps/ticket-service/src/app/workers/ticket-export.worker.ts",
+        "apps/omnichannel/services/statistic/exportReport.service.ts",
+        "apps/omnichannel/components/molecules/statistic/offline-reports/useCreateReportModal.ts"
+      ],
+      "analogs": [
+        "apps/ticket-service/src/app/workers/ticket-export.worker.ts (collectCustomAttributeHeaders + mapTicketToRow: pola split custom attribute jadi kolom per title, sel kosong/'-' utk ticket tanpa attr)",
+        "apps/analytics-service/src/app/services/configurable-export.service.spec.ts (test existing sbagai baseline extend)"
+      ],
+      "reasoning": "Update pada pipeline advanced/configurable export di analytics-service: saat ini customAttributes terdaftar di export-column-registry sebagai SATU kolom computed OBJECT (fieldPath 'customAttributes'), persis perilaku array yang dikeluhkan. Data layer sudah siap (customAttributes tersimpan sebagai Record<string, unknown> di conversation-export-data schema/repository), dan pola split per-attribute sudah ada sebagai analog di ticket-export.worker.ts, jadi inti kerja ada di configurable-export.service (expand object jadi kolom per key) + column-registry.service (sajikan kolom dinamis ke FE picker) + seeder/FE picker handling. Basic export (ticket-export.worker) tidak disentuh sehingga AC regresi v1 aman.",
+      "assumptions": [
+        "Advanced export = configurable export berbasis column registry (ExportReportChannelType.TICKET/CONVERSATION) dari WP #5237; basic export v1 = ticket-export.worker.ts",
+        "Judul kolom mengikuti title/identitas custom attribute (konsisten dgn pola mapTicketToRow existing)",
+        "Union kolom dihitung per keseluruhan hasil export (satu header list), bukan per baris",
+        "QA mencakup regresi basic export, kolom terpisah, sel kosong utk ticket tanpa attr, dan export dgn jumlah attr besar"
+      ],
+      "researchCited": [],
+      "ts": 1794365390598,
+      "override": {}
+    },
+    "5259": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 24,
+      "qaHours": 24,
+      "evidence": [
+        "apps/whatsapp/src/app/services/whatsapp-connection.service.ts",
+        "apps/whatsapp/src/app/services/whatsapp-message.service.ts",
+        "apps/whatsapp/src/app/utils/baileys.util.ts",
+        "apps/whatsapp/src/app/utils/mongo-auth-state.util.ts",
+        "package.json",
+        "docs/incidents/2026-02-25-whatsapp-oomkilled.md",
+        "docker/services/whatsapp"
+      ],
+      "analogs": [
+        "devops/LAPORAN-MIGRASI-ATLAS-TO-SELFHOSTED-15-APRIL-2026.md"
+      ],
+      "reasoning": "WA node sudah ada (apps/whatsapp + whatsapp-api + docker/services/whatsapp) → update infra, bukan fitur baru. Temuan penting: repo memakai Baileys 7.0.0-rc13 (WebSocket, TANPA puppeteer/Chromium) — risiko ARM sesungguhnya ada di native deps bcrypt & sharp serta rebuild image multi-arch linux/arm64, bukan Chromium. Findings (send stuck pending, status false-connected) adalah bug fungsional yang butuh debugging dev terpisah dari kerja migrasi; dev 24j mencakup pre-check ARM, rebuild image, provisioning r6g, plus perbaikan jalur kirim & state sync. QA 24j = A/B parity + load test baseline-vs-r6g + setup soak 24-48j (monitoring, bukan full-time).",
+      "assumptions": [
+        "Dockerfile di docker/services/whatsapp perlu diubah ke base multi-arch dan di-build ulang untuk linux/arm64",
+        "bcrypt dan sharp memakai prebuilt arm64 (tersedia di versi terpasang) sehingga tidak perlu compile toolchain berat",
+        "Temuan 'berat karena emulator' di environment uji tidak menular ke r6g production-grade; bila CPU peak >80% saat load test, naik ke r6g.2xlarge sesuai gate QA",
+        "Effort perbaikan send-pending & status desync dihitung dalam devHours; bila root cause ternyata di service lain, estimasi perlu revisi"
+      ],
+      "researchCited": [],
+      "ts": 1794364317082,
+      "override": {}
+    },
+    "5271": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 40,
+      "qaHours": 28,
+      "evidence": [
+        "apps/conversation-service/src/app/services/unique-inbound-aggregation.service.ts",
+        "apps/conversation-service/src/app/services/unique-inbound-aggregation.service.spec.ts",
+        "apps/conversation-service/src/app/utils/unique-inbound-identity.util.ts",
+        "apps/conversation-service/src/app/utils/unique-inbound-identity.util.spec.ts",
+        "apps/analytics-service/src/app/services/unique-inbound-rollup.service.ts",
+        "apps/analytics-service/src/app/services/unique-inbound-rollup.service.spec.ts",
+        "apps/analytics-service/src/app/services/metrics/unique-inbound-clients-metrics.service.ts",
+        "apps/analytics-service/src/app/constants/unique-inbound-clients.constant.ts",
+        "apps/conversation-service/src/app/constants/unique-inbound-clients.constant.ts",
+        "apps/conversation-service/src/app/schemas/message.schema.ts",
+        "apps/conversation-service/src/app/schemas/conversation.schema.ts",
+        "apps/analytics-service/src/app/controllers/backfill.controller.ts",
+        "apps/analytics-service/src/app/services/unique-inbound-backfill.integration.spec.ts",
+        "apps/analytics-service/src/app/services/metrics/unique-inbound-clients-summary.integration.spec.ts",
+        "apps/api-gateway/src/app/analytics/unique-inbound-clients.controller.ts",
+        "libs/common/src/lib/interfaces/unique-inbound-aggregation.interface.ts"
+      ],
+      "analogs": [
+        "apps/conversation-service/src/app/processors/inbound-message.processor.ts (basis per-sender via message.sender sudah ada di pipeline inbound)",
+        "apps/analytics-service/src/app/services/unique-inbound-rollup.service.ts (union hash harian→bulanan, struktur dedup siap dipakai ulang)"
+      ],
+      "reasoning": "Update high-confidence: ketiga file yang disebut WP ada di repo, plus 15+ file pendukung (constant, schema, repository, controller, api-gateway, 8 spec). Inti perubahan = basis agregasi pindah dari conversation.contactInfo (per-conversation) ke message.sender (per-inbound-sender) di unique-inbound-aggregation.service.ts (230 LOC) — pipeline $group harus diganti, filter isGroup/isGroupComment di baris 139-140 dicabut, identity util (80 LOC, 1 call-site prod) diextend untuk key member grup. Rollup hash-based (identityHashes Buffer[]) relatif agnostik tapi perlu penyesuaian dedup + backfill recompute (backfill.controller 595 LOC). FE nihil referensi MUV/unique-inbound (grep 0 match) jadi asumsi di luar scope. Estimasi dev 40j = basis-change pipeline 16j + identity util+test 6j + rollup/metrics/repos 6j + backfill+integration spec 8j + PRD/TRD/interface 4j; QA 28j dari luas regresi nyata (6 platform, validasi anchor Lion Sep 2026: 35→652, window WIB, idempotensi backfill, cache TTL/retention).",
+      "assumptions": [
+        "PRD P9-muv-definition-tafsir-a.md & TRD tidak ditemukan di repo BE/FE yang diberikan — revisi dokumen (v1.3→v1.4, v1.2→v1.3) dikerjakan di lokasi docs terpisah, terhitung di jam dev",
+        "Metric belum dirender di FE (grep MUV/unique-inbound di apps/+packages/*/src = 0 match) — perubahan label 'MUV → Monthly Inbound Senders' cukup di konstanta/API layer BE",
+        "Rekomputasi historis (backfill bulan-bulan lama termasuk Sep 2026) memakai jalur backfill controller yang sudah ada, bukan skrip migrasi baru",
+        "Kedua repo dibaca read-only sesuai constraint; tidak ada perubahan yang ditulis ke repo"
+      ],
+      "researchCited": [],
+      "ts": 1794380829120,
+      "override": {}
+    },
+    "5291": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 10,
+      "qaHours": 5,
+      "evidence": [
+        "apps/conversation-service/src/app/services/unique-inbound-aggregation.service.ts",
+        "apps/conversation-service/src/app/services/unique-inbound-aggregation.service.spec.ts",
+        "apps/conversation-service/src/app/utils/unique-inbound-identity.util.ts",
+        "apps/conversation-service/src/app/constants/unique-inbound-clients.constant.ts",
+        "apps/conversation-service/src/app/schemas/message.schema.ts",
+        "apps/conversation-service/src/app/controllers/conversation-aggregation.controller.ts",
+        "tools/scripts/create-env.sh",
+        ".env.example"
+      ],
+      "analogs": [
+        "apps/conversation-service/src/app/services/unique-inbound-aggregation.service.ts (agregasi 1:1 existing, hash per channel)",
+        "apps/conversation-service/src/app/utils/unique-inbound-identity.util.ts (deriveUniqueInboundIdentityKey sudah support referenceId)",
+        "apps/conversation-service/src/app/services/conversation-aggregation.service.ts (query messages via $lookup conversations)"
+      ],
+      "reasoning": "Update-existing dengan match kuat: UniqueInboundAggregationService, spec (14 test), identity util (15 test), constants, dan pipeline per-channel sudah ada persis sesuai scope. Pekerjaan inti adalah pipeline baru pada koleksi messages (match direction=inbound + timestamp window WIB, filter grup via conversation isGroup, $group sender.referenceId, hash & merge ke whatsapp_web) plus flag UNIQUE_INBOUND_INCLUDE_GROUPS (belum ada di repo, default 'true'), update .env.example + create-env.sh, dan extend spec untuk kasus grup/flag-off. Dev ~10 jam (pipeline anyar + flag + unit test), QA ~5 jam (44 test existing harus tetap hijau, verifikasi data dev Lion/chicken, cek explain beban query messages per hari).",
+      "assumptions": [
+        "Flag grup hanya identifikasi lewat conversation.isGroup (messages tidak punya field isGroup sendiri), sehingga pipeline perlu $lookup atau pre-fetch conversation grup",
+        "sender.referenceId pada pesan grup WhatsApp Web selalu terisi dan stabil per pengirim (belum terverifikasi di produksi, sesuai risiko WP)",
+        "Flag default 'true' = hanya string 'true' atau unset yang mengaktifkan, konsisten dengan pola UNIQUE_INBOUND_CLIENTS_ENABLED",
+        "FE tidak berubah (scope BE-only), jadi tidak ada jam FE"
+      ],
+      "researchCited": [],
+      "ts": 1794364611337,
+      "override": {}
+    },
+    "5299": {
+      "category": "new",
+      "confidence": "high",
+      "devHours": 46,
+      "qaHours": 20,
+      "evidence": [
+        "apps/people-service/src/app/schemas/client-contact.schema.ts",
+        "apps/people-service/src/app/schemas/contact-reference.schema.ts",
+        "apps/people-service/src/app/services/client-contact.service.ts",
+        "apps/people-service/src/app/services/contact-reference.service.ts",
+        "apps/people-service/src/app/controllers/client-contact.controller.ts",
+        "apps/api-gateway/src/app/client-contact/client-contact.controller.ts",
+        "proto/people.proto",
+        "apps/conversation-service/src/app/repositories/conversation.repository.ts",
+        "apps/ticket-service/src/app/repositories/ticket.repository.ts",
+        "apps/conversation-service/src/app/schemas/base-audit.schema.ts",
+        "apps/omnichannel/components/pages/contacts/ManageContactsPage.tsx",
+        "apps/omnichannel/components/molecules/contacts/detail/ContactDetailSheet.tsx",
+        "apps/omnichannel/components/molecules/contacts/table/ContactTableColumns.tsx",
+        "apps/omnichannel/services/people/use-get-contact-list.service.ts"
+      ],
+      "analogs": [
+        "apps/people-service/src/app/schemas/contact-reference.schema.ts (linking-layer antar-entitas, pola paling mirip ParentContact→ChannelContact)",
+        "apps/people-service/src/app/services/client-contact.service.ts + apps/api-gateway/src/app/client-contact (stack CRUD contact lengkap: schema+repo+service+controller+DTO+spec)",
+        "apps/omnichannel/components/molecules/contacts/modal/AddContactModal.tsx & detail/ContactDetailSheet.tsx (UI modal/detail contact sbagai baseline merge-modal & parent view)"
+      ],
+      "reasoning": "Grep BE+FE: 0 match untuk parentContact/merge/unmerge/external-entity — fitur benar-benar baru; ClientContact (people-service, per-channel, unique index channelId+referenceId) jadi child, ParentContact harus dibuat from-scratch (schema+repo+service+gRPC people.proto 817 baris+gateway+FE). Blast radius read-path nyata: ~163 call-site contactInfo di conversation-service/ticket-service/analytics, tapi parent bersifat overlay nullable sehingga domain existing tidak diubah, hanya diaudit. Estimasi: BE module baru+merge/unmerge+audit ~28j, FE merge UI+parent detail+badge ~14j, regression-safety check ~4j dev; QA 20j untuk merge/unmerge, group-member exclusion, dan regresi conversation/ticket/broadcast (test spec existing tersedia sbagai harness).",
+      "assumptions": [
+        "ParentContact collection baru terpisah; contact existing TIDAK di-backfill (parentContactId null = standalone, perilaku persis sekarang)",
+        "Audit merge/unmerge reuse pola audit existing (audit-service/base-audit.schema), bukan infrastruktur baru",
+        "Candidate merge difilter per companyId + exclude isGroup/sender.referenceId (D-2), query kecil by index — tanpa scan besar",
+        "QA mencakup smoke regresi conversation/ticket/broadcast + cek broadcast kirim ke channel contact (bukan parent) sesuai Regression Safety"
+      ],
+      "researchCited": [],
+      "ts": 1794380476187,
+      "override": {}
+    },
+    "5303": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 38,
+      "qaHours": 26,
+      "evidence": [
+        "FE: apps/omnichannel/components/molecules/conversations/chat-room/ConversationChatRoomMessage.tsx",
+        "FE: apps/omnichannel/hooks/conversation/use-combined-items.ts",
+        "FE: apps/omnichannel/hooks/conversation/message-handler/use-chat-room-message.ts",
+        "FE: apps/omnichannel/hooks/conversation/message-handler/use-chat-room-source.ts",
+        "FE: apps/omnichannel/services/conversation/use-message.service.ts",
+        "FE: apps/omnichannel/helpers/message-window.ts",
+        "FE: apps/omnichannel/components/molecules/ticketing/drawer/LinkedConversationPanel.tsx",
+        "FE: packages/ui/src/components/molecules/InfiniteVirtualContainer.tsx",
+        "FE: package.json",
+        "BE: apps/conversation-service/src/app/repositories/message.repository.ts",
+        "BE: libs/common/src/lib/repositories/index.ts",
+        "BE: apps/conversation-service/src/app/repositories/message.repository.spec.ts"
+      ],
+      "analogs": [
+        "FE: packages/ui/src/components/molecules/InfiniteVirtualContainer.tsx (useVirtualizer sudah dipakai ConversationChatLists.tsx)",
+        "FE: apps/omnichannel/services/conversation/use-message.service.ts#useAnchoredMessageWindow + helpers/message-window.ts (cursor window path ticket 4522)",
+        "BE: apps/conversation-service/src/app/repositories/message.repository.ts:644-676 findAccountChannelMentions (pola limit+1 untuk hasNext)"
+      ],
+      "reasoning": "Match kuat 'update': semua file inti loading message room ketemu (ConversationChatRoomMessage 90 baris, use-combined-items, use-chat-room-message 175 baris, use-message.service 387 baris, message.repository.ts 685 baris, paginateAggregate di libs/common dengan 8 call-site lintas service). Blast radius: RC-1 ±8 file FE (bubble 777 baris, 5+ hook scroll: unread-anchor/reply/pinned/jump-to-latest) tanpa unit test FE sama sekali; RC-2 2 call-site useInfiniteConversationMessages (use-chat-room-source + LinkedConversationPanel) tapi infra cursor sudah ada; RC-3 shared lib libs/common sehingga 8 pemanggil paginateAggregate wajib tetap kompatibel (default tetap hitung total), baseline test message.repository.spec.ts 371 baris siap diperpanjang. Estimasi dev: RC-1 18j (reverse virtualization tinggi dinamis + jaga 7 perilaku scroll + flag), RC-2 12j (migrasi page+1 ke beforeId/beforeTimestamp + merge dua arah), RC-3 8j (skipCount opt-in + limit+1 + test); QA 26j karena 7 skenario regresi × 3 room size + profiling explain/trace DOM tanpa otomasi FE existing.",
+      "assumptions": [
+        "Kontrak response GET /conversation/:id/messages tetap dipertahankan; skipCount opt-in default-off sehingga pemanggil lain tidak terdampak",
+        "UI room tidak menampilkan total message (open question 1 asumsi 'tidak') sehingga RC-3 aman tanpa ubah kontrak",
+        "Apps/widget (render chat terpisah) di luar scope child WP ini",
+        "Data uji room ekstrem 28.500 message tersedia/di-seed saat fase QA",
+        "Dev & QA jam-orang terpisah, 1 workday = 8 jam; total = 3 child WP (2 Task + 1 Bug)"
+      ],
+      "researchCited": [],
+      "ts": 1794367669858,
+      "override": {}
+    },
+    "5304": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 28,
+      "qaHours": 20,
+      "evidence": [
+        "apps/omnichannel/components/molecules/conversations/chat-room/ConversationChatRoomMessage.tsx",
+        "apps/omnichannel/components/molecules/conversations/chat-room/ConversationChatRoomContainer.tsx",
+        "apps/omnichannel/components/molecules/conversations/chat-room/MessageItem.tsx",
+        "apps/omnichannel/hooks/conversation/use-combined-items.ts",
+        "apps/omnichannel/hooks/conversation/message-handler/use-chat-room-message.ts",
+        "apps/omnichannel/hooks/conversation/message-handler/use-jump-to-quoted-message.ts",
+        "apps/omnichannel/hooks/conversation/message-handler/use-scroll-to-chat-message.ts",
+        "apps/omnichannel/hooks/conversation/message-handler/use-scroll-to-reply-message.ts",
+        "apps/omnichannel/hooks/conversation/message-handler/use-scroll-to-unread-anchor.ts",
+        "apps/omnichannel/hooks/use-screenshot-message.ts",
+        "package.json"
+      ],
+      "analogs": [
+        "apps/omnichannel/components/molecules/ticketing/chat-room/TicketChatRoomMessage.tsx",
+        "apps/omnichannel/components/molecules/ticketing/drawer/LinkedConversationPanel.tsx",
+        "apps/omnichannel/components/molecules/conversations/chat-detail/content/ConversationHistoryMessages.tsx"
+      ],
+      "reasoning": "Update (match kuat, high confidence): semua file bukti terverifikasi — ConversationChatRoomMessage.tsx memang memakai InfiniteScroll + combinedItems.map tanpa virtualizer, dan @tanstack/react-virtual@^3.13.12 ada di package.json dengan 0 pemakaian di source. Dev 28 jam: wiring virtualizer pada scrollableChatDiv dengan inverse/column-reverse + dynamic measurement (12j), rework jump-to-quoted/unread-anchor/reply-scroll yang bergantung pada bubleRefs DOM yang akan hilang saat row unmount (8j), hardening use-combined-items (Math.min(...messages.map) spread 28.5k + groupItemsByDate O(n)) + stabilitas insert socket & scroll-anchor saat prepend (4j), adaptasi use-screenshot-message yang clone node DOM (4j). QA 20 jam manual karena tidak ada infra unit-test di apps/ (scripts hanya dev): seed room 28.5k + verifikasi jumlah node DOM/konstan & memory (6j), matriks fungsional scroll-up, date/unread separator, reply jump same+cross room, socket insert, jump-to-latest, bubble media/album/email, room <50 (10j), smoke komponen saudara + cross-browser (4j).",
+      "assumptions": [
+        "Tidak ada unit-test/jest/vitest/cypress di apps/ (package.json scripts hanya dev) sehingga QA sepenuhnya manual regression + profiler Chrome DevTools.",
+        "@tanstack/react-virtual ^3.13.12 sudah terpasang dan cukup dipakai tanpa upgrade versi.",
+        "Data room besar (~28.500 message) bisa di-seed/diakses di QA environment; jika tidak, QA perlu generate data dulu (di luar estimasi).",
+        "use-screenshot-message.ts meng-query + clone node DOM per message — dengan virtualization hanya row mounted yang tersedia; dianggap in-scope adaptasi ringan, bukan rewrite."
+      ],
+      "researchCited": [],
+      "ts": 1794379337688,
+      "override": {}
+    },
+    "5305": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 16,
+      "qaHours": 14,
+      "evidence": [
+        "apps/omnichannel/services/conversation/use-message.service.ts",
+        "apps/omnichannel/hooks/conversation/message-handler/use-chat-room-source.ts",
+        "apps/omnichannel/helpers/message-window.ts",
+        "packages/react-query/src/hooks/useQueryWithSession.ts",
+        "apps/omnichannel/hooks/conversation/use-messages-api.ts",
+        "apps/omnichannel/types/conversation/message.ts",
+        "apps/omnichannel/components/molecules/ticketing/drawer/LinkedConversationPanel.tsx",
+        "apps/omnichannel/hooks/conversation/message-handler/use-chat-room-message.ts",
+        "apps/omnichannel/hooks/conversation/message-handler/use-scroll-to-chat-message.ts",
+        "apps/omnichannel/hooks/conversation/socket/use-on-socket-reconnect.ts",
+        "apps/conversation-service/src/app/repositories/message.repository.ts",
+        "apps/api-gateway/src/app/conversation/dto/getConversationMessages.dto.ts",
+        "apps/conversation-service/src/app/repositories/message.repository.spec.ts"
+      ],
+      "analogs": [
+        "apps/omnichannel/services/conversation/use-message.service.ts#useAnchoredMessageWindow",
+        "apps/omnichannel/helpers/message-window.ts#fetchOlderSide/fetchNewerSide",
+        "apps/omnichannel/hooks/conversation/message-handler/use-chat-room-source.ts#toWindowAnchor"
+      ],
+      "reasoning": "Update high-confidence: seluruh infrastruktur cursor (beforeId/beforeTimestamp/afterId/afterTimestamp) sudah ada di FE (message-window.ts + useAnchoredMessageWindow) dan BE (DTO + repository predicate $lt/$gt dengan spec test), hanya useInfiniteConversationMessages (page+1) dan routing use-chat-room-source yang belum memakainya; BE tidak perlu diubah. Blast radius FE ~5-7 file inti dengan 2 call-site useInfiniteConversationMessages (use-chat-room-source, LinkedConversationPanel) plus konsumen shape bersama (use-chat-room-message, scroll-to-reply/pinned/chat, socket reconnect); FE tidak punya unit test sama sekali sehingga QA murni manual regression berat (deep scroll dua arah, jump-to-latest, reply/pinned jump, linked panel, flow create-ticket via newTicketId sebagai cache-buster queryKey).",
+      "assumptions": [
+        "BE tidak berubah: path cursor sudah implemented & tested di message.repository.spec.ts; $skip hanya ditinggalkan untuk path non-hot (search useInfiniteChatRoomSearch, pinned/media/file, ticket) sesuai acceptance 'hot path'",
+        "newTicketId tetap dipertahankan di queryKey saat kontrak diganti agar flow create-ticket tidak putus",
+        "Anchor 'latest' pada alternatif minimal diambil dari fetch page terbaru (sort timestamp:desc,_id:desc) tanpa request tambahan permanen",
+        "QA manual karena tidak ada test suite FE (0 file spec/test di apps+packages); butuh data history dalam untuk verifikasi latensi scroll-up konstan"
+      ],
+      "researchCited": [],
+      "ts": 1794381181232,
+      "override": {}
+    },
+    "5306": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 8,
+      "qaHours": 8,
+      "evidence": [
+        "libs/common/src/lib/repositories/index.ts",
+        "apps/conversation-service/src/app/repositories/message.repository.ts",
+        "apps/conversation-service/src/app/repositories/message.repository.spec.ts",
+        "apps/conversation-service/src/app/schemas/message.schema.ts",
+        "apps/conversation-service/src/app/services/message.service.ts",
+        "FE:apps/omnichannel/helpers/message-window.ts",
+        "FE:apps/omnichannel/hooks/conversation/use-chat-room-search.ts",
+        "FE:apps/omnichannel/components/molecules/conversations/chat-detail/content/ConversationMediaContent.tsx",
+        "FE:apps/omnichannel/components/molecules/conversations/chat-detail/content/ConversationPinnedMessagesContent.tsx"
+      ],
+      "analogs": [
+        "apps/conversation-service/src/app/repositories/message.repository.ts:findAccountChannelMentions (limit+1→hasMore)",
+        "libs/common/src/lib/repositories/index.ts:paginateAggregate skipSort option (preceden opsi opt-in tanpa ubah default)"
+      ],
+      "reasoning": "Semua bukti code-verified cocok: buildAggregatePipeline (index.ts:716-742) selalu menaruh totalCount:[{$count}] di $facet, dipanggil findByConversationId (message.repository.ts:65-135) via 2 call-site di message.service.ts (921, 1692 termasuk jalur cache). Open question terjawab: FE window chat (message-window.ts) TIDAK memakai total/hasNext — deteksi habis via itemCount<limit dan pagination di-fabrikasi — jadi skip totalCount aman untuk hot path; tapi endpoint yang sama dipakai search room, panel media, dan panel pinned yang MEMBACA pagination.total, jadi flag skip harus opt-in per-cursor-window saja. Blast radius: 9 call-site paginateAggregate lintas 5 repo (conversation/ticket/people) tetap aman karena default tidak berubah; test spec findByConversationId sudah ada dan tinggal diperluas.",
+      "assumptions": [],
+      "researchCited": [],
+      "ts": 1794379570757,
+      "override": {}
+    },
+    "5321": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 3,
+      "qaHours": 5,
+      "evidence": [
+        "apps/omnichannel/hooks/conversation/socket/use-conversation-socket-event.ts",
+        "apps/omnichannel/stores/conversation/message.store.ts",
+        "apps/omnichannel/components/molecules/conversations/chat-room/ConversationChatRoomContainer.tsx",
+        "apps/omnichannel/hooks/conversation/message-handler/use-chatroom-message-action.ts",
+        "apps/omnichannel/hooks/conversation/socket/use-on-socket-reconnect.ts"
+      ],
+      "analogs": [
+        "apps/omnichannel/stores/conversation/message.store.ts (isNewerExhausted flag pattern)",
+        "apps/omnichannel/components/molecules/conversations/chat-room/ConversationChatRoomContainer.tsx (jump-to-latest button existing)"
+      ],
+      "reasoning": "Semua file yang disebut root cause terverifikasi ada di repo FE omnichannel (L211 drop path, L205-216 jump-to-latest button, store isNewerExhausted). Fix RC-1a hanya menambah flag hasPendingNewerMessage di store + set saat drop + render badge di tombol existing → blast radius 4-5 file, ~30-50 LOC baru. Widget app TIDAK punya pola isNewerExhausted (terverifikasi grep kosong) jadi scope terisolasi di omnichannel. Tidak ada test file existing di apps/omnichannel maupun packages. Dev S (implementasi kecil + verifikasi socket edge case), QA M karena 9 skenario regresi butuh setup kondisi spesifik (anchored window, tab hidden, reconnect gap).",
+      "assumptions": [
+        "RC-3 heartbeat/visibility catch-up TIDAK termasuk dalam estimasi ini (opsional, minor)",
+        "Scope hanya apps/omnichannel — widget livechat tidak terdampak (tidak punya isNewerExhausted)",
+        "Badge text 'pesan baru' bisa reuse i18n key existing atau tambah 1 key baru di packages/i18n",
+        "Zero-overhead untuk room normal (isNewerExhausted===true) tetap jalur lama — tidak ada refetch tambahan"
+      ],
+      "researchCited": [],
+      "ts": 1794378630492,
+      "override": {}
+    },
+    "5322": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 13,
+      "qaHours": 11,
+      "evidence": [
+        "apps/conversation-service/src/app/services/message.service.ts",
+        "apps/api-gateway/src/websocket/services/conversation.service.ts",
+        "apps/conversation-service/src/app/schemas/message.schema.ts",
+        "libs/cache/src/lib/services/redis-cache.service.ts",
+        "libs/cache/src/lib/services/cache.service.ts",
+        "apps/conversation-service/src/app/controllers/message.controller.ts",
+        "libs/common/src/lib/utils/error.utils.ts",
+        "apps/conversation-service/src/app/services/message.service.spec.ts",
+        "apps/api-gateway/src/websocket/services/conversation.service.spec.ts",
+        "apps/omnichannel/hooks/socket/use-socket-emitter-base.ts",
+        "apps/omnichannel/hooks/conversation/socket/use-conversation-socket-event-emitter.ts"
+      ],
+      "analogs": [
+        "libs/cache/src/lib/services/cache.service.ts (setNx atomic claim + fail-open Redis-down)",
+        "apps/conversation-service/src/app/services/auto-pull-cron.service.ts (pemakaian setNx sebagai lock)",
+        "apps/conversation-service/src/app/schemas/conversation-event.schema.ts (idempotencyKey sparse unique index)",
+        "apps/conversation-service/src/app/repositories/sla-setting.repository.ts (deteksi E11000)",
+        "libs/common/src/lib/utils/error.utils.ts (duplicate-key handling terpusat)"
+      ],
+      "reasoning": "Match kuat: seluruh file root cause terverifikasi ada di repo (dedup L1 gateway conversation.service.ts:87 exists, L2/L3 message.service.ts:1181-1241, saveOutboundMessageKey SET polos setelah persist di :200, index non-unique message.schema.ts:376, cacheService.set tanpa NX di redis-cache.service.ts:108) sehingga jelas update, bukan fitur baru. Blast radius terkendali: 4 file prod (message.service.ts, api-gateway conversation.service.ts, message.schema.ts + 1 script cleanup duplikat karena repo tak punya infra migrasi & autoIndex aktif) dengan 5 call-site (2 MessagePattern CONVERSATION_SEND_MESSAGE/SEND_GROUP_MESSAGE, conversation.service.ts:2142, 2 handler gateway), plus 2 spec existing yang tinggal dilengkapi; helper setNx dan penangan E11000 sudah ada sebagai analog sehingga klaim atomik RC-1a tidak perlu membangun primitive baru. Dev 13 jam = klaim atomik NX+EX 600 dengan release key saat persist gagal & re-emit status (5) + unique partial index, cleanup duplikat lama, catch E11000 (5) + unit test dedup/E11000 di 3 spec (3). QA 11 jam karena 9 skenario regresi berisiko tinggi (race 2 tab/burst/ACK timeout, resend lewat TTL 10-menit, Redis-down fail-open, group message) plus validasi migrasi index di staging, dominan manual/concurrency testing.",
+      "assumptions": [
+        "RC-2 (naikkan ACK timeout FE) di-scope terpisah/opsional; estimasi ini BE-only sesuai subject (BE), FE hanya jadi jalur regresi",
+        "Skema unique index diterapkan via perubahan schema + one-off script cleanup duplikat lama dan background build index (autoIndex=true di database.module.ts, tak ada direktori migrasi)",
+        "Skenario 2 tab/device, burst, dan throttling jaringan dijalankan QA manual di staging dengan channel WA sandbox/dev",
+        "Unit test dikerjakan developer dan sudah termasuk dalam jam dev",
+        "Alur ticket/widget yang juga memakai tempMessageId hanya disentuh sebagai regresi, bukan lingkup perubahan"
+      ],
+      "researchCited": [],
+      "ts": 1794378865675,
+      "override": {}
+    },
+    "5323": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 2,
+      "qaHours": 4,
+      "evidence": [
+        "apps/omnichannel/hooks/conversation/cache-handler/use-update-status-message.ts",
+        "apps/omnichannel/hooks/conversation/cache-handler/use-message-cache-builder.ts",
+        "apps/omnichannel/hooks/conversation/cache-handler/use-update-message.ts",
+        "apps/omnichannel/hooks/conversation/cache-handler/use-update-latest-message-status.ts",
+        "apps/omnichannel/hooks/conversation/socket/use-conversation-socket-event.ts",
+        "packages/react-query/src/helpers/updateQueryCache.ts",
+        "apps/omnichannel/helpers/message-status.ts"
+      ],
+      "analogs": [
+        "apps/omnichannel/hooks/conversation/cache-handler/use-update-message.ts",
+        "apps/omnichannel/hooks/conversation/cache-handler/use-update-latest-message-status.ts",
+        "apps/omnichannel/hooks/conversation/socket/use-conversation-socket-event.ts#updateOrInsertRegularMessage"
+      ],
+      "reasoning": "Update existing: RC-1 terverifikasi langsung di use-update-status-message.ts:18 (match by id only) vs use-message-cache-builder.ts:51,65 (id=tempMessageId saat optimistic); pola id OR tempMessageId sudah terbukti di 3 cache analog. Fix inti 1 file (~1-5 baris: tambah updateCondition + guard id||tempMessageId; catatan teknis: default shouldUpdateItem di updateQueryCache.ts:188-192 juga match by id saja, jadi updateCondition wajib dipakai — helper sendiri tak perlu diubah). Blast radius kecil: 2 call-site status event di use-conversation-socket-event.ts (L345, L722), resolveNextMessageStatus sudah dipakai jadi guard anti-regresi tetap aktif. QA manual-heavy: repo TIDAK punya test infra sama sekali (nol file .test/.spec, nol vitest/jest di apps+packages), jadi seluruh daftar regresi (centang 1→2, read receipt, retry segitiga, anchored window, chat-list vs bubble, email & WhatsApp) harus manual.",
+      "assumptions": [
+        "Scope hanya apps/omnichannel conversation (sesuai WP); file kembar apps/widget/.../use-update-status-message.ts:17 punya pola id-only serupa tapi livechat widget di luar scope — diasumsikan dikerjakan WP terpisah jika perlu",
+        "RC-2 (drop guard window) diasumsikan teratasi oleh WP RLT-1/RLT-2, tidak dihitung di estimasi ini",
+        "Fix diharapkan tidak menyentuh packages/react-query (updateCondition sudah tersedia); jika ternyata helper perlu diubah, devHours naik ke ~3"
+      ],
+      "researchCited": [],
+      "ts": 1794379049832,
+      "override": {}
+    },
+    "5329": {
+      "category": "update",
+      "confidence": "high",
+      "devHours": 10,
+      "qaHours": 15,
+      "evidence": [
+        "apps/api-gateway/src/app/search/search.controller.ts",
+        "apps/api-gateway/src/app/search/dto/global-search.dto.ts",
+        "apps/conversation-service/src/app/repositories/conversation-search.repository.ts",
+        "apps/conversation-service/src/app/repositories/pipelines/conversation-search-atlas.pipeline.ts",
+        "apps/ticket-service/src/app/repositories/ticket-search.repository.ts",
+        "apps/ticket-service/src/app/repositories/pipelines/ticket-search-atlas.pipeline.ts",
+        "libs/common/src/lib/utils/global-search-cache.utils.ts",
+        "apps/omnichannel/hooks/search/use-manage-search-api-request.ts",
+        "apps/omnichannel/components/molecules/global-search/GlobalSearchModal.tsx"
+      ],
+      "analogs": [
+        "baseline k6 Spike 2026-07-24 (Assessments/PERFORMANCE/executive-summary-global-search-separate.md)",
+        "sixV2Automation/k6/global-search/precheck-result.json (pre-check 2026-11-09)",
+        "spec test existing: apps/conversation-service/src/app/repositories/conversation-search.repository.spec.ts, apps/ticket-service/src/app/repositories/ticket-search.repository.spec.ts"
+      ],
+      "reasoning": "Fitur Global Search match kuat di BE (search.controller, Atlas pipeline conversation+ticket, cache utils) dan FE (use-manage-search-api-request memanggil 2 endpoint paralel, komponen GlobalSearchModal) — ini test-only pada fitur existing, jadi update. Dev = bikin skrip k6 concurrent (http.batch 2 endpoint, custom combined P95, tagging kelas keyword, 9 konfigurasi run: S1+S2 x 4 VU + S4 smoke) + tooling agregasi tabel/diagram + harness FE measurement (session browser terpisah) ≈ 10 jam. QA = eksekusi run off-peak dengan monitoring Grafana service lain, FE measurement, breakdown P95 per kelas keyword, analisis delta vs baseline, executive summary + diagram tren ≈ 15 jam; tanpa perubahan kode produksi.",
+      "assumptions": [
+        "Skrip k6 baseline (per endpoint terpisah) sudah ada di sixV2Automation sebagai acuan profil spike; versi concurrent (http.batch + combined P95) belum ada dan dikerjakan dalam WP ini",
+        "Pre-check keyword 2026-11-09 (S1: 10 keyword, S2: 6 keyword) tetap valid di staging dev-v2 saat run",
+        "S3 warm-cache di-skip sesuai scope; total 9 konfigurasi run (S1 25/50/75/100 VU, S2 25/50/75/100 VU, S4 smoke)",
+        "Constraint zero-tolerance perf impact: run harus di jam sepi + diselingi cek Grafana, menambah durasi kalender QA tanpa menambah jam kerja efektif signifikan"
+      ],
+      "researchCited": [],
+      "ts": 1794323617347,
+      "override": {}
+    },
+    "5353": {
+      "category": "new",
+      "confidence": "medium",
+      "devHours": 52,
+      "qaHours": 16,
+      "evidence": [
+        "apps/conversation-service/src/app/services/conversation-search.service.ts",
+        "apps/broadcast-service/src/app/services/broadcast-template-reconcile.service.ts",
+        "apps/conversation-service/src/app/utils/unique-inbound-identity.util.ts",
+        "apps/analytics-service/src/app/utils/sap-row.util.ts",
+        "docs/ANALYTICS_PREAGGREGATION_IMPLEMENTATION_PLAN.md",
+        "docs/PER_CHANNEL_SLA_IMPLEMENTATION_PLAN.md",
+        "docs/contact-area-context-rbac-spec.md",
+        "apps/omnichannel/hooks/search/use-global-search.ts",
+        "apps/omnichannel/utils/statistic/broadcast-export-params.ts",
+        "apps/omnichannel/hooks/statistic/use-sap-export-entitlement.ts"
+      ],
+      "analogs": [
+        "docs/ANALYTICS_PREAGGREGATION_IMPLEMENTATION_PLAN.md",
+        "docs/PER_CHANNEL_SLA_IMPLEMENTATION_PLAN.md",
+        "docs/contact-area-context-rbac-spec.md"
+      ],
+      "reasoning": "Tidak ada artefak/komponen 'TRD analysis' di repo maupun WP sebelumnya (subject search hanya menemukan WP ini) → deliverable baru, walau target analisa (TRD per fitur) sudah ada dan dikode-komentari di BE+FE (TRD §x). Scope nyata = 47 WP di version prod-2.8.4 (30 Feature/10 Bug/6 Task/1 Epic) dengan total spec ~416rb karakter: 11 dokumen besar (14k–66k char) × 2j + 18 medium × 1j + 15 kecil × 0.5j + 3 meeting/closed × 0.1j + 4j sintesis lintas-item = ~52 jam dev. QA = review traceability PRD/TRD→temuan per item (47 × 0.25j) + review dokumen 4j = ~16 jam. OP sendiri sudah mencatat spentTime PT16H di WP ini, konsisten dengan pekerjaan analisa multi-hari.",
+      "assumptions": [
+        "Deskripsi OP kosong ([object Object]); scope diasumsikan = 47 WP non-5353 pada version prod-2.8.4 (OP version id 97)",
+        "Deliverable = dokumen analisa TRD per item + risiko/ketergantungan release, bukan implementasi kode",
+        "qaHours = review & validasi analisa (traceability PRD/TRD), bukan QA testing fitur 2.8.4",
+        "Item Closed/meeting (5237, 5254, 5280, 5355) dianalisa minimal",
+        "Estimasi = total pekerjaan dev; 16 jam sudah tercatat di OP (PT16H) belum dikurangkan"
+      ],
+      "researchCited": [],
+      "ts": 1794382207586,
+      "override": {}
+    },
+    "5355": {
+      "category": "new",
+      "confidence": "low",
+      "devHours": null,
+      "qaHours": null,
+      "evidence": [],
+      "analogs": [],
+      "reasoning": "WP ini adalah task meeting (product presentation 10-11-2026), bukan perubahan kode; description tidak berisi scope teknis ([object Object]/kosong). Grep BE+FE untuk 'presentation|meeting' hanya menemukan match incidental (komentar 'presentational component', MIME .pptx, handler calendar/meeting invite WhatsApp) — tidak ada service/module/endpoint terkait yang jadi dasar estimasi dev/QA. Tanpa deliverable engineering yang terdefinisi, effort dev dan QA tidak bisa dihitung dari data repo.",
+      "assumptions": [
+        "Task ini murni aktivitas meeting/demo product, menghasilkan slide/demo bukan perubahan kode repo",
+        "Jika ternyata ada scope demo dari fitur tertentu, estimasi ulang perlu sub-task engineering terpisah per fitur yang didemokan"
+      ],
+      "researchCited": [],
+      "ts": 1794381925402,
       "override": {}
     }
   }

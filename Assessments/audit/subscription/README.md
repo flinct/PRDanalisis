@@ -11,6 +11,8 @@
 | 2 | `worker-eksternal-riset-platform-lain.md` | Deep research 9 platform (Qontak, Qiscus, Wati, Intercom, Zendesk, Freshdesk, Twilio, 360dialog, Gupshup) — tabel perbandingan, pola, tren, semua klaim ber-URL. |
 | 3 | `worker-internal-review-satuinbox.md` | Review internal subscription SatuInbox — 16 findings `F-01..F-16` (2 Critical/6 High/6 Medium/2 Low), semua cite `file:baris`, lifecycle state table. |
 | 4 | `reviewer-catatan.md` | 13 spot-check reviewer (PASS putaran 1). |
+| 5 | `2026-10-28-package-redesign-change-intake-review.md` | Change intake + impact analysis redesign paket (3 tier + Custom), code-verified BE engine. **v1.1 (2026-10-29): GANTI TOTAL, no B2C/B2B, Custom = snapshot per-company + feature flag.** |
+| 6 | `package-naming-research.md` | Naming research + 12 opsi penamaan paket (generic/stage/unik brand-led), rekomendasi berperingkat. Non-decision-bearing. |
 
 ## Top risks
 

@@ -4,7 +4,7 @@
 > **Base PRD:** `PRD/Widget/PRD Widget.md` (v1.1)
 > **Author:** Dany Christian
 > **Date:** 2026-08-03
-> **Updated:** 2026-08-12
+> **Updated:** 2026-11-13
 > **Change Intake Brief:** `Assessments/widget/widget-domain-topic-filter/widget-domain-topic-filter-change-intake-brief.md` (v1.2)
 
 ---
@@ -13,6 +13,7 @@
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| v1.4 | 2026-11-13 | Dany Christian | Fix matching examples (§5.2) and Limitations (§12): correct `*.<IP>` example expected results (`10.192.168.1.1` → ✅, add `192.168.1.1` → ❌ case) with note that `*.<IP>` is unsupported; clarify `*.domain.com` matches subdomains at ANY depth (prev "1-level only" wording was misleading — the real limit is wildcard position, not match depth). No behavior/requirement change — spec wording only. |
 | v1.3 | 2026-08-12 | Dany Christian | Align with brief v1.2: add `*.domain.com` wildcard support, hostname-only format (no protocol), www. auto-strip, IP literal exact-only, fail-open behavior, max 10 domains per topic, `matchDomain()` function spec, updated edge cases and test scenarios. |
 | v1.2 | 2026-08-03 | Dany Christian | Patch: Add domain-based topic filter for widget accounts. Topics can now be restricted to specific website origins. |
 
@@ -102,10 +103,13 @@ function matchDomain(domain: string, patterns: string[]): boolean {
 | `toko-a.com` | `api.toko-a.com` | ❌ | Exact, no wildcard prefix |
 | `*.toko-a.com` | `api.toko-a.com` | ✅ | Wildcard subdomain match |
 | `*.toko-a.com` | `toko-a.com` | ✅ | Wildcard includes bare domain |
-| `*.toko-a.com` | `shop.id.toko-a.com` | ✅ | Ends-with match (1 level covers nested) |
+| `*.toko-a.com` | `shop.id.toko-a.com` | ✅ | Wildcard matches subdomains at any depth (`endsWith('.toko-a.com')`) |
 | `192.168.1.1` | `192.168.1.1` | ✅ | IP exact match |
-| `*.192.168.1.1` | `10.192.168.1.1` | ❌ | IP literal blocks wildcard |
+| `*.192.168.1.1` | `10.192.168.1.1` | ✅ | `10.192.168.1.1` is NOT a 4-octet IP literal → falls through to wildcard branch → `endsWith('.192.168.1.1')`. See note. |
+| `*.192.168.1.1` | `192.168.1.1` | ❌ | `192.168.1.1` IS a 4-octet IP literal → IP branch → exact compare `192.168.1.1 === *.192.168.1.1` = false |
 | `localhost` | `localhost` | ✅ | Exact match |
+
+> **Note on `*.<IP>` patterns:** `*.<IP>` is an invalid/unsupported pattern (admin input validation does not forbid it, but IP wildcards are out of scope per §1 Non-Scope). Its result depends on whether the visitor domain itself is a 4-octet IP literal, as shown above. Admins MUST NOT rely on `*.<IP>`; use exact IP entries only. Wildcard is intended for hostnames (`*.domain.com`).
 
 ### 5.3 Input Validation Rules
 
@@ -191,7 +195,7 @@ function matchDomain(domain: string, patterns: string[]): boolean {
 
 | Limitation | Impact | Workaround |
 |------------|--------|------------|
-| 1-level wildcard only (`*.domain.com`) | `*.shop.domain.com` not supported as single pattern | List specific subdomains as separate entries (max 10 per topic) |
+| Single-label wildcard prefix only (`*.domain.com`) | A `*.` prefix matches `domain.com` and subdomains at any depth (`shop.toko-a.com`, `shop.id.toko-a.com`). What is NOT supported is a wildcard placed deeper in the pattern, e.g. `*.shop.domain.com` as a distinct rule, or multi-label wildcards (`*.*.domain.com`). | List specific subdomains as separate entries (max 10 per topic), or rely on `*.domain.com` which already covers nested subdomains |
 | No domain DNS validation | Admin can enter non-existent domains | UI hint, no backend enforcement |
 | Fail-open when no domain | Domain restriction bypassable by non-browser clients | Accepted — display feature, not security boundary |
 | Max 10 domains per topic | Large multi-brand companies may hit limit | Use wildcard patterns to reduce entries |

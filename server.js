@@ -8,6 +8,9 @@ const { spawn } = require("child_process");
 const { DatabaseSync } = require("node:sqlite");
 const https = require("https");
 const trackerSheets = require("./Scripts/tracker-sheets.js");
+// Reuse TCP connections to OpenProject and cap concurrent sockets. OP resets the
+// connection (ECONNRESET) when hit with a large parallel burst, so keep sockets low.
+const OP_AGENT = new https.Agent({ keepAlive: true, maxSockets: 4 });
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -45,10 +48,36 @@ app.get("/runner.js", (_req, res) =>
 );
 
 // ─── DATABASE SETUP ──────────────────────────────────────────────────────────
-const db = new DatabaseSync(DB_PATH);
-db.exec("PRAGMA journal_mode = WAL");
-db.exec("PRAGMA foreign_keys = ON");
-db.exec("PRAGMA busy_timeout = 5000");
+// Enabling WAL can fail with "disk I/O error" (errcode 1546, SQLITE_IOERR_VNODE)
+// when a stale -wal/-shm pair is left behind by a process that didn't close
+// cleanly (crash / force-kill). Recover automatically instead of erroring out:
+// remove the orphaned sidecar files when no live handle holds them, then retry.
+function openDb() {
+  const d = new DatabaseSync(DB_PATH);
+  d.exec("PRAGMA journal_mode = WAL");
+  d.exec("PRAGMA foreign_keys = ON");
+  d.exec("PRAGMA busy_timeout = 5000");
+  return d;
+}
+
+let db;
+try {
+  db = openDb();
+} catch (err) {
+  const stale = err && (err.errcode === 1546 || err.code === "ERR_SQLITE_ERROR");
+  if (!stale) throw err;
+  console.warn(
+    `[db] WAL init failed (${err.errstr || err.message}); clearing stale -wal/-shm and retrying...`,
+  );
+  for (const ext of ["-wal", "-shm"]) {
+    try {
+      fs.rmSync(DB_PATH + ext, { force: true });
+    } catch (e) {
+      /* file busy = a live process holds it; nothing we can safely do here */
+    }
+  }
+  db = openDb(); // let it throw if it still fails (genuine I/O problem)
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS test_cases (
@@ -149,16 +178,41 @@ function parseIdFromHref(href) {
 
 // opts: { method, body } — default GET with no body (every existing caller).
 function openProjectRequest(apiPath, opts = {}) {
+  const tries = opts.__tries === undefined ? 3 : opts.__tries;
   return new Promise((resolve, reject) => {
     if (!OPENPROJECT_API_KEY)
       return reject(new Error("OPENPROJECT_API_KEY missing"));
     const url = new URL(apiPath, OPENPROJECT_BASE_URL);
     const payload =
       opts.body === undefined ? null : Buffer.from(JSON.stringify(opts.body));
+    // Retry only idempotent GETs on transient connection failures.
+    const method = opts.method || "GET";
+    const retryable = method === "GET";
+    const retry = (err) => {
+      if (
+        retryable &&
+        tries > 1 &&
+        /ECONNRESET|ETIMEDOUT|EPIPE|socket hang up|socket timeout/i.test(
+          err.message || "",
+        )
+      ) {
+        setTimeout(
+          () =>
+            openProjectRequest(apiPath, { ...opts, __tries: tries - 1 }).then(
+              resolve,
+              reject,
+            ),
+          400,
+        );
+      } else {
+        reject(err);
+      }
+    };
     const req = https.request(
       url,
       {
-        method: opts.method || "GET",
+        agent: OP_AGENT,
+        method,
         headers: {
           ...(payload
             ? {
@@ -192,7 +246,8 @@ function openProjectRequest(apiPath, opts = {}) {
         });
       },
     );
-    req.on("error", reject);
+    req.on("error", retry);
+    req.setTimeout(30000, () => req.destroy(new Error("socket timeout 30s")));
     if (payload) req.write(payload);
     req.end();
   });
@@ -207,7 +262,9 @@ async function fetchOpenProjectCollection(apiPath, collectionKey) {
 }
 
 async function fetchAllOpenProjectWorkPackages(filters, sort) {
-  const pageSize = 200;
+  // OP caps pageSize at 1000. Using the max turns 1561 WPs into 2 pages (was 8 at
+  // pageSize=200), which avoids the parallel-burst ECONNRESET and halves the crawl.
+  const pageSize = 1000;
   // OP v3 API: `offset` is the 1-based PAGE NUMBER, not a row index. pageSize = rows/page.
   const mkPath = (pageNum) =>
     `/api/v3/work_packages?offset=${pageNum}&pageSize=${pageSize}&filters=${encodeURIComponent(JSON.stringify(filters))}&sortBy=${encodeURIComponent(buildOpenProjectSort(sort))}`;
@@ -218,7 +275,9 @@ async function fetchAllOpenProjectWorkPackages(filters, sort) {
   const total = Number(first.total) || batch1.length;
   const rows = batch1.map(normalizeWorkPackage);
   const pages = Math.ceil(total / pageSize);
-  const PARALLEL = 8;
+  // OP resets the connection on large parallel bursts (ECONNRESET at 8 concurrent);
+  // 3 keeps the crawl fast (~14s for 8 pages) without tripping upstream's limit.
+  const PARALLEL = 3;
   for (let p = 2; p <= pages; p += PARALLEL) {
     const chunk = [];
     for (let q = p; q < Math.min(p + PARALLEL, pages + 1); q++) chunk.push(q);
@@ -232,6 +291,59 @@ async function fetchAllOpenProjectWorkPackages(filters, sort) {
   if (rows.length > total) rows.length = total;
   return { total: total || rows.length, rows };
 }
+
+// ── Time entries → per-WP contributor map (siapa yang log jam di tiap ticket) ──
+// OP tak mendukung filter time_entries per-WP (400), jadi fetch SEMUA entry project
+// sekali lalu group by workPackage di sini. Tanpa cache persist: dipanggil hanya saat
+// tracker minta (?withTimesheet=1) → nol beban ke roadmap/planner.
+async function fetchTimeEntriesByWp(projectId) {
+  const pid = toIntOrNull(projectId) || 7;
+  const pageSize = 200;
+  const filters = encodeURIComponent(JSON.stringify([{ project: { operator: "=", values: [String(pid)] } }]));
+  const mkPath = (pageNum) => `/api/v3/time_entries?offset=${pageNum}&pageSize=${pageSize}&filters=${filters}`;
+  const parseHrs = (h) => {
+    if (!h) return 0;
+    const m = String(h).match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/);
+    if (!m) return 0;
+    return (parseFloat(m[1] || 0) * 24) + parseFloat(m[2] || 0) + parseFloat(m[3] || 0) / 60 + parseFloat(m[4] || 0) / 3600;
+  };
+  const byWp = new Map(); // wpId -> Map(userId -> {id, name, hours})
+  const ingest = (els) => {
+    for (const e of (els || [])) {
+      const wpHref = e._links?.workPackage?.href || "";
+      const wpId = toIntOrNull(wpHref.split("/").pop());
+      if (!wpId) continue;
+      const uHref = e._links?.user?.href || "";
+      const uId = toIntOrNull(uHref.split("/").pop());
+      const uName = e._links?.user?.title || "";
+      if (!uName) continue;
+      let m = byWp.get(wpId);
+      if (!m) { m = new Map(); byWp.set(wpId, m); }
+      const cur = m.get(uId) || { id: uId, name: uName, hours: 0 };
+      cur.hours += parseHrs(e.hours);
+      m.set(uId, cur);
+    }
+  };
+  const first = await openProjectRequest(mkPath(1));
+  ingest(first._embedded?.elements);
+  const total = Number(first.total) || 0;
+  const pages = Math.ceil(total / pageSize);
+  const PARALLEL = 3;
+  for (let p = 2; p <= pages; p += PARALLEL) {
+    const chunk = [];
+    for (let q = p; q < Math.min(p + PARALLEL, pages + 1); q++) chunk.push(q);
+    const results = await Promise.all(chunk.map((q) => openProjectRequest(mkPath(q))));
+    for (const data of results) ingest(data._embedded?.elements);
+    if (chunk.some((_, i) => !(Array.isArray(results[i]._embedded?.elements) && results[i]._embedded.elements.length))) break;
+  }
+  // flatten Map<userId,...> → array, sorted desc by hours
+  const out = {};
+  for (const [wpId, m] of byWp) {
+    out[wpId] = [...m.values()].sort((a, b) => b.hours - a.hours);
+  }
+  return out;
+}
+
 
 // ── TTL cache + in-flight dedupe for the full WP aggregate (fix B). ──
 // Every mount of Roadmap/Planner refetches ALL WPs; without this each visit costs
@@ -484,14 +596,34 @@ app.put("/api/new-request", (req, res) => {
 });
 
 // ── Planner people & absen (role dev/qa + off-days + cap) — persisted to DB (app_state) ──
-app.get("/api/dashboard/planner-people", (_req, res) => {
+// Per-version config: key = "planner_people_v1::<versionId>"; global/default = "planner_people_v1".
+// GET ?versionId=N → config version itu; kalau belum ada, CLONE global (migrasi sekali, OQ-4) dan kembalikan.
+const PLANNER_KEY = "planner_people_v1";
+const plannerKeyFor = (vid) => (vid != null && vid !== "" ? PLANNER_KEY + "::" + String(vid) : PLANNER_KEY);
+app.get("/api/dashboard/planner-people", (req, res) => {
   try {
-    const row = db
-      .prepare("SELECT value, updated_at, updated_by FROM app_state WHERE key = ?")
-      .get("planner_people_v1");
+    const vid = req.query.versionId != null ? String(req.query.versionId) : null;
+    const key = plannerKeyFor(vid);
+    let row = db.prepare("SELECT value, updated_at, updated_by FROM app_state WHERE key = ?").get(key);
+    let clonedFromGlobal = false;
+    // migrasi sekali: version belum punya config → clone dari global default
+    if (!row && vid != null) {
+      const g = db.prepare("SELECT value FROM app_state WHERE key = ?").get(PLANNER_KEY);
+      if (g) {
+        db.prepare(
+          `INSERT INTO app_state (key, value, updated_by, updated_at)
+          VALUES (?, ?, ?, datetime('now'))
+          ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=datetime('now')`,
+        ).run(key, g.value, "clone-from-global");
+        row = db.prepare("SELECT value, updated_at, updated_by FROM app_state WHERE key = ?").get(key);
+        clonedFromGlobal = true;
+      }
+    }
     const data = row ? JSON.parse(row.value) : { people: [], cap: 0.8 };
     res.json({
       ok: true,
+      versionId: vid,
+      clonedFromGlobal,
       people: Array.isArray(data.people) ? data.people : [],
       cap: typeof data.cap === "number" ? data.cap : 0.8,
       workHoursPerDay:
@@ -507,16 +639,17 @@ app.get("/api/dashboard/planner-people", (_req, res) => {
 });
 
 app.put("/api/dashboard/planner-people", (req, res) => {
-  const { people, cap, workHoursPerDay, updatedBy } = req.body || {};
+  const { people, cap, workHoursPerDay, updatedBy, versionId } = req.body || {};
   if (!Array.isArray(people))
     return res.status(400).json({ ok: false, error: "people must be array" });
+  const key = plannerKeyFor(versionId);
   try {
     db.prepare(
       `INSERT INTO app_state (key, value, updated_by, updated_at)
       VALUES (?, ?, ?, datetime('now'))
       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=datetime('now')`,
     ).run(
-      "planner_people_v1",
+      key,
       JSON.stringify({
         people,
         cap: typeof cap === "number" ? cap : 0.8,
@@ -529,8 +662,61 @@ app.put("/api/dashboard/planner-people", (req, res) => {
     );
     const row = db
       .prepare("SELECT updated_at, updated_by FROM app_state WHERE key = ?")
-      .get("planner_people_v1");
-    res.json({ ok: true, updatedAt: row?.updated_at || null, updatedBy: row?.updated_by || null });
+      .get(key);
+    res.json({ ok: true, versionId: versionId != null ? String(versionId) : null, updatedAt: row?.updated_at || null, updatedBy: row?.updated_by || null });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// Version schedule (anchor start + target end + estEnd per OP version) — persisted to DB (app_state) ──
+// Roadmap sets these (rmAnchors/rmTargets + auto-scheduler qaEnd, keyed by versionId); tracker reads them so its
+// date-range reflects the roadmap's per-version schedule, not per-WP OP dates.
+// Shape: { [versionId]: { anchor: "YYYY-MM-DD"|null, target: "YYYY-MM-DD"|null, estEnd: "YYYY-MM-DD"|null } }
+//   anchor = start manual, target = deadline manual, estEnd = estimasi selesai dari jam (max qaEnd auto-scheduler)
+app.get("/api/dashboard/version-schedule", (_req, res) => {
+  try {
+    const row = db
+      .prepare("SELECT value, updated_at, updated_by FROM app_state WHERE key = ?")
+      .get("version_schedule_v1");
+    const data = row ? JSON.parse(row.value) : {};
+    res.json({
+      ok: true,
+      schedule: data && typeof data === "object" ? data : {},
+      updatedAt: row?.updated_at || null,
+      updatedBy: row?.updated_by || null,
+    });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+app.put("/api/dashboard/version-schedule", (req, res) => {
+  const { schedule, updatedBy } = req.body || {};
+  if (!schedule || typeof schedule !== "object" || Array.isArray(schedule))
+    return res.status(400).json({ ok: false, error: "schedule must be an object keyed by versionId" });
+  try {
+    // normalize: keep only {anchor, target} string|null per version id
+    const clean = {};
+    for (const [vid, v] of Object.entries(schedule)) {
+      if (!v || typeof v !== "object") continue;
+      const anchor = v.anchor ? String(v.anchor).slice(0, 10) : null;
+      const target = v.target ? String(v.target).slice(0, 10) : null;
+      const estEnd = v.estEnd ? String(v.estEnd).slice(0, 10) : null;
+      // endMode = sumber end-date: "auto" (= estEnd hasil hour) | "manual" (= target set tangan). default auto bila estEnd ada.
+      let endMode = v.endMode === "manual" ? "manual" : v.endMode === "auto" ? "auto" : null;
+      if (!endMode) endMode = estEnd ? "auto" : (target ? "manual" : null);
+      if (anchor || target || estEnd) clean[String(vid)] = { anchor, target, estEnd, endMode };
+    }
+    db.prepare(
+      `INSERT INTO app_state (key, value, updated_by, updated_at)
+      VALUES (?, ?, ?, datetime('now'))
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=datetime('now')`,
+    ).run("version_schedule_v1", JSON.stringify(clean), String(updatedBy || "roadmap"));
+    const row = db
+      .prepare("SELECT updated_at, updated_by FROM app_state WHERE key = ?")
+      .get("version_schedule_v1");
+    res.json({ ok: true, schedule: clean, updatedAt: row?.updated_at || null, updatedBy: row?.updated_by || null });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });
   }
@@ -933,8 +1119,20 @@ app.get("/api/dashboard/openproject/work-packages", async (req, res) => {
     // the old code fetched page 1 separately with identical filters+sort (redundant
     // round-trip), and the paged slice below is equivalent to that OP query.
     const aggregate = await fetchAllOpenProjectWorkPackagesCached(filters, req.query.sort);
-    const rows = aggregate.rows.slice(offset, offset + pageSize);
-    const summaryRows = aggregate.rows;
+    // Optional: lampirkan kontributor timesheet per WP (hanya saat tracker minta).
+    // Clone row objects supaya TIDAK mencemari aggregate cache yang dipakai roadmap/planner.
+    let outRows = aggregate.rows;
+    if (String(req.query.withTimesheet) === "1") {
+      try {
+        const tsMap = await fetchTimeEntriesByWp(toIntOrNull(req.query.projectId) || 7);
+        outRows = aggregate.rows.map((wp) => ({ ...wp, timesheetUsers: tsMap[wp.id] || [] }));
+      } catch (e) {
+        // timesheet opsional — jangan gagalkan fetch WP kalau time_entries error
+        outRows = aggregate.rows.map((wp) => ({ ...wp, timesheetUsers: [] }));
+      }
+    }
+    const rows = outRows.slice(offset, offset + pageSize);
+    const summaryRows = outRows;
     const summary = {
       total: aggregate.total,
       byStatus: Object.values(
@@ -974,7 +1172,7 @@ app.get("/api/dashboard/openproject/work-packages", async (req, res) => {
       total: aggregate.total,
       count: rows.length,
       workPackages: rows,
-      allWorkPackages: aggregate.rows,
+      allWorkPackages: outRows,
       summary,
     });
   } catch (e) {
@@ -1045,6 +1243,11 @@ app.patch("/api/dashboard/openproject/work-package/:id", async (req, res) => {
     if (dd !== undefined) body.dueDate = dd;
     const pctDone = toIntOrNull(req.body.percentageDone);
     if (pctDone != null) body.percentageDone = Math.min(100, Math.max(0, pctDone));
+    // estimatedTime: ISO8601 duration string ("PT35H") to set, explicit null/"" to clear. (undefined = leave unchanged)
+    // Roadmap sends dev+qa total hours as "PT<N>H". OP stores it as the WP's own estimate; parent WPs roll up
+    // derivedEstimatedTime from children automatically, so only leaf WPs should ever receive this (enforced client-side).
+    if (req.body.estimatedTime !== undefined)
+      body.estimatedTime = req.body.estimatedTime ? String(req.body.estimatedTime) : null;
     if (Object.keys(body).length < 2)
       return res.status(400).json({ ok: false, error: "nothing to update" });
     const updated = await openProjectRequest(`/api/v3/work_packages/${id}`, {
@@ -1116,6 +1319,100 @@ app.delete("/api/dashboard/openproject/work-package/:id", async (req, res) => {
     if (!id) return res.status(400).json({ ok: false, error: "invalid id" });
     await openProjectRequest(`/api/v3/work_packages/${id}`, { method: "DELETE" });
     res.json({ ok: true, id });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// ─── Tracker history: tiap Export HTML otomatis jadi history ──
+// File HTML penuh → "export report/"; metadata + summary ringkas → DB (buat compare delta).
+const EXPORT_REPORT_DIR = path.join(BASE, "export report");
+db.exec(`
+  CREATE TABLE IF NOT EXISTS tracker_history (
+    id          TEXT PRIMARY KEY,
+    ts          INTEGER NOT NULL,
+    label       TEXT,
+    version     TEXT,
+    period      TEXT,
+    mode        TEXT,
+    summary     TEXT,       -- JSON: { n, pct, done, est, spent, cats:{slug:{n,pct,done,prog,hold}} }
+    wps         TEXT,       -- JSON: [{id,subject,statusId}] ringkas untuk status-change diff
+    html_file   TEXT        -- path relatif terhadap BASE
+  )
+`);
+const histMeta = (r) => ({
+  id: r.id, ts: r.ts, label: r.label, version: r.version,
+  period: r.period, mode: r.mode,
+  summary: r.summary ? JSON.parse(r.summary) : null,
+  htmlFile: r.html_file,
+});
+const slugify = (s) => String(s || "").replace(/[^\w.-]+/g, "_").slice(0, 60);
+
+app.get("/api/dashboard/tracker-history", (req, res) => {
+  try {
+    const id = req.query.id;
+    if (id) {
+      const r = db.prepare("SELECT * FROM tracker_history WHERE id = ?").get(String(id));
+      if (!r) return res.status(404).json({ ok: false, error: "not found" });
+      return res.json({ ok: true, entry: { ...histMeta(r), wps: r.wps ? JSON.parse(r.wps) : [] } });
+    }
+    const rows = db.prepare("SELECT id, ts, label, version, period, mode, summary, html_file FROM tracker_history ORDER BY ts DESC").all();
+    res.json({ ok: true, history: rows.map(histMeta) });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// Serve the saved HTML artifact (buka di tab baru dari History panel)
+app.get("/api/dashboard/tracker-history/:id/html", (req, res) => {
+  try {
+    const r = db.prepare("SELECT html_file FROM tracker_history WHERE id = ?").get(String(req.params.id));
+    if (!r || !r.html_file) return res.status(404).send("not found");
+    const abs = path.join(BASE, r.html_file);
+    if (!abs.startsWith(BASE) || !fs.existsSync(abs)) return res.status(404).send("file missing");
+    res.sendFile(abs);
+  } catch (e) {
+    res.status(500).send(e.message);
+  }
+});
+
+app.post("/api/dashboard/tracker-history", (req, res) => {
+  try {
+    const b = req.body || {};
+    if (typeof b.html !== "string" || !b.html.length) return res.status(400).json({ ok: false, error: "html required" });
+    const ts = Date.now();
+    const id = "hist_" + ts + "_" + Math.random().toString(36).slice(2, 7);
+    const label = String(b.label || "").slice(0, 160) || new Date(ts).toLocaleString("id-ID");
+    fs.mkdirSync(EXPORT_REPORT_DIR, { recursive: true });
+    const fname = "tracker-" + new Date(ts).toISOString().slice(0, 19).replace(/[:T]/g, "-") + "-" + (slugify(b.version) || "export") + ".html";
+    const abs = path.join(EXPORT_REPORT_DIR, fname);
+    fs.writeFileSync(abs, b.html, "utf8");
+    const rel = path.relative(BASE, abs).replace(/\\/g, "/");
+    db.prepare(
+      "INSERT INTO tracker_history (id, ts, label, version, period, mode, summary, wps, html_file) VALUES (?,?,?,?,?,?,?,?,?)"
+    ).run(
+      id, ts, label, String(b.version || ""), String(b.period || ""), String(b.mode || ""),
+      b.summary ? JSON.stringify(b.summary) : null,
+      Array.isArray(b.wps) ? JSON.stringify(b.wps.slice(0, 3000)) : null,
+      rel
+    );
+    res.json({ ok: true, entry: histMeta({ id, ts, label, version: b.version || "", period: b.period || "", mode: b.mode || "", summary: b.summary ? JSON.stringify(b.summary) : null, html_file: rel }) });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+app.delete("/api/dashboard/tracker-history/:id", (req, res) => {
+  try {
+    const r = db.prepare("SELECT html_file FROM tracker_history WHERE id = ?").get(String(req.params.id));
+    if (!r) return res.status(404).json({ ok: false, error: "not found" });
+    const delFile = String(req.query.withFile) === "1";
+    db.prepare("DELETE FROM tracker_history WHERE id = ?").run(String(req.params.id));
+    if (delFile && r.html_file) {
+      const abs = path.join(BASE, r.html_file);
+      if (abs.startsWith(BASE)) { try { fs.rmSync(abs, { force: true }); } catch {} }
+    }
+    res.json({ ok: true, id: req.params.id });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });
   }
@@ -1351,9 +1648,9 @@ function buildEstimatePrompt(t) {
   ].join("\n");
 }
 app.post("/api/dashboard/estimate", (req, res) => {
-  const ip = (req.ip || req.connection?.remoteAddress || "").replace("::ffff:", "");
-  const loopback = ip === "127.0.0.1" || ip === "::1" || ip.startsWith("127.");
-  if (!loopback) return res.status(403).json({ ok: false, error: "estimate hanya dari localhost", ip });
+  // Boleh dipicu dari remote/LAN (bukan loopback-only lagi): agent Hermes tetap
+  // SPAWN di mesin host (grep repo BE+FE lokal), hanya triggernya dari remote.
+  // Lock in-flight `_estimateRunning` di bawah tetap mencegah concurrent spawn.
   const t = req.body || {};
   if (!String(t.subject || "").trim() && !String(t.description || "").trim())
     return res.status(400).json({ ok: false, error: "subject/description kosong — tak bisa estimasi" });
@@ -1368,7 +1665,10 @@ app.post("/api/dashboard/estimate", (req, res) => {
   // run-budget caps wall-clock; max-turns caps tool iterations. Both guard latency on big repos.
   // Satu WP real ≈ 167s; WP berat (repo match luas) bisa >240s. Budget 360s supaya tidak dipotong
   // prematur (penyebab bulk 'gagal' padahal upstream sehat). Urutan: run-budget < hard-kill < FE abort.
-  const args = ["chat", "--query-file", "-", "--oneshot", "-Q", "--max-turns", "50", "--run-budget", "360"];
+  // --model pinned to a 9router (ninerouter/) id: WITHOUT the provider prefix the oneshot agent
+  // routes to the OpenAI default and dies with "invalid model ID" → every bulk WP = fail. The prefix
+  // is what triggers custom-provider resolution; model.default alone is NOT enough for oneshot spawns.
+  const args = ["chat", "--query-file", "-", "--oneshot", "-Q", "--model", "ninerouter/cmc/xiaomi/mimo-v2.6-pro", "--max-turns", "50", "--run-budget", "360"];
   const child = spawn("hermes", args, { cwd: BASE, shell: false });
   // hard kill guard: if the agent overruns run-budget + grace, kill it so the lock always releases.
   const killTimer = setTimeout(() => { try { child.kill("SIGKILL"); } catch (_) {} }, 420000);

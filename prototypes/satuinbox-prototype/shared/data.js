@@ -2,7 +2,7 @@
 // ponytail: flat object, localStorage-backed for CRUD persistence. Reset = clear localStorage.
 
 const STORE_KEY='satui_proto_data';
-const SEED_VERSION='2026-10-16-01'; // bump to force-refresh cached seed after data changes
+const SEED_VERSION='2026-11-11-02'; // bump to force-refresh cached seed after data changes
 window.SEED_VERSION=SEED_VERSION;
 
 function loadStore(){
@@ -121,6 +121,8 @@ const SEED={
       {newSep:true},
       {id:'m8',from:'c1',text:'Baik kak, ditunggu ya. Kalau sudah kirim tolong infokan resinya.',time:'14:52',dir:'in'},
       {id:'m9',from:'u1',text:'Siap kak, nanti resi saya kirim di sini 👍',time:'14:53',dir:'out',read:false},
+      {id:'m10',from:'c1',voice:'0.12',time:'14:54',dir:'in'},
+      {id:'m11',from:'u1',contact:{name:'Jasper Hargrove'},time:'14:55',dir:'out',read:true},
     ],
     cv2:[
       {id:'m5',from:'c5',text:'Kak, order #8875 sudah sampai belum?',time:'15:08',dir:'in'},

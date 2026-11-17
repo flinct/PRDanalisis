@@ -338,9 +338,11 @@
   </div>
 </div>
 
-<!-- Domain Selector (for preview simulation) -->
+<!-- Preview Selector (account channel + visitor domain) -->
 <div class="domain-selector">
-  <label>🌐 Preview sebagai:</label>
+  <label>🧩 Akun Widget:</label>
+  <select id="previewAccount" onchange="updatePreview()"></select>
+  <label style="margin-left:14px">🌐 Domain pengunjung:</label>
   <select id="previewDomain" onchange="updatePreview()">
     <option value="toko-a.com">toko-a.com</option>
     <option value="toko-b.com">toko-b.com</option>
@@ -590,6 +592,8 @@ function saveAccount() {
 
   closeModal();
   renderTable();
+  renderPreviewAccounts();
+  if (editingId) document.getElementById('previewAccount').value = editingId;
   updatePreview();
 }
 
@@ -602,26 +606,30 @@ function toggleWidget() {
 
 function updatePreview() {
   const domain = document.getElementById('previewDomain').value;
-  document.getElementById('widgetDomainLabel').textContent = domain;
 
-  // Gather all topics from all accounts, filtered by domain
+  // Resolve selected account channel. Topics live INSIDE one account channel
+  // (WidgetTopicInfo[] in AccountChannel schema) — preview must scope to it,
+  // no union/dedup across accounts.
+  const acc = accounts.find(a => a.id === document.getElementById('previewAccount').value)
+            || accounts[0];
+  document.getElementById('widgetDomainLabel').textContent =
+    (acc ? acc.displayName + ' · ' : '') + domain;
+
   const visibleTopics = [];
-  const seen = new Set();
-  accounts.forEach(a => {
-    Object.entries(a.topicDomains).forEach(([topicId, domains]) => {
-      if (seen.has(topicId)) return;
+  if (acc) {
+    Object.entries(acc.topicDomains).forEach(([topicId, domains]) => {
       if (matchDomain(domain, domains)) {
-        seen.add(topicId);
         const t = ALL_TOPICS.find(x => x.id === topicId);
         if (t) visibleTopics.push(t);
       }
     });
-  });
+  }
 
   const topicList = document.getElementById('topicList');
   const noTopics = document.getElementById('noTopics');
 
   if (visibleTopics.length === 0) {
+    topicList.innerHTML = '';
     topicList.style.display = 'none';
     noTopics.style.display = 'block';
   } else {
@@ -639,8 +647,17 @@ function updatePreview() {
   }
 }
 
+// ─── Populate account-channel selector for preview ───
+function renderPreviewAccounts() {
+  const sel = document.getElementById('previewAccount');
+  const prev = sel.value;
+  sel.innerHTML = accounts.map(a => `<option value="${a.id}">${a.displayName}</option>`).join('');
+  if (accounts.some(a => a.id === prev)) sel.value = prev;
+}
+
 // ─── Init ───
 renderTable();
+renderPreviewAccounts();
 updatePreview();
 </script>
 </body>

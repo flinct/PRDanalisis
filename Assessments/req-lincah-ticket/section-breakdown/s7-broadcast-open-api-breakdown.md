@@ -141,6 +141,35 @@ Internal ada: `BroadcastStatusEnum` (13), `BroadcastRetryStatusEnum`, per-recipi
 
 **§7.7 verdict:** **bukan rebuild — expose infra internal via Open API** (3 endpoint baru: `GET /:id/status`, `POST /:id/retry`, mungkin `GET /:id`). Data model per-recipient + retry sudah ada.
 
+### Code-verified (branch `v2.7.0`, 2026-10-26) — retry trigger model & double-send
+
+> **Context:** evaluasi klaim "retry failed-recipient lebih baik di-trigger Lincah (pull), bukan auto-retry (push) dari SatuInbox".
+
+**1. Retry-until-reply BISA di-disable — per-organization, bukan global.**
+`broadcast.service.ts:678` `getOrganizationRetryConfig()` baca dari organization-service:
+- Toggle: `org.broadcastRetryEnabled ?? false` → **default OFF** kecuali org eksplisit enable.
+- Delay: `org.broadcastRetryDelayHours ?? 24h` (`DEFAULT_BROADCAST_RETRY_DELAY_HOURS`).
+- Dipakai: `broadcast.processor.ts:288` (schedule awal), `broadcast-retry.processor.ts:144` & `:506` (`evaluateRetryContinuity`). Jika `retryEnabled=false` → `markRetryExhausted()` + `return 'stop'`.
+- **Implikasi:** retry-until-reply (loop sampai customer balas) dan retry-failed-recipient (7A) = dua mekanisme terpisah bersih; retry-until-reply default mati → risiko "dua auto-loop tabrakan" rendah. Toggle ini per-org, BUKAN per-broadcast, BUKAN env flag deploy.
+
+**2. Double-send detection ADA tapi PARSIAL — tidak melindungi kasus 7A.**
+- Yang ADA: `generateMessageKey(externalMessageId, accountChannelId)` (`broadcast.service.ts:730`, dipakai `:576`) → cache key `MESSAGE_FROM_BROADCAST:{externalMessageId}:{identifierId}`. Dedup keyed by `externalMessageId` (ID dari WA/Baileys **setelah terkirim**) = mencegah **reprocessing** pesan yang sama (inbound echo / reply-matching).
+- Yang TIDAK ADA: **pre-send per-recipient idempotency guard** yang cek `messageStatus=sent/delivered/read` lalu skip. Grep `idempoten|dedup|duplicate|setnx|NX|acquireLock|already.*sent` di broadcast-service hanya hit template Mongo unique-key + cache-key di atas. Tidak ada per-recipient send-lock.
+- **Implikasi untuk 7A:** `POST /:id/retry` dipanggil 2x cepat (atau "Retry All" overlap "Retry Failed") → tidak ada guard yang mencegah recipient `sent` dikirim ulang. **Idempotency guard retry-failed WAJIB dibangun baru** (OQ-7g); pull-model (Lincah-triggered) saja tidak cukup mencegah double-send. Reuse-able: pola cache-key + field `messageStatus` per-recipient sebagai filter.
+
+**Kesimpulan:** klaim pull-model benar dan sejalan dengan desain WP 4446 (retry = on-demand via endpoint, bukan scheduler), TAPI harus dilengkapi idempotency guard baru — itu bukan sesuatu yang sudah ada di kode.
+
+### UPDATE 2026-10-26 (2) — SCOPE 7A MENYUSUT (keputusan PM, code-verified v2.7.0)
+
+Setelah diskusi lanjutan: mayoritas kebutuhan 7A sudah ada, tinggal EXPOSE. Scope final:
+
+- **RETRY endpoint baru DI-DROP.** Reuse mekanisme existing: (a) retry-until-reply `broadcastRetryEnabled` per-org + delay default 24 jam = kebutuhan "retry selang 1 hari"; (b) kirim ulang on-demand = Lincah hit `POST /open-api/broadcast` (create) lagi. `POST /:id/retry` tidak dibangun → idempotency-guard concern di atas jadi moot untuk 7A.
+- **`GET /:id/status` terpisah DI-DROP** — digabung ke `GET /open-api/broadcast/:id` (expose `getById` `broadcast.service.ts:587`): satu response full (detail + per-recipient status + retry attempts + metaData), Lincah proses sendiri.
+- **Broadcast Search (§7.9) jadi IN-SCOPE 7A** — expose `search` existing (`broadcast.controller.ts:80`, `buildSearchFilter` match name/originContent/recipients/sender) ke Open API `GET /list`.
+- **`batch_reference` disimpan di `broadcast.metaData`** (`SchemaTypes.Mixed`; DTO `properties` → `metaData` via `broadcast.open.controller.ts:111`) — BUKAN field `properties`/`customAttributes` (broadcast schema tak punya itu). Mixed tak terindex → regex search = collection scan. **Opsi 2 dipilih:** promote `batch_reference` jadi field top-level ber-index (atau partial index), search by index match. Zero-tolerance perf.
+- **Cancel DI-DROP** — tidak perlu.
+- Effort 7A turun dari 5-6d → **2-3d dev + 2d QA** (expose + 1 schema change/backfill).
+
 ---
 
 ## 8. §7.8 — Broadcast Deep Link  🟡 add endpoint
@@ -203,7 +232,7 @@ Internal ada: `BroadcastStatusEnum` (13), `BroadcastRetryStatusEnum`, per-recipi
 | OQ-7d | Email sender: per Team Inbox account? domain/DKIM config? | DevOps |
 | OQ-7e | Attachment: via media-service reference (media id) atau URL? per-channel capability matrix (WA doc vs email attach)? | BE |
 | OQ-7f | Status/Retry Open API: shape response per-recipient (group vs email vs WA number berbeda)? | BE + Lincah |
-| OQ-7g | Retry failed-only: idempotency agar sukses tak dikirim ulang — reuse BroadcastRetryStatus? | BE |
+| OQ-7g | Retry failed-only: idempotency agar sukses tak dikirim ulang — reuse BroadcastRetryStatus? **[v2.7.0: tak ada pre-send per-recipient guard; `generateMessageKey` dedup `externalMessageId` saja, bukan proteksi 7A. Guard baru wajib dibangun.]** | BE |
 
 ---
 

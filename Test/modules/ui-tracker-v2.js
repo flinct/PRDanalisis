@@ -107,8 +107,13 @@ function TrackerPage() {
   // view filter atas version terpilih: "all" (gabungan) | "<id>" (satu version saja)
   const [verView, setVerView] = React.useState(() => localStorage.getItem("tp_verView") || "all");
   const [wps, setWps] = React.useState([]);
+  // version schedule dari roadmap (app_state version_schedule_v1): { [versionId]: {anchor, target} }
+  // dipakai untuk date-range label — start/due per VERSION (roadmap), bukan min/max tanggal per WP (OP).
+  const [verSchedule, setVerSchedule] = React.useState({});
+  // planner config per-version (people/cap/wh) untuk compression — { [versionId]: {people,cap,workHoursPerDay} }
+  const [plannerCfgByVer, setPlannerCfgByVer] = React.useState({});
   const [loading, setLoading] = React.useState(false);
-  const [timeFilter, setTimeFilter] = React.useState(() => localStorage.getItem("tp_time") || "week");
+  const [timeFilter, setTimeFilter] = React.useState(() => localStorage.getItem("tp_time") || "all");
   const [userFilter, setUserFilter] = React.useState(() => localStorage.getItem("tp_user") || "all");
   const [selUser, setSelUser] = React.useState(() => { try { return JSON.parse(localStorage.getItem("tp_selUser") || "null"); } catch { return null; } });
   const [selCat, setSelCat] = React.useState(null); // milestone-breakdown: selected category slug (null = show all grouped)
@@ -116,6 +121,12 @@ function TrackerPage() {
   const [mbQ, setMbQ] = React.useState("");
   const [mbOpen, setMbOpen] = React.useState({}); // wp.id -> expanded
   const [statExpand, setStatExpand] = React.useState(false); // Task Status: expand "In Progress" into 9 sub-statuses
+  const [actionsOpen, setActionsOpen] = React.useState(false); // popup berisi Present/Operator/Export/History
+  // ── Export history: tiap Export HTML otomatis tersimpan (file di export report/ + summary di DB) ──
+  const [histOpen, setHistOpen] = React.useState(false);
+  const [hist, setHist] = React.useState([]);       // metadata list (newest first; summary ringkas ikut)
+  const [cmpA, setCmpA] = React.useState(null);     // {meta, full} export "sebelum"
+  const [cmpB, setCmpB] = React.useState(null);     // {meta, full} export "sesudah" (null = live sekarang)
   // ── Sync kategori dengan Roadmap (IDB). Override manual (roadmap_ms_docs_v1) + vocab custom (roadmap_cfg_v1). ──
   // Mirror ui-roadmap.js wpCategoryOf + mergeCategoryVocab so Tracker milestones match Roadmap exactly.
   const [catOverride, setCatOverride] = React.useState({}); // { [opId]: categorySlug }
@@ -157,6 +168,72 @@ function TrackerPage() {
   React.useEffect(() => { localStorage.setItem("tp_time", timeFilter); }, [timeFilter]);
   React.useEffect(() => { localStorage.setItem("tp_user", userFilter); }, [userFilter]);
   React.useEffect(() => { try { selUser ? localStorage.setItem("tp_selUser", JSON.stringify(selUser)) : localStorage.removeItem("tp_selUser"); } catch {} }, [selUser]);
+  // ── Export history helpers ──
+  const loadHist = React.useCallback(async () => {
+    try {
+      const r = await fetch("/api/dashboard/tracker-history");
+      const d = await r.json();
+      if (d.ok) setHist(d.history || []);
+    } catch (_) {}
+  }, []);
+  React.useEffect(() => { if (histOpen) loadHist(); }, [histOpen, loadHist]);
+  // Load history once on mount so the "last progress" baseline (newest export) is ready
+  // for the Overall donut sublabel + Present mode, without opening the History panel.
+  React.useEffect(() => { loadHist(); }, [loadHist]);
+  // IDs of exports created in THIS session. The baseline must compare against the last history
+  // BEFORE the current export — so an export made now must not become its own baseline.
+  const [justExportedIds, setJustExportedIds] = React.useState(() => new Set());
+  // refresh daftar saat presentation tab menyimpan export baru (event lintas-tab via BroadcastChannel)
+  React.useEffect(() => {
+    let bc;
+    const markExported = (id) => { if (id) setJustExportedIds(prev => { const n = new Set(prev); n.add(String(id)); return n; }); };
+    try { bc = new BroadcastChannel("tracker-history"); bc.onmessage = (e) => { markExported(e && e.data && e.data.saved); loadHist(); }; } catch (_) {}
+    const onEvt = (e) => { markExported(e && e.detail && e.detail.id); loadHist(); };
+    window.addEventListener("tracker-history-saved", onEvt);
+    return () => { try { bc && bc.close(); } catch (_) {} window.removeEventListener("tracker-history-saved", onEvt); };
+  }, [loadHist]);
+  // status name per wp (reuse mapOpStatusId; snapshot wps carry statusId)
+  const snapStatusName = (wp) => mapOpStatusId(wp.statusId || 0);
+  // build per-category + overall summary from an arbitrary wps[] (LIVE side only; server entries carry their own summary)
+  const summarizeSnap = (list) => {
+    const DONE = (s) => IS_DONE(s), STALL = (s) => STALLED(s);
+    const cats = {};
+    let owSum = 0, owActive = 0;
+    list.forEach((wp) => {
+      const st = snapStatusName(wp);
+      const cat = wpCategory(wp);
+      const c = cats[cat] || (cats[cat] = { n: 0, done: 0, prog: 0, hold: 0, planned: 0, est: 0, spent: 0, wsum: 0, active: 0 });
+      c.n++;
+      c.est += opHours(wp.estimatedTime); c.spent += opHours(wp.spentTime);
+      if (STALL(st)) c.hold++;
+      else { c.wsum += statusWeight(st); c.active++; if (DONE(st)) c.done++; else if (st === "New") c.planned++; else c.prog++; }
+      if (!STALL(st)) { owSum += statusWeight(st); owActive++; }
+    });
+    Object.values(cats).forEach((c) => { c.pct = c.active ? Math.round(c.wsum / c.active) : 0; });
+    return {
+      n: list.length,
+      pct: owActive ? Math.round(owSum / owActive) : 0,
+      done: list.filter((w) => IS_DONE(snapStatusName(w))).length,
+      est: list.reduce((s, w) => s + opHours(w.estimatedTime), 0),
+      spent: list.reduce((s, w) => s + opHours(w.spentTime), 0),
+      cats,
+    };
+  };
+  const fetchHistFull = async (id) => {
+    const r = await fetch("/api/dashboard/tracker-history?id=" + encodeURIComponent(id));
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || "gagal muat history");
+    return d.entry; // { ...meta, summary, wps:[{id,subject,statusId}] }
+  };
+  const deleteHist = async (id, withFile) => {
+    if (!window.confirm(withFile ? "Hapus entri history INI + file HTML-nya?" : "Hapus entri history ini? (file HTML di export report/ tetap ada)")) return;
+    try {
+      await fetch("/api/dashboard/tracker-history/" + encodeURIComponent(id) + (withFile ? "?withFile=1" : ""), { method: "DELETE" });
+      if (cmpA && cmpA.meta.id === id) setCmpA(null);
+      if (cmpB && cmpB.meta && cmpB.meta.id === id) setCmpB(null);
+      loadHist();
+    } catch (_) {}
+  };
   // fetch OP meta on mount
   React.useEffect(() => {
     let dead = false;
@@ -182,6 +259,35 @@ function TrackerPage() {
     })();
     return () => { dead = true; };
   }, []);
+  // fetch version schedule (anchor/target per version) dari roadmap — sekali di mount
+  React.useEffect(() => {
+    let dead = false;
+    (async () => {
+      try {
+        const r = await fetch("/api/dashboard/version-schedule");
+        const d = await r.json();
+        if (!dead && d.ok && d.schedule) setVerSchedule(d.schedule);
+      } catch (_) {}
+    })();
+    return () => { dead = true; };
+  }, []);
+  // fetch planner config (people/cap/wh) per version terpilih — untuk compression dev/qa (OQ-3)
+  React.useEffect(() => {
+    if (!selVers.length) return;
+    let dead = false;
+    (async () => {
+      const out = {};
+      await Promise.all(selVers.map(async (v) => {
+        try {
+          const r = await fetch("/api/dashboard/planner-people?versionId=" + encodeURIComponent(v.id));
+          const d = await r.json();
+          if (d && d.ok) out[String(v.id)] = { people: d.people || [], cap: typeof d.cap === "number" ? d.cap : 0.8, workHoursPerDay: d.workHoursPerDay || 8 };
+        } catch (_) {}
+      }));
+      if (!dead) setPlannerCfgByVer(out);
+    })();
+    return () => { dead = true; };
+  }, [selVers.map(v => v.id).sort((a, b) => a - b).join(",")]);
   // fetch WPs when selected versions change
   const verIdsKey = selVers.map(v => v.id).sort((a, b) => a - b).join(",");
   React.useEffect(() => {
@@ -190,7 +296,7 @@ function TrackerPage() {
     setLoading(true);
     (async () => {
       try {
-        const r = await fetch("/api/dashboard/openproject/work-packages?versionIds=" + verIdsKey + "&pageSize=500");
+        const r = await fetch("/api/dashboard/openproject/work-packages?versionIds=" + verIdsKey + "&pageSize=500&withTimesheet=1");
         const d = await r.json();
         if (!dead) setWps(d.ok ? (d.allWorkPackages || d.workPackages || []) : []);
       } catch (_) { if (!dead) setWps([]); }
@@ -212,10 +318,19 @@ function TrackerPage() {
     if (timeFilter === "lastmonth") return age > 30 * day && age <= 60 * day;
     return true;
   };
-  // filter WPs by time + user
+  // ── Kontributor WP = union( assignee resmi, semua pelogger timesheet ) ──
+  // WP tanpa assignee TAPI ada yang log jam → diatribusikan ke pelogger (bukan Unassigned).
+  // Unassigned hanya bila tak ada assignee DAN tak ada pelogger.
+  const wpPeople = (wp) => {
+    const s = new Set();
+    if (wp.assigneeName) s.add(wp.assigneeName);
+    (wp.timesheetUsers || []).forEach(u => { if (u && u.name) s.add(u.name); });
+    return s.size ? [...s] : ["Unassigned"];
+  };
+  // filter WPs by time + user (user match = assignee ATAU pelogger)
   const filtered = wps
     .filter(wp => verView === "all" || String(wp.versionId) === String(verView))
-    .filter(wpInRange).filter(wp => !selUser || wp.assigneeName === selUser);
+    .filter(wpInRange).filter(wp => !selUser || wpPeople(wp).includes(selUser));
   // selected versions sorted ascending (2.8.3 < 2.8.4). Used for version→category grouping.
   const selVersSorted = selVers.slice().sort(cmpVersion);
   // resolve a WP's version {id, name}: prefer response versionId, else fall back by matching selVers count=1
@@ -229,8 +344,13 @@ function TrackerPage() {
     if (selVersSorted.length === 1) return selVersSorted[0];
     return { id: "_none", name: wp.versionName || "Tanpa Version" };
   };
-  // unique assignees for per-user filter
-  const users = [...new Set(wps.map(w => w.assigneeName).filter(Boolean))].sort();
+  // unique people for per-user filter = union assignee + pelogger timesheet across all WPs
+  const users = [...new Set(wps.flatMap(w => {
+    const s = [];
+    if (w.assigneeName) s.push(w.assigneeName);
+    (w.timesheetUsers || []).forEach(u => { if (u && u.name) s.push(u.name); });
+    return s;
+  }))].sort();
   // stats from filtered WPs
   const total = filtered.length;
   const statusGroups = {};
@@ -239,16 +359,35 @@ function TrackerPage() {
   filtered.forEach(wp => { const p = prioFromOp(wp.priorityName); prioGroups[p] = (prioGroups[p] || 0) + 1; });
   const byAssignee = {};
   filtered.forEach(wp => {
-    const name = wp.assigneeName || "Unassigned";
-    if (!byAssignee[name]) byAssignee[name] = { total: 0, closed: 0 };
-    byAssignee[name].total++;
-    if (mapOpStatusId(wp.statusId || 0) === "Closed") byAssignee[name].closed++;
+    const isClosed = mapOpStatusId(wp.statusId || 0) === "Closed";
+    // union: setiap orang yang terlibat (assignee ATAU pelogger) dapat +1 keterlibatan di WP ini
+    wpPeople(wp).forEach(name => {
+      if (!byAssignee[name]) byAssignee[name] = { total: 0, closed: 0 };
+      byAssignee[name].total++;
+      if (isClosed) byAssignee[name].closed++;
+    });
   });
   const closedCount = filtered.filter(wp => mapOpStatusId(wp.statusId || 0) === "Closed").length;
   // overall weighted completion (stalled hold+reject excluded from divisor) — matches milestone math
   let owSum = 0, owActive = 0;
   filtered.forEach(wp => { const s = mapOpStatusId(wp.statusId || 0); if (STALLED(s)) return; owSum += statusWeight(s); owActive++; });
   const overallPct = owActive ? Math.round(owSum / owActive) : 0;
+  // ── "Last progress" baseline for the Overall donut ──
+  // Baseline = export TERAKHIR untuk VERSION + VIEW yang SAMA dengan yang sedang dilihat (user 2026-11-10).
+  // Bug lama: ambil histWithSummary[1] global → bisa dari version lain (2.8.4 live vs 2.8.3 baseline → turun palsu).
+  // Sekarang: label version = sama persis spt saat export (join nama kalau All Versions, else nama version aktif);
+  // view = "all" (All Versions) atau nama version spesifik. Match h.version === label; ambil yang terbaru.
+  const curVersionLabel = verView === "all"
+    ? selVersSorted.map(v => v.name).join(", ")
+    : (selVersSorted.find(v => String(v.id) === String(verView)) || {}).name || "";
+  const histWithSummary = (hist || []).filter(h =>
+    h && h.summary && typeof h.summary.pct === "number"
+    && !justExportedIds.has(String(h.id))
+    && String(h.version || "") === curVersionLabel // version + view HARUS sama (label mencakup keduanya)
+  );
+  const lastHist = histWithSummary[0] || null; // terbaru untuk version+view ini
+  const lastPct = lastHist ? lastHist.summary.pct : null;
+  const lastDelta = lastPct != null ? overallPct - lastPct : null;
   const R = 46, C = 2 * Math.PI * R, dash = (overallPct / 100) * C;
   // status bar config
   const STATUS_COLORS = { "New": DV2.T3, "In specification": DV2.PUR, "Specified": DV2.PUR, "Confirmed": DV2.PUR, "In progress": DV2.INFO, "Developed": DV2.CYAN, "Waiting Merge Request": DV2.CYAN, "In testing": DV2.INFO, "Tested": DV2.GRN, "Test failed": DV2.RED, "Closed": DV2.GRN, "On Hold": DV2.ORG, "Rejected": DV2.RED };
@@ -268,10 +407,47 @@ function TrackerPage() {
   const barMax = Math.max(1, ...statusBars.map(s => s[1]));
   const prioColor = { P0: DV2.RED, P1: DV2.ORG, P2: DV2.PUR, P3: DV2.T3 };
   const prioBars = ["P0", "P1", "P2", "P3"].map(p => [p, prioGroups[p] || 0, prioColor[p]]);
-  // date range label from WPs
-  const allDates = wps.flatMap(wp => [wp.startDate, wp.dueDate].filter(Boolean)).sort();
+  // ── Date range label: SUMBER UTAMA = roadmap version schedule ──
+  // Version yang dihitung = yang sedang tampil: verView "all" → semua selVers; verView "<id>" → version itu saja.
+  // start = anchor, end = TARGET manual (yang di-set di roadmap). estEnd TIDAK dipakai sbg end-date —
+  // estEnd (hasil jam) hanya untuk hitung compression % di bawah. Ini sesuai keputusan user 2026-11-10:
+  // "tracker start=anchor, end=target manual; estEnd cuma untuk % compression, bukan end-date".
+  // Fallback ke min/max tanggal WP (`filtered`) HANYA bila tak satu pun version punya schedule di roadmap.
+  const schedVers = verView === "all" ? selVersSorted : selVersSorted.filter(v => String(v.id) === String(verView));
+  let endSource = null; // "target" | "anchor" — sumber end-date untuk label
+  const schedDates = schedVers.flatMap(v => {
+    const s = verSchedule[String(v.id)]; if (!s) return [];
+    const end = s.target || s.anchor; // end = target manual (anchor kalau target belum di-set)
+    if (s.target) { if (endSource !== "anchor-only") endSource = "target"; } else if (!endSource) endSource = "anchor";
+    return [s.anchor, end].filter(Boolean);
+  }).filter(Boolean).sort();
+  // fallback: tanggal WP (sudah ikut verView + time + user)
+  const wpDates = filtered.flatMap(wp => [wp.startDate, wp.dueDate].filter(Boolean)).sort();
+  const allDates = schedDates.length ? schedDates : wpDates;
+  const dateFromRoadmap = schedDates.length > 0;
+  const endSourceLabel = endSource === "target" ? "target/deadline manual (dari roadmap)" : endSource === "anchor" ? "tanggal mulai (target belum di-set)" : "";
   const fmtDate = (iso) => { const d = new Date(iso); if (isNaN(d)) return ""; return d.getDate() + " " + ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][d.getMonth()] + " " + d.getFullYear(); };
   const dateRange = allDates.length >= 2 ? fmtDate(allDates[0]) + " – " + fmtDate(allDates[allDates.length - 1]) : "";
+  // ── Compression (OQ-3): end-date HOUR (estEnd) vs end-date MANUAL (target), per version aktif ──
+  // needed = workdays(anchor → estEnd), window = workdays(anchor → target). rate = (needed-window)/window×100.
+  // +OVER = estimasi lewat deadline manual; −UNDER = muat. Dihitung dari version_schedule_v1 (sumber sama roadmap).
+  const PE = window.PlannerEngine;
+  const workdaysLen = (a, b) => (PE && PE.workdaysBetween && a && b && a <= b) ? PE.workdaysBetween(a, b).length : null;
+  const compRows = schedVers.map(v => {
+    const s = verSchedule[String(v.id)]; if (!s || !s.anchor) return null;
+    const estEnd = s.estEnd || null, target = s.target || null;
+    const windowWd = workdaysLen(s.anchor, target);
+    const neededWd = workdaysLen(s.anchor, estEnd);
+    const rate = (windowWd && neededWd != null && windowWd > 0) ? Math.round(((neededWd - windowWd) / windowWd) * 1000) / 10 : null;
+    return { id: String(v.id), name: v.name, anchor: s.anchor, estEnd, target, endMode: s.endMode || (estEnd ? "auto" : target ? "manual" : null), windowWd, neededWd, rate, fits: (estEnd && target) ? estEnd <= target : null };
+  }).filter(Boolean);
+  // agregat untuk strip header: rate rata-rata berbobot (pakai yang punya rate), + info endMode dominan
+  const compWithRate = compRows.filter(r => r.rate != null);
+  const compAgg = compWithRate.length ? {
+    rate: Math.round((compWithRate.reduce((a, r) => a + r.rate, 0) / compWithRate.length) * 10) / 10,
+    anyOver: compWithRate.some(r => r.rate > 0),
+    n: compWithRate.length,
+  } : null;
   const TIME_OPTS = [["week", "This Week"], ["lastweek", "Last Week"], ["month", "This Month"], ["lastmonth", "Last Month"], ["all", "All"]];
   const col = (title, items) => (
     <div style={dv2Card}>
@@ -319,7 +495,16 @@ function TrackerPage() {
         <div style={{ fontSize: 14, fontWeight: 700, color: DV2.T1, position: "relative" }}>
           <span style={{ color: DV2.CYAN }}>▮</span>{" "}
           <span style={{ cursor: "pointer", borderBottom: "1px dotted " + DV2.T3 }} onClick={() => setVerOpen(v => !v)}>Project Tracker</span>
-          {selVersSorted.length > 0 && <span style={{ color: DV2.T3, fontWeight: 400 }}>{" · "}{selVersSorted.length === 1 ? selVersSorted[0].name : selVersSorted.length + " versions"}{dateRange ? " · " + dateRange : ""}</span>}
+          {selVersSorted.length > 0 && <span style={{ color: DV2.T3, fontWeight: 400 }}>{" · "}{selVersSorted.length === 1 ? selVersSorted[0].name : selVersSorted.length + " versions"}{dateRange ? " · " : ""}{dateRange && <span title={dateFromRoadmap ? ("Roadmap · start = anchor version, end = " + endSourceLabel) : "Tanggal dari start/due WP OpenProject (roadmap belum set jadwal version)"} style={{ borderBottom: dateFromRoadmap ? "1px dotted " + DV2.CYAN : "1px dotted " + DV2.T3, color: dateFromRoadmap ? DV2.T2 : DV2.T3 }}>{dateRange}{!dateFromRoadmap ? " *" : ""}</span>}</span>}
+          {/* compression chip: estEnd (jam) vs target (manual). End-date = target; estEnd hanya di tooltip. */}
+          {compRows.length > 0 && compAgg && (
+            <span style={{ marginLeft: 8, display: "inline-flex", alignItems: "center", gap: 6, verticalAlign: "middle" }}>
+              <span title={"Compression: estimasi selesai (dari jam auto-schedule) vs deadline/target manual.\nStart–end yang ditampilkan = anchor–target (roadmap). estEnd hanya untuk % ini.\n\n" + compRows.map(r => r.name + ": target " + (r.target || "—") + " | estimasi " + (r.estEnd || "—") + " → " + (r.rate != null ? (r.rate > 0 ? "+" : "") + r.rate + "% " + (r.rate > 0 ? "OVER" : r.rate < 0 ? "UNDER" : "PAS") : "— (butuh anchor+estEnd+target)")).join("\n")}
+                style={{ fontSize: 10, fontWeight: 700, padding: "1px 7px", borderRadius: 10, color: compAgg.anyOver ? DV2.RED : DV2.GRN, background: (compAgg.anyOver ? DV2.RED : DV2.GRN) + "1a", border: "1px solid " + (compAgg.anyOver ? DV2.RED : DV2.GRN) + "55", cursor: "help" }}>
+                ⚡ {(compAgg.rate > 0 ? "▲ +" : compAgg.rate < 0 ? "▼ " : "")}{compAgg.rate}% {compAgg.anyOver ? "OVER" : "fits"}{compAgg.n > 1 ? " · " + compAgg.n + " ver" : ""}
+              </span>
+            </span>
+          )}
           {verOpen && (
             <div style={{ position: "absolute", top: "100%", left: 0, marginTop: 4, background: DV2.CARD, border: "1px solid " + DV2.BORDER, borderRadius: 8, padding: 6, zIndex: 100, minWidth: 220, maxHeight: 300, overflowY: "auto" }}>
               <div style={{ display: "flex", gap: 8, padding: "2px 8px 6px", borderBottom: "1px solid " + DV2.BORDER, marginBottom: 4 }}>
@@ -341,27 +526,30 @@ function TrackerPage() {
           )}
         </div>
         <div style={{ flex: 1 }} />
-        {/* time filter pills */}
-        <div style={{ display: "flex", border: "1px dashed " + DV2.BORDER, borderRadius: 6, overflow: "hidden" }}>
+        {/* time filter — dropdown, default All */}
+        <select value={timeFilter} onChange={(e) => setTimeFilter(e.target.value)}
+          style={{ padding: "5px 10px", fontSize: 12, borderRadius: 6, background: DV2.PANEL, color: DV2.T1, border: "1px solid " + DV2.BORDER, cursor: "pointer", colorScheme: "dark" }}>
           {TIME_OPTS.map(([k, label]) => (
-            <div key={k} onClick={() => setTimeFilter(k)}
-              style={{ padding: "4px 12px", fontSize: 12, fontWeight: timeFilter === k ? 600 : 400, cursor: "pointer",
-                color: timeFilter === k ? DV2.T1 : DV2.T3,
-                background: timeFilter === k ? DV2.INFO + "22" : "transparent",
-                borderRight: k !== "all" ? "1px solid " + DV2.BORDER : "none" }}>{label}</div>
+            <option key={k} value={k}>{label}</option>
           ))}
-        </div>
-        {/* user filter pills */}
-        <div style={{ display: "flex", border: "1px dashed " + DV2.BORDER, borderRadius: 6, overflow: "hidden" }}>
-          <div onClick={() => { setUserFilter("all"); setSelUser(null); }}
-            style={{ padding: "4px 12px", fontSize: 12, fontWeight: userFilter === "all" ? 600 : 400, cursor: "pointer",
-              color: userFilter === "all" ? DV2.T1 : DV2.T3, background: userFilter === "all" ? DV2.INFO + "22" : "transparent" }}>
-            {userFilter === "all" && <span style={{ color: DV2.INFO, marginRight: 4 }}>●</span>}All Users
+        </select>
+        {/* user filter — toggle All/Per User; saat Per User aktif, dropdown user muncul di sebelahnya */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div onClick={() => { const per = userFilter !== "per"; setUserFilter(per ? "per" : "all"); if (!per) setSelUser(null); }}
+            title={userFilter === "per" ? "Per User (klik untuk All Users)" : "All Users (klik untuk Per User)"}
+            style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", userSelect: "none" }}>
+            <span style={{ width: 34, height: 18, borderRadius: 9, background: userFilter === "per" ? DV2.INFO : DV2.BORDER, position: "relative", transition: "background .15s", flexShrink: 0 }}>
+              <span style={{ position: "absolute", top: 2, left: userFilter === "per" ? 18 : 2, width: 14, height: 14, borderRadius: "50%", background: "#fff", transition: "left .15s" }} />
+            </span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: userFilter === "per" ? DV2.T1 : DV2.T3 }}>{userFilter === "per" ? "Per User" : "All Users"}</span>
           </div>
-          <div onClick={() => setUserFilter("per")}
-            style={{ padding: "4px 12px", fontSize: 12, fontWeight: userFilter === "per" ? 600 : 400, cursor: "pointer",
-              color: userFilter === "per" ? DV2.T1 : DV2.T3, background: userFilter === "per" ? DV2.INFO + "22" : "transparent",
-              borderLeft: "1px solid " + DV2.BORDER }}>Per User</div>
+          {userFilter === "per" && (
+            <select value={selUser || ""} onChange={(e) => setSelUser(e.target.value || null)}
+              style={{ padding: "5px 10px", fontSize: 12, borderRadius: 6, background: DV2.PANEL, color: DV2.T1, border: "1px solid " + DV2.BORDER, cursor: "pointer", colorScheme: "dark", maxWidth: 180 }}>
+              <option value="">All Users</option>
+              {users.map(u => (<option key={u} value={u}>{u}</option>))}
+            </select>
+          )}
         </div>
         {/* version view filter: All selected vs specific selected version (only when >1 selected) */}
         {selVersSorted.length > 1 ? (
@@ -399,6 +587,9 @@ function TrackerPage() {
               catOverride,
               catName: RM_CAT_NAME, catTier: RM_CAT_TIER, catOrder: RM_CAT_ORDER,
               cost: (() => { try { return JSON.parse(localStorage.getItem("cost_store_v1") || "null"); } catch (e) { return null; } })(),
+              // "Last progress" baseline for Present mode Overall slide: newest export's weighted %.
+              // Present renders current donut + "last progress N%" sublabel from this (null = no history yet).
+              baseline: lastPct != null ? { pct: lastPct, label: (lastHist && lastHist.label) || "", ts: (lastHist && lastHist.ts) || null } : null,
             };
             const key = "tp_snap_" + Date.now();
             try { localStorage.setItem(key, JSON.stringify(snap)); } catch (e) { alert("Gagal menyiapkan data presentation (storage penuh)."); return; }
@@ -406,23 +597,35 @@ function TrackerPage() {
             window.open(url, "_blank");
           };
           return (
-            <div style={{ display: "flex", gap: 6 }}>
-              <span onClick={() => launch(false)} style={{ padding: "4px 12px", borderRadius: 6, fontSize: 12, fontWeight: 600, color: "#fff", background: DV2.ACCENT || DV2.INFO, cursor: "pointer" }}>▶ Present</span>
-              <span onClick={() => launch(true)} style={{ padding: "4px 12px", borderRadius: 6, fontSize: 12, color: DV2.T1, background: DV2.PANEL, border: "1px solid " + DV2.BORDER, cursor: "pointer" }}>◫ Operator</span>
-              <span onClick={() => launch(false, true)} title="Export semua slide (sesuai filter) ke HTML" style={{ padding: "4px 12px", borderRadius: 6, fontSize: 12, color: DV2.T1, background: DV2.PANEL, border: "1px solid " + DV2.BORDER, cursor: "pointer" }}>⬇ Export HTML</span>
+            <div style={{ position: "relative" }}>
+              <span onClick={() => setActionsOpen(o => !o)} title="Present · Operator · Export · History"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 12px", borderRadius: 6, fontSize: 13, fontWeight: 600, color: "#fff", background: DV2.ACCENT || DV2.INFO, cursor: "pointer" }}>
+                ⚡ Actions <span style={{ fontSize: 9, opacity: 0.8 }}>{actionsOpen ? "▲" : "▼"}</span>
+              </span>
+              {actionsOpen && (
+                <>
+                  <div onClick={() => setActionsOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 199 }} />
+                  <div style={{ position: "absolute", top: "100%", right: 0, marginTop: 6, background: DV2.CARD, border: "1px solid " + DV2.BORDER, borderRadius: 8, padding: 6, zIndex: 200, minWidth: 190, boxShadow: "0 8px 24px rgba(0,0,0,.4)" }}>
+                    {[
+                      ["▶", "Present", "Buka presentation mode (tab baru)", () => launch(false)],
+                      ["◫", "Operator", "Buka operator/presenter mode (tab baru)", () => launch(true)],
+                      ["⬇", "Export HTML", "Export semua slide (sesuai filter) ke HTML — otomatis tersimpan ke History", () => launch(false, true)],
+                      ["🕑", "History", "Riwayat export — bandingkan progress antar waktu", () => setHistOpen(true)],
+                    ].map(([icon, label, title, fn]) => (
+                      <div key={label} title={title} onClick={() => { setActionsOpen(false); fn(); }}
+                        style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", fontSize: 12.5, color: DV2.T1, cursor: "pointer", borderRadius: 6 }}
+                        onMouseEnter={(e) => e.currentTarget.style.background = DV2.PANEL}
+                        onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
+                        <span style={{ width: 16, textAlign: "center" }}>{icon}</span>{label}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           );
         })()}
       </div>
-      {/* per-user selector row */}
-      {userFilter === "per" && (
-        <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-          <span onClick={() => setSelUser(null)} style={{ padding: "3px 10px", borderRadius: 10, fontSize: 11, cursor: "pointer", color: !selUser ? DV2.T1 : DV2.T3, background: !selUser ? DV2.INFO + "22" : DV2.PANEL, border: "1px solid " + (!selUser ? DV2.INFO + "55" : DV2.BORDER) }}>All</span>
-          {users.map(u => (
-            <span key={u} onClick={() => setSelUser(u)} style={{ padding: "3px 10px", borderRadius: 10, fontSize: 11, cursor: "pointer", color: selUser === u ? DV2.T1 : DV2.T3, background: selUser === u ? DV2.INFO + "22" : DV2.PANEL, border: "1px solid " + (selUser === u ? DV2.INFO + "55" : DV2.BORDER) }}>{u}</span>
-          ))}
-        </div>
-      )}
       {loading && <div style={{ padding: 20, fontSize: 13, color: DV2.T3 }}>Loading OP work packages…</div>}
       {!loading && !selVersSorted.length && <div style={{ padding: 20, fontSize: 13, color: DV2.T3 }}>Pilih satu atau lebih version di header untuk mulai.</div>}
       {!loading && selVersSorted.length > 0 && total === 0 && <div style={{ padding: 20, fontSize: 13, color: DV2.T3 }}>Tidak ada work packages di version terpilih.</div>}
@@ -437,6 +640,18 @@ function TrackerPage() {
               strokeLinecap="round" strokeDasharray={dash + " " + C} transform="rotate(-90 60 60)" />
             <text x="60" y="60" textAnchor="middle" dominantBaseline="central" fontSize="24" fontWeight="700" fill={DV2.T1}>{overallPct + "%"}</text>
           </svg>
+          {lastPct != null ? (
+            <div style={{ marginTop: 6, fontSize: 11.5, color: DV2.T3, textAlign: "center" }}>
+              last progress <b style={{ color: DV2.T2 }}>{lastPct}%</b>
+              {lastDelta !== 0 ? (
+                <span style={{ marginLeft: 6, color: lastDelta > 0 ? DV2.GRN : DV2.RED, fontWeight: 600 }}>
+                  {(lastDelta > 0 ? "▲+" : "▼") + lastDelta}
+                </span>
+              ) : (
+                <span style={{ marginLeft: 6, color: DV2.T3 }}>(tetap)</span>
+              )}
+            </div>
+          ) : null}
         </div>
         <div style={dv2Card}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 12 }}>
@@ -482,7 +697,7 @@ function TrackerPage() {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
         {col("Difficulty", [["Easy", diffGroups.Easy, DV2.GRN], ["Medium", diffGroups.Medium, DV2.ORG], ["Hard", diffGroups.Hard, DV2.RED], ["Unknown", diffGroups.Unknown, DV2.T3]])}
         {col("Priority Mix", prioBars)}
-        {hbarCol("Assignees", Object.entries(byAssignee).map(([name, d]) => [name, d.total, DV2.INFO]).sort((a, b) => b[1] - a[1]), Math.max(1, ...Object.values(byAssignee).map(d => d.total)))}
+        {hbarCol("Assignee + Timesheet", Object.entries(byAssignee).map(([name, d]) => [name, d.total, DV2.INFO]).sort((a, b) => b[1] - a[1]), Math.max(1, ...Object.values(byAssignee).map(d => d.total)))}
         {(() => {
           const totalSpent = filtered.reduce((s, wp) => s + opHours(wp.spentTime), 0);
           const totalEst = filtered.reduce((s, wp) => s + opHours(wp.estimatedTime), 0);
@@ -531,9 +746,11 @@ function TrackerPage() {
           if (q && !String(wp.subject || "").toLowerCase().includes(q) && !String(wp.description || "").toLowerCase().includes(q)) return false;
           return true;
         });
-        // group visible by category, ordered by vocab
+        // group visible by category, ordered by vocab.
+        // Cards derive from `visible` (same filtered set as the task list) so KPI
+        // counts and the rows below never disagree. (prev: `tagged` = all tasks)
         const byCat = {};
-        tagged.forEach((t) => { (byCat[t.cat] = byCat[t.cat] || []).push(t); });
+        visible.forEach((t) => { (byCat[t.cat] = byCat[t.cat] || []).push(t); });
         const catList = Object.keys(byCat).sort((a, b) => (RM_CAT_ORDER[a] != null ? RM_CAT_ORDER[a] : 99) - (RM_CAT_ORDER[b] != null ? RM_CAT_ORDER[b] : 99));
         // Weighted milestone aggregate. pct = mean(status weight) over non-stalled WPs.
         // Buckets: done=Closed, prog=non-stalled non-done non-new (pipeline), hold=stalled, planned=New.
@@ -687,6 +904,131 @@ function TrackerPage() {
         );
       })()}
       </>)}
+      {histOpen && (() => {
+        const ov = { position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", zIndex: 500, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 16px", overflowY: "auto" };
+        const panel = { width: "min(1100px,96vw)", background: DV2.CARD, border: "1px solid " + DV2.BORDER, borderRadius: 12, padding: 18, color: DV2.T1 };
+        const fmtTs = (ts) => new Date(ts).toLocaleString("id-ID");
+        const chip = (active, label, onClick, color) => (
+          <span onClick={onClick} style={{ cursor: "pointer", fontSize: 11, padding: "3px 9px", borderRadius: 6, border: "1px solid " + (active ? (color || DV2.CYAN) : DV2.BORDER), color: active ? (color || DV2.CYAN) : DV2.T3, background: active ? (color || DV2.CYAN) + "18" : "transparent" }}>{label}</span>
+        );
+        const pickA = async (meta) => { try { const full = await fetchHistFull(meta.id); setCmpA({ meta, full }); } catch (e) { window.alert(e.message); } };
+        const pickB = async (meta) => { if (!meta) { setCmpB(null); return; } try { const full = await fetchHistFull(meta.id); setCmpB({ meta, full }); } catch (e) { window.alert(e.message); } };
+        const openHtml = (id) => window.open("/api/dashboard/tracker-history/" + encodeURIComponent(id) + "/html", "_blank");
+        // compare view: A (before) vs B (after; null = live sekarang). Server entries carry `summary`.
+        const sumA = cmpA ? (cmpA.full.summary || summarizeSnap(cmpA.full.wps || [])) : null;
+        const liveSummary = { label: "Sekarang (live)", ts: Date.now(), data: summarizeSnap(filtered), wps: filtered };
+        const Bside = cmpB ? { label: cmpB.meta.label, ts: cmpB.meta.ts, data: cmpB.full.summary || summarizeSnap(cmpB.full.wps || []), wps: cmpB.full.wps || [] } : liveSummary;
+        const dnum = (a, b) => { const d = (b || 0) - (a || 0); return d; };
+        const deltaCell = (a, b, suffix, invertGood) => {
+          const d = dnum(a, b); const up = d > 0; const good = invertGood ? d < 0 : d > 0;
+          const col = d === 0 ? DV2.T3 : good ? DV2.GRN : DV2.RED;
+          return <span style={{ color: DV2.T1 }}>{b}{suffix || ""} <span style={{ color: col, fontSize: 11 }}>{d === 0 ? "" : (up ? "▲+" : "▼") + (up ? d : d)}{suffix || ""}</span></span>;
+        };
+        const allCats = cmpA ? [...new Set([...Object.keys(sumA.cats), ...Object.keys(Bside.data.cats)])] : [];
+        allCats.sort((a, b) => (RM_CAT_ORDER[a] != null ? RM_CAT_ORDER[a] : 99) - (RM_CAT_ORDER[b] != null ? RM_CAT_ORDER[b] : 99));
+        // per-WP status changes A→B (both sides carry {id,subject,statusId})
+        const statusChanges = (() => {
+          if (!cmpA) return [];
+          const aMap = {}; (cmpA.full.wps || []).forEach(w => { aMap[w.id] = snapStatusName(w); });
+          const bMap = {}; (Bside.wps || []).forEach(w => { bMap[w.id] = snapStatusName(w); });
+          const subj = {}; [...(cmpA.full.wps || []), ...(Bside.wps || [])].forEach(w => { subj[w.id] = w.subject; });
+          const ids = [...new Set([...Object.keys(aMap), ...Object.keys(bMap)])];
+          const out = [];
+          ids.forEach(id => {
+            const a = aMap[id], b = bMap[id];
+            if (a !== b) out.push({ id, subject: subj[id] || ("#" + id), from: a || "(baru)", to: b || "(hilang)" });
+          });
+          return out.sort((x, y) => String(x.subject).localeCompare(String(y.subject)));
+        })();
+        const hcell = { padding: "7px 8px", textAlign: "left", fontSize: 11, color: DV2.T3, textTransform: "uppercase", letterSpacing: .4, borderBottom: "1px solid " + DV2.BORDER };
+        const dcell = { padding: "7px 8px", fontSize: 12.5, borderBottom: "1px solid " + DV2.BORDER };
+        return (
+          <div style={ov} onClick={(e) => { if (e.target === e.currentTarget) setHistOpen(false); }}>
+            <div style={panel}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                <div style={{ fontSize: 16, fontWeight: 700 }}>Export History · Bandingkan Progress</div>
+                <span onClick={() => setHistOpen(false)} style={{ cursor: "pointer", fontSize: 18, color: DV2.T3, padding: "0 6px" }}>✕</span>
+              </div>
+              {/* export list */}
+              <div style={{ fontSize: 11, color: DV2.T3, textTransform: "uppercase", letterSpacing: .5, marginBottom: 6 }}>Riwayat Export HTML ({hist.length})</div>
+              {hist.length === 0 ? (
+                <div style={{ padding: 16, fontSize: 12.5, color: DV2.T3, border: "1px dashed " + DV2.BORDER, borderRadius: 8, marginBottom: 16 }}>Belum ada history. Klik ⬇ Export HTML di toolbar — setiap export otomatis tersimpan di sini (file HTML di folder <b>export report/</b>).</div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 16, maxHeight: 240, overflowY: "auto" }}>
+                  {hist.map(s => (
+                    <div key={s.id} style={{ display: "grid", gridTemplateColumns: "1fr auto auto auto", alignItems: "center", gap: 10, padding: "8px 10px", background: DV2.PANEL, border: "1px solid " + ((cmpA && cmpA.meta.id === s.id) ? DV2.CYAN : (cmpB && cmpB.meta && cmpB.meta.id === s.id) ? DV2.INFO : DV2.BORDER), borderRadius: 8 }}>
+                      <div>
+                        <div style={{ fontSize: 13, fontWeight: 600 }}>{s.label}</div>
+                        <div style={{ fontSize: 10.5, color: DV2.T3, marginTop: 2 }}>{fmtTs(s.ts)}{s.summary ? " · " + s.summary.n + " task · " + s.summary.pct + "% · " + s.summary.done + " selesai" : ""}</div>
+                      </div>
+                      <span onClick={() => openHtml(s.id)} title="Buka file HTML export" style={{ cursor: "pointer", fontSize: 11, color: DV2.CYAN, border: "1px solid " + DV2.CYAN + "55", borderRadius: 6, padding: "3px 9px" }}>↗ Buka HTML</span>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        {chip(cmpA && cmpA.meta.id === s.id, "A (sebelum)", () => pickA(s), DV2.CYAN)}
+                        {chip(cmpB && cmpB.meta && cmpB.meta.id === s.id, "B (sesudah)", () => pickB(s), DV2.INFO)}
+                      </div>
+                      <span onClick={() => deleteHist(s.id, false)} title="Hapus entri (file tetap). Shift+klik = hapus file juga." onMouseDown={(e) => { if (e.shiftKey) { e.preventDefault(); deleteHist(s.id, true); } }} style={{ cursor: "pointer", fontSize: 12, color: DV2.RED }}>Hapus</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {/* compare */}
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
+                <div style={{ fontSize: 11, color: DV2.T3, textTransform: "uppercase", letterSpacing: .5 }}>Perbandingan</div>
+                {chip(cmpB === null, "B = Sekarang (live)", () => setCmpB(null), DV2.INFO)}
+                {cmpA ? <span style={{ fontSize: 11, color: DV2.T2 }}>A: <b>{cmpA.meta.label}</b> → B: <b>{cmpB ? cmpB.meta.label : "live"}</b></span> : <span style={{ fontSize: 12, color: DV2.T3 }}>Pilih export <b style={{ color: DV2.CYAN }}>A</b> untuk mulai membandingkan dengan <b style={{ color: DV2.INFO }}>B</b> (export lain atau kondisi live).</span>}
+              </div>
+              {cmpA && (<>
+                {/* overall delta */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 16 }}>
+                  {[["Total task", sumA.n, Bside.data.n, "", false], ["Completion", sumA.pct, Bside.data.pct, "%", false], ["Selesai", sumA.done, Bside.data.done, "", false], ["Est (jam)", Math.round(sumA.est), Math.round(Bside.data.est), "h", false], ["Spent (jam)", Math.round(sumA.spent), Math.round(Bside.data.spent), "h", false]].map(([lbl, a, b, suf, inv]) => (
+                    <div key={lbl} style={{ background: DV2.PANEL, border: "1px solid " + DV2.BORDER, borderRadius: 10, padding: "10px 12px" }}>
+                      <div style={{ fontSize: 10.5, color: DV2.T3, marginBottom: 4 }}>{lbl}</div>
+                      <div style={{ fontSize: 15, fontWeight: 700 }}>{deltaCell(a, b, suf, inv)}</div>
+                    </div>
+                  ))}
+                </div>
+                {/* per-category table */}
+                <div style={{ fontSize: 11, color: DV2.T3, textTransform: "uppercase", letterSpacing: .5, marginBottom: 6 }}>Per Milestone / Kategori</div>
+                <div style={{ overflowX: "auto", marginBottom: 16 }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <thead><tr><th style={hcell}>Kategori</th><th style={hcell}>Task</th><th style={hcell}>%</th><th style={hcell}>Selesai</th><th style={hcell}>Jalan</th><th style={hcell}>Hold</th></tr></thead>
+                    <tbody>
+                      {allCats.map(cat => {
+                        const a = sumA.cats[cat] || { n: 0, pct: 0, done: 0, prog: 0, hold: 0 };
+                        const b = Bside.data.cats[cat] || { n: 0, pct: 0, done: 0, prog: 0, hold: 0 };
+                        return (
+                          <tr key={cat}>
+                            <td style={{ ...dcell, fontWeight: 600 }}>{RM_CAT_NAME[cat] || cat}</td>
+                            <td style={dcell}>{deltaCell(a.n, b.n, "")}</td>
+                            <td style={dcell}>{deltaCell(a.pct, b.pct, "%")}</td>
+                            <td style={dcell}>{deltaCell(a.done, b.done, "")}</td>
+                            <td style={dcell}>{deltaCell(a.prog, b.prog, "")}</td>
+                            <td style={dcell}>{deltaCell(a.hold, b.hold, "", true)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {/* status changes */}
+                <div style={{ fontSize: 11, color: DV2.T3, textTransform: "uppercase", letterSpacing: .5, marginBottom: 6 }}>Perubahan Status ({statusChanges.length})</div>
+                {statusChanges.length === 0 ? (
+                  <div style={{ fontSize: 12.5, color: DV2.T3, padding: "8px 0" }}>Tidak ada task yang berubah status antara A dan B.</div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 260, overflowY: "auto" }}>
+                    {statusChanges.map(c => (
+                      <div key={c.id} style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", gap: 10, padding: "6px 8px", borderBottom: "1px solid " + DV2.BORDER, fontSize: 12.5 }}>
+                        <span><span style={{ color: DV2.T3, fontSize: 10.5 }}>#OP-{c.id}</span> {c.subject}</span>
+                        <span style={{ fontSize: 11 }}>{pill(c.from, STATUS_COLORS[c.from] || DV2.T3)} <span style={{ color: DV2.T3 }}>→</span> {pill(c.to, STATUS_COLORS[c.to] || DV2.T3)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>)}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

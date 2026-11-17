@@ -1,0 +1,2481 @@
+total cases =			245							
+DEV				STAGGING			PROD			
+Passed			0	Passed		0	Passed	0		
+Failed			0	Failed		0	Failed	0		
+Need to test			0	Need to test		0	Need to test	0		
+On test			0	On test		0	On test	0		
+No Status			245	No Status		245	No Status	245		
+
+Test ID	SIX-NAV-01							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-01 - Positive/State		Pre-Condition	User login, punya akses conversation	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive/state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka `/conversation`		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Sidebar render width 260px; header "Inbox"; Your Inbox aktif (highlight); default `activeInboxTab=your-inbox`				
+
+
+
+Test ID	SIX-NAV-02							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-02 - State		Pre-Condition	Sidebar terbuka	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik ikon toggle sidebar (di header List)		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Sidebar collapse: width 0, opacity 0, `pointer-events-none`; konten nav tersembunyi				
+
+
+
+Test ID	SIX-NAV-03							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-03 - State		Pre-Condition	Sidebar ter-collapse	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik toggle lagi		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Sidebar expand kembali width 260px; konten nav muncul penuh				
+
+
+
+Test ID	SIX-NAV-04							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-04 - State/Cleanup		Pre-Condition	Channels & Team accordion dalam keadaan expanded	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state/cleanup - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Navigasi keluar dari layout conversation		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				`resetSectionExpansion` dipanggil → Channels & Team accordion collapse				
+
+
+
+Test ID	SIX-NAV-05							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-05 - Regression		Pre-Condition	Pernah expand accordion lalu keluar	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify regression - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Masuk kembali ke `/conversation`		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Accordion Channels & Team mulai dari collapsed (fresh), bukan state lama				
+
+
+
+Test ID	SIX-NAV-06							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-06 - Loading		Pre-Condition	Count API belum resolve	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify loading - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka conversation saat count loading		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				`SkeletonNav` tampil di area Channels & Team section				
+
+
+
+Test ID	SIX-NAV-07							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-07 - Accessibility		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify accessibility - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Inspect sidebar `<aside>`		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Ada `aria-label=CONVERSATION_SIDENAV` + `data-cy` hook				
+
+
+
+Test ID	SIX-NAV-08							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-08 - Boundary/UI		Pre-Condition	Banyak team/channel (konten > tinggi viewport)	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify boundary/ui - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Scroll sidebar		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				overflow-y auto (bisa scroll vertikal), overflow-x hidden				
+
+
+
+Test ID	SIX-NAV-09							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-09 - Permission		Pre-Condition	Login sebagai **Agent**	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify permission - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Inbox section		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Hanya tampil: Your Inbox, Spam, Starred, Junk. Unassigned & All **tidak tampil**				
+
+
+
+Test ID	SIX-NAV-10							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-10 - Permission		Pre-Condition	Login sebagai **Admin/Supervisor**	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify permission - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Inbox section		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tampil 6 item termasuk Unassigned & All				
+
+
+
+Test ID	SIX-NAV-11							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-11 - Positive		Pre-Condition	Di conversation	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Your Inbox"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Route ke YOURINBOX; `activeInboxTab=your-inbox`; item highlight aktif				
+
+
+
+Test ID	SIX-NAV-12							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-12 - Positive		Pre-Condition	Role non-Agent	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Unassigned"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Route UNASSIGNED; state aktif di Unassigned				
+
+
+
+Test ID	SIX-NAV-13							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-13 - Positive		Pre-Condition	Role non-Agent	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "All"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Route ALL; state aktif				
+
+
+
+Test ID	SIX-NAV-14							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-14 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Spam"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Route SPAM; state aktif				
+
+
+
+Test ID	SIX-NAV-15							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-15 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Starred"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Route STARRED; state aktif				
+
+
+
+Test ID	SIX-NAV-16							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-16 - Positive/State		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive/state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Junk"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				**Set filter status=CLOSED** lalu route JUNK; state aktif (side-effect khusus Junk)				
+
+
+
+Test ID	SIX-NAV-17							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-17 - Integration/Socket		Pre-Condition	Ada conversation yang sedang dibuka (active)	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify integration/socket - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik item inbox lain		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				`leaveActiveConversation`: socket leave room + `activeConversation=null` sebelum pindah				
+
+
+
+Test ID	SIX-NAV-18							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-18 - Regression		Pre-Condition	Ada search/bulk-selection aktif	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify regression - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik item inbox		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				`resetSearch('')` + `clearBulkSelection` ter-trigger; search box & selection kosong				
+
+
+
+Test ID	SIX-NAV-19							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-19 - Positive		Pre-Condition	Item punya count 0–999	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat badge		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Angka tampil apa adanya				
+
+
+
+Test ID	SIX-NAV-20							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-20 - Boundary		Pre-Condition	Count > 999	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify boundary - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat badge;		test type	POSITIVE				
+		2	Hover							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Tampil "999+"; hover tooltip tampilkan angka asli (mis. 1234)				
+
+
+
+Test ID	SIX-NAV-21							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-21 - Boundary/Negative		Pre-Condition	Count negatif (socket drift)	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify boundary/negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat badge		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Clamp ke 0 (tidak tampil negatif)				
+
+
+
+Test ID	SIX-NAV-22							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-22 - Integration/Socket		Pre-Condition	Ada pesan masuk baru	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify integration/socket - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Tunggu event socket		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Badge count update real-time tanpa reload				
+
+
+
+Test ID	SIX-NAV-23							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-23 - Conflict/Clarify		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify conflict/clarify - MISMATCH	ENV	DEV	Staging	Prod
+Steps		1	Lihat badge Spam		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				PRD: Spam "no count". Implementasi: tetap render `CountBadge`. **Konfirmasi expected**				
+
+
+
+Test ID	SIX-NAV-24							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-24 - Keyboard/State		Pre-Condition	Shortcut reset count tersedia	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify keyboard/state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Trigger `useResetConversationCountShortcut`		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Badge count ter-reset sesuai handler				
+
+
+
+Test ID	SIX-NAV-25							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-25 - State		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik header "Channels"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Accordion toggle expand/collapse (single, collapsible)				
+
+
+
+Test ID	SIX-NAV-26							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-26 - Integration		Pre-Condition	API `counts.channels` berisi N channel	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify integration - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Expand Channels		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				N channel dirender, icon per channel code, title PascalCase				
+
+
+
+Test ID	SIX-NAV-27							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-27 - Positive/State		Pre-Condition	Channel belum aktif	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive/state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik channel		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Route `CHANNEL?channel=<id>`; `activeChannel` set; `activeInboxTab=null`				
+
+
+
+Test ID	SIX-NAV-28							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-28 - Toggle		Pre-Condition	Channel X sudah aktif	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify toggle - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik channel X lagi		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Toggle off → balik ke Your Inbox (route YOURINBOX)				
+
+
+
+Test ID	SIX-NAV-29							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-29 - DeepLink		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify deeplink - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka URL `...?channel=<id>` langsung		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Auto-expand Channels accordion + `activeChannel` sync dari query				
+
+
+
+Test ID	SIX-NAV-30							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-30 - UI/Boundary		Pre-Condition	Channel bernama panjang	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify ui/boundary - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat item		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Title truncate + `title` tooltip HTML tampil nama penuh				
+
+
+
+Test ID	SIX-NAV-31							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-31 - Empty		Pre-Condition	API return 0 channel	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify empty - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Expand Channels		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Accordion kosong (tidak ada item)				
+
+
+
+Test ID	SIX-NAV-32							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-32 - State		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik header "Team Inbox"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Accordion toggle expand/collapse				
+
+
+
+Test ID	SIX-NAV-33							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-33 - Integration		Pre-Condition	API `counts.teams` berisi team dgn icon/color	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify integration - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Expand		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Team dirender; icon custom + warna, atau fallback IconUsersGroup kalau tak ada icon				
+
+
+
+Test ID	SIX-NAV-34							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-34 - Positive/State		Pre-Condition	Team belum aktif	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive/state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik team		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Route `TEAM?team=<title>`; `activeTeam` set; inbox tab null				
+
+
+
+Test ID	SIX-NAV-35							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-35 - Toggle		Pre-Condition	Team aktif	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify toggle - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik team yg sama		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Toggle off → balik Your Inbox				
+
+
+
+Test ID	SIX-NAV-36							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-36 - DeepLink		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify deeplink - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka URL `...?team=<title>`		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Auto-expand Team accordion + sync (match **by title**)				
+
+
+
+Test ID	SIX-NAV-37							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-37 - Permission		Pre-Condition	Role Admin/Supervisor	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify permission - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat header Team Inbox		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tombol "+" (create) tampil				
+
+
+
+Test ID	SIX-NAV-38							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-38 - Permission/Negative		Pre-Condition	Role Agent	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify permission/negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat header Team Inbox		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tombol "+" **tidak tampil**				
+
+
+
+Test ID	SIX-NAV-39							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-39 - Edge		Pre-Condition	Role Admin/Supervisor	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify edge - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik tombol "+"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				`stopPropagation` (accordion tidak toggle) + route ke `/settings/inbox/team-inbox`				
+
+
+
+Test ID	SIX-NAV-40							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-40 - UI/Boundary		Pre-Condition	Team bernama panjang	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify ui/boundary - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat item		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Title truncate + tooltip nama penuh				
+
+
+
+Test ID	SIX-NAV-41							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-41 - DeepLink		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify deeplink - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka `/conversation/unassigned` (dll path valid)		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				`setActiveInbox` dari segment path terakhir				
+
+
+
+Test ID	SIX-NAV-42							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-42 - Default		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify default - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka `/conversation` (tanpa section)		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Default `your-inbox` aktif				
+
+
+
+Test ID	SIX-NAV-43							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-43 - Precedence		Pre-Condition	URL punya `?channel=` DAN path section	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify precedence - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka URL tsb		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Precedence: channel > team > inbox (channel menang)				
+
+
+
+Test ID	SIX-NAV-44							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-44 - Negative		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka `?team=<title tak ada>`		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak set active team (graceful, no crash)				
+
+
+
+Test ID	SIX-NAV-45							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-45 - Regression		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify regression - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Switch inbox→channel→team berturut		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Hanya 1 section aktif (mutual-exclusive: set satu, null-kan lainnya)				
+
+
+
+Test ID	SIX-NAV-46							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-46 - Nav		Pre-Condition	Pernah pindah antar section	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify nav - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Browser Back / Forward		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				State nav ikut sync dari URL				
+
+
+
+Test ID	SIX-NAV-47							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-47 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Drag & drop chat ke Team Inbox (assign via sidebar)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak ada drop zone / handler di nav. **Gap** vs PRD Team Inbox US-4				
+
+
+
+Test ID	SIX-NAV-48							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-48 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Multi-select checkbox batch assign/handover dari nav		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak ada di nav (bulk ada di List, bukan nav)				
+
+
+
+Test ID	SIX-NAV-49							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-49 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Quick search bar inbox/team name di sidebar		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak ada search di sidebar nav (search ada di List header)				
+
+
+
+Test ID	SIX-NAV-50							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-50 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Reorder team inbox via drag di sidebar		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak ada reorder handler				
+
+
+
+Test ID	SIX-NAV-51							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-51 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Duplicate/Delete/Archive team dari context menu sidebar		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Hanya tombol "+" route ke settings; CRUD di settings page				
+
+
+
+Test ID	SIX-NAV-52							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-52 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Tooltip breakdown counter (Unassigned/Ongoing/Resolved)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Badge = single number; tidak ada breakdown tooltip				
+
+
+
+Test ID	SIX-NAV-53							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			NAV-53 - Expected-gap [STUB]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - STUB	ENV	DEV	Staging	Prod
+Steps		1	Keyboard shortcuts navigasi ≥5 (PRD)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Hanya `useResetConversationCountShortcut`; shortcut nav lainnya belum ada				
+
+
+
+Test ID	SIX-LIST-01							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-01 - Positive		Pre-Condition	Di conversation	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat header List		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tampil: ikon toggle sidebar + title dinamis + ikon search				
+
+
+
+Test ID	SIX-LIST-02							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-02 - State		Pre-Condition	Section inbox aktif	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Perhatikan title		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Title = nama section (Your Inbox/dll). Jika `?channel=` → TitleCase channel; `?team=` → TitleCase team (precedence channel>team>section)				
+
+
+
+Test ID	SIX-LIST-03							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-03 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik ikon search		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Search input terbuka (autofocus)				
+
+
+
+Test ID	SIX-LIST-04							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-04 - Boundary		Pre-Condition	Search terbuka	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify boundary - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ketik 1 char		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Hint "butuh N char lagi" muncul; search BELUM trigger (min 2 char)				
+
+
+
+Test ID	SIX-LIST-05							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-05 - Positive		Pre-Condition	Search terbuka	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ketik ≥2 char		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Search trigger (debounced) ke store; list ter-filter				
+
+
+
+Test ID	SIX-LIST-06							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-06 - Negative/Validation		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative/validation - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ketik "CV-" lalu huruf (mis "CV-abc")		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Invalid format: ikon ⚠ merah + tooltip "format ID tidak valid"; search tidak jalan				
+
+
+
+Test ID	SIX-LIST-07							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-07 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ketik "CV-123"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Dinormalisasi uppercase, search by ID valid				
+
+
+
+Test ID	SIX-LIST-08							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-08 - State		Pre-Condition	Search ada isi	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Tekan Esc (atau klik X)		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Search clear + input tertutup				
+
+
+
+Test ID	SIX-LIST-09							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-09 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka filter Status		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Opsi: Open, Closed — masing-masing dengan count total				
+
+
+
+Test ID	SIX-LIST-10							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-10 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Pilih Status=Closed		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				List tampil hanya closed; count sinkron				
+
+
+
+Test ID	SIX-LIST-11							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-11 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka filter Read		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Opsi: All, Unread(count), Read(count)				
+
+
+
+Test ID	SIX-LIST-12							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-12 - Positive		Pre-Condition	Status terpilih	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Read count		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Read/Unread count scoped ke status terpilih				
+
+
+
+Test ID	SIX-LIST-13							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-13 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka Sort		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Opsi: Sort By(default), Newest, Oldest				
+
+
+
+Test ID	SIX-LIST-14							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-14 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Pilih Sort=Oldest		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Urutan list berubah; persist dalam sesi				
+
+
+
+Test ID	SIX-LIST-15							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-15 - Integration		Pre-Condition	Advance filter	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify integration - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka Advance Filter modal		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Section: Agent, Tag, **Relation Label** (fetch dari API, limit 100)				
+
+
+
+Test ID	SIX-LIST-16							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-16 - Positive		Pre-Condition	Advance modal	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Pilih 1 agent + 1 tag + 1 relation label;		test type	POSITIVE				
+		2	Apply							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				List ter-filter (`relationLabelKey`); badge "N active filters" tampil				
+
+
+
+Test ID	SIX-LIST-17							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-17 - State		Pre-Condition	Ada filter aktif	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik Reset Filters		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Semua advance filter clear				
+
+
+
+Test ID	SIX-LIST-18							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-18 - Integration		Pre-Condition	Channel = WA Group aktif	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify integration - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Perhatikan filter		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Perilaku filter menyesuaikan group channel (isGroupChannel)				
+
+
+
+Test ID	SIX-LIST-19							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-19 - Positive		Pre-Condition	Layout columns	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka Layout Columns modal		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Bisa atur kolom/tampilan list				
+
+
+
+Test ID	SIX-LIST-20							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-20 - Positive		Pre-Condition	Ada conversation	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat card		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tampil: channel icon, nama kontak, preview pesan (truncate), timestamp				
+
+
+
+Test ID	SIX-LIST-21							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-21 - Positive		Pre-Condition	Channel beragam	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Bandingkan card WA/widget/IG		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Icon channel sesuai `platform.code` (fallback live-chat)				
+
+
+
+Test ID	SIX-LIST-22							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-22 - Positive		Pre-Condition	Chat punya tag	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat card		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tag chips via TagList; >3 (MAX_VISIBLE_TAGS=3) → "+count", hover tooltip full list				
+
+
+
+Test ID	SIX-LIST-23							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-23 - State		Pre-Condition	Chat di-favorite	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat card		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Ikon ⭐ (StarFilled) tampil				
+
+
+
+Test ID	SIX-LIST-24							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-24 - State		Pre-Condition	Chat di-pin	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat card		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Ikon 📌 (PinFilled) tampil				
+
+
+
+Test ID	SIX-LIST-25							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-25 - Conflict		Pre-Condition	Chat punya SLA	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify conflict - MISMATCH	ENV	DEV	Staging	Prod
+Steps		1	Lihat SLA chip		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Chip = **durasi elapsed ticking** (real-time, GlobalTicker). **PRD minta color %-threshold (Green>50/Yellow/Red≤10)** → mismatch				
+
+
+
+Test ID	SIX-LIST-26							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-26 - Integration/Socket		Pre-Condition	Lawan sedang mengetik	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify integration/socket - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Tunggu event typing		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Typing indicator (dots + nama user, max N lalu "+rest") muncul; avatar penulis				
+
+
+
+Test ID	SIX-LIST-27							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-27 - Positive		Pre-Condition	Chat punya linked ticket	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat card		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Indikator CreatedTicket tampil				
+
+
+
+Test ID	SIX-LIST-28							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-28 - Boundary		Pre-Condition	Preview pesan panjang	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify boundary - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat preview		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Ter-truncate (tidak overflow)				
+
+
+
+Test ID	SIX-LIST-29							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-29 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik card		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Buka Conversation Room (card jadi active/selected)				
+
+
+
+Test ID	SIX-LIST-30							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-30 - State		Pre-Condition	Chat punya pesan belum dibaca	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat card		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Unread badge (angka) tampil				
+
+
+
+Test ID	SIX-LIST-31							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-31 - State		Pre-Condition	Ada mention belum dibaca	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat card		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Unread **mention** badge terpisah (`unreadMentionCount`)				
+
+
+
+Test ID	SIX-LIST-32							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-32 - Positive		Pre-Condition	Non-admin role	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat nama kontak		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Nama di-mask (`maskDisplayName`) untuk non-admin; admin lihat penuh				
+
+
+
+Test ID	SIX-LIST-33							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-33 - Positive		Pre-Condition	Group conversation	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat preview		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Format "sender: pesan" (sender label group)				
+
+
+
+Test ID	SIX-LIST-34							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-34 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat timestamp		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				`formatToDynamicDateTime`: relatif (<7hr/hari) atau tanggal penuh				
+
+
+
+Test ID	SIX-LIST-35							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-35 - State/Regression		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state/regression - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat urutan list		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				**Pinned selalu di atas** (pinnedAt desc), lalu timestamp sesuai arah sort (newest/oldest)				
+
+
+
+Test ID	SIX-LIST-36							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-36 - Performance		Pre-Condition	List sangat panjang (ribuan)	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify performance - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Scroll		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Virtualized (InfiniteVirtualContainer), hanya render item visible				
+
+
+
+Test ID	SIX-LIST-37							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-37 - Positive		Pre-Condition	Hover card	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "•••"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Popover action terbuka; `stopPropagation` (card tidak ikut terbuka)				
+
+
+
+Test ID	SIX-LIST-38							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-38 - Positive		Pre-Condition	Unassigned chat	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Assign to";		test type	POSITIVE				
+		2	Pilih tipe member/team di AssignConversationModal;							
+		3	Submit							
+		4			Status Response	Expected Result	Actual Result	Status		Status
+		5				Assign ke member atau team				
+
+
+
+Test ID	SIX-LIST-39							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-39 - Positive		Pre-Condition	Chat unread	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Mark as Read"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Jadi read (label toggle Mark as Unread saat read)				
+
+
+
+Test ID	SIX-LIST-40							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-40 - Positive		Pre-Condition	Chat status open	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Close"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Status → closed; label jadi "Reopen" saat closed				
+
+
+
+Test ID	SIX-LIST-41							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-41 - Positive		Pre-Condition	Chat status closed	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Reopen"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Status → open				
+
+
+
+Test ID	SIX-LIST-42							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-42 - Expected-gap		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - STUB	ENV	DEV	Staging	Prod
+Steps		1	Klik "Set Reminder"		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Handler = `console.log('reminder')` → **NOT-IMPL (stub), tidak ada efek**				
+
+
+
+Test ID	SIX-LIST-43							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-43 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Star"/"Unstar"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Toggle favorite				
+
+
+
+Test ID	SIX-LIST-44							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-44 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Pin"/"Unpin"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Toggle pin (langsung pindah ke atas list)				
+
+
+
+Test ID	SIX-LIST-45							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-45 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Mark as Spam"/"Unmark"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Toggle spam				
+
+
+
+Test ID	SIX-LIST-46							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-46 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Mark as Junked";		test type	POSITIVE				
+		2	Pilih reason (required) + note opsional di JunkReasonModal;							
+		3	Confirm							
+		4			Status Response	Expected Result	Actual Result	Status		Status
+		5				Junk dengan reason; unmark = toggle balik				
+
+
+
+Test ID	SIX-LIST-47							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-47 - Regression		Pre-Condition	Action apa pun selesai	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify regression - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lakukan action		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Popover tutup (`handleAfterAction setOpen(false)`)				
+
+
+
+Test ID	SIX-LIST-48							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-48 - State		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Aktifkan multi-select		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Card avatar berubah jadi **checkbox** (ChatCardCheckboxOrAvatar); BulkActionHeader tampil dengan jumlah terpilih				
+
+
+
+Test ID	SIX-LIST-49							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-49 - Positive		Pre-Condition	≥1 selected, ada chat open	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Close" bulk		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Konfirmasi modal → bulk close				
+
+
+
+Test ID	SIX-LIST-50							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-50 - Positive		Pre-Condition	≥1 selected closed	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Reopen" bulk		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Bulk reopen				
+
+
+
+Test ID	SIX-LIST-51							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-51 - Positive		Pre-Condition	≥1 selected	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka menu overflow "⋮"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Secondary bulk actions tampil (assign, dll)				
+
+
+
+Test ID	SIX-LIST-52							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-52 - Positive		Pre-Condition	Bulk assign	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Pilih "Assign";		test type	POSITIVE				
+		2	Submit BulkAssignConversationModal							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Bulk assign; ValidationBulkConversationModal muncul bila sebagian tak valid				
+
+
+
+Test ID	SIX-LIST-53							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-53 - Negative		Pre-Condition	Group conversation terpilih	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Perhatikan primary action		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Close/Reopen primary disembunyikan untuk group (tidak bisa resolve group)				
+
+
+
+Test ID	SIX-LIST-54							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-54 - State		Pre-Condition	Nothing actionable	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Deselect semua		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Toolbar bulk tidak render (hemat DOM)				
+
+
+
+Test ID	SIX-LIST-55							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-55 - Empty		Pre-Condition	Filter menghasilkan 0 chat	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify empty - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat list		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				EmptyConversation (title + description + `data-cy=conversation-empty-state`)				
+
+
+
+Test ID	SIX-LIST-56							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-56 - Loading		Pre-Condition	List sedang fetch	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify loading - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat list		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				ConversationListSkeleton tampil				
+
+
+
+Test ID	SIX-LIST-57							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-57 - Integration		Pre-Condition	List panjang	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify integration - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Scroll ke bawah		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Infinite scroll fetch halaman berikutnya (`useConversations`)				
+
+
+
+Test ID	SIX-LIST-58							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-58 - Integration/Socket		Pre-Condition	Ada chat baru masuk saat idle	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify integration/socket - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Tunggu		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				ConversationRefreshNotification banner muncul; klik → `refreshAndDismiss` refresh list				
+
+
+
+Test ID	SIX-LIST-59							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-59 - Permission/Positive		Pre-Condition	Role **Agent** + **Your Inbox** + **Round Robin OFF**	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify permission/positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat area bawah list		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				PullButton tampil (agent pull queue)				
+
+
+
+Test ID	SIX-LIST-60							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-60 - Negative		Pre-Condition	Role non-Agent ATAU bukan Your Inbox ATAU Round Robin ON	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat area bawah		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				PullButton **tidak tampil**				
+
+
+
+Test ID	SIX-LIST-61							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-61 - Positive		Pre-Condition	PullButton tampil	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Set jumlah (min 1, max=maxPullable);		test type	POSITIVE				
+		2	Klik Pull							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Tarik N conversation ke agent; badge assigned `current/max` update				
+
+
+
+Test ID	SIX-LIST-62							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-62 - Boundary		Pre-Condition	Agent sudah di limit max conversation	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify boundary - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat PullButton		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				AgentLimitBadge; increment di-disable saat limit tercapai				
+
+
+
+Test ID	SIX-LIST-63							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-63 - State/Positive		Pre-Condition	Role **Agent** + **Round Robin ON** + **di luar jam kerja** + Your Inbox	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state/positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat list		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				OutsideWorkHoursBanner tampil; agent bisa accept chat di luar jam (`useAcceptChatOutsideWorkHours`)				
+
+
+
+Test ID	SIX-LIST-64							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-64 - Negative		Pre-Condition	Dalam jam kerja / role lain	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat list		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				OutsideWorkHoursBanner tidak tampil				
+
+
+
+Test ID	SIX-LIST-65							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-65 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Delivery/read indicator (✓ / ✓✓ grey / ✓✓ blue) di card list (PRD US-6)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak ditemukan di ConversationCard list; indikator read ada di Room, bukan list card				
+
+
+
+Test ID	SIX-LIST-66							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-66 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Presence "agent lain sedang lihat chat ini" (PRD US-16)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak ada presence indicator antar-agent di card list				
+
+
+
+Test ID	SIX-LIST-67							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-67 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Hold indicator di card + tooltip (who/time) + filter On Hold (PRD US-13)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak ada Hold indicator di card; Hold feature undeveloped				
+
+
+
+Test ID	SIX-LIST-68							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-68 - Expected-gap [MISMATCH]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - MISMATCH	ENV	DEV	Staging	Prod
+Steps		1	SLA color threshold 50/10% (PRD US-14)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				FE pakai durasi ticking, bukan warna threshold. Perlu sinkronisasi (global-memory open risk)				
+
+
+
+Test ID	SIX-LIST-69							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-69 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Hover mini-profile (sender info + last 3 ticket) (PRD US-5)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Hover profile preview belum ada; **catatan: masking nama sudah ada (LIST-32), hover-card belum**				
+
+
+
+Test ID	SIX-LIST-70							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-70 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Sort by Mentions / Reminder / Longest Waiting (PRD US-15)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Sort aktual hanya Newest/Oldest/SortBy + pin-first				
+
+
+
+Test ID	SIX-LIST-71							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			LIST-71 - Expected-gap [MISMATCH]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - MISMATCH	ENV	DEV	Staging	Prod
+Steps		1	Count cap "99+" (PRD List)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Nav badge cap "999+"; perlu konfirmasi angka cap list card				
+
+
+
+Test ID	SIX-ROOM-01							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-01 - Positive/Socket		Pre-Condition	Ada conversation di list	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive/socket - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik card		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Room terbuka; join socket room; message ter-load				
+
+
+
+Test ID	SIX-ROOM-02							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-02 - Positive		Pre-Condition	Room terbuka	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat header		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tampil identitas kontak (per channel rule) + channel icon + avatar fallback				
+
+
+
+Test ID	SIX-ROOM-03							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-03 - State		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik ikon toggle detail		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Panel Conversation Detail (section 4) toggle buka/tutup (`toggleDetails`)				
+
+
+
+Test ID	SIX-ROOM-04							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-04 - Positive		Pre-Condition	Chat non-group, status open	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Close"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Status → closed; tombol jadi "Reopen"				
+
+
+
+Test ID	SIX-ROOM-05							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-05 - Positive		Pre-Condition	Chat closed	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "Reopen"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Status → open				
+
+
+
+Test ID	SIX-ROOM-06							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-06 - Positive		Pre-Condition	Screenshot add-on aktif, non-group	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat header		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Ikon Screenshot (IconCameraPlus) tampil				
+
+
+
+Test ID	SIX-ROOM-07							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-07 - Positive		Pre-Condition	Non-group	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik ikon Ticket		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Buka Create Ticket from Conversation modal				
+
+
+
+Test ID	SIX-ROOM-08							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-08 - Negative		Pre-Condition	Group conversation	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat header		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Ikon Screenshot & Ticket **tidak tampil** (getActionIcons skip untuk group)				
+
+
+
+Test ID	SIX-ROOM-09							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-09 - Positive		Pre-Condition	Ada pesan agent & client	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat bubble		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Agent vs client visual beda (alignment/warna)				
+
+
+
+Test ID	SIX-ROOM-10							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-10 - Positive		Pre-Condition	Ada private note	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat note		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Note ditata berbeda (agent-only style)				
+
+
+
+Test ID	SIX-ROOM-11							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-11 - Positive		Pre-Condition	Pesan punya reply-to	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat bubble		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Referenced message tampil inline di atas				
+
+
+
+Test ID	SIX-ROOM-12							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-12 - Positive		Pre-Condition	Pesan reply	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik reply-reference		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Scroll + highlight ke pesan asal (`useScrollToReplyMessage`)				
+
+
+
+Test ID	SIX-ROOM-13							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-13 - State		Pre-Condition	Pesan di-pin	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat bubble		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Badge IconPinFilled tampil				
+
+
+
+Test ID	SIX-ROOM-14							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-14 - Positive/Socket		Pre-Condition	Pesan terkirim	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive/socket - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Perhatikan status		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Status indicator (pending spinner → sent/delivered/read per MessageStatusEnum)				
+
+
+
+Test ID	SIX-ROOM-15							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-15 - Negative		Pre-Condition	Pesan gagal kirim	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat bubble failed;		test type	NEGATIVE				
+		2	Klik Retry							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				`handleRetryMessage`; toast sukses/gagal				
+
+
+
+Test ID	SIX-ROOM-16							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-16 - Loading		Pre-Condition	Load message lama	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify loading - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Scroll ke atas		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Spinner; message lama ter-load (reverse chronological)				
+
+
+
+Test ID	SIX-ROOM-17							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-17 - Positive		Pre-Condition	Hover bubble	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik Reply		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Composer masuk mode reply ke pesan tsb				
+
+
+
+Test ID	SIX-ROOM-18							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-18 - Positive		Pre-Condition	Hover bubble	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik Pin/Unpin		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Toggle pin; toast sukses/gagal				
+
+
+
+Test ID	SIX-ROOM-19							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-19 - Positive		Pre-Condition	Pesan milik sendiri/role bisa	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik Delete;		test type	POSITIVE				
+		2	Konfirmasi di DeleteConfirmationDialog							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Pesan terhapus setelah confirm				
+
+
+
+Test ID	SIX-ROOM-20							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-20 - State		Pre-Condition	Delete dialog terbuka	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Batal		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Dialog tutup, pesan tetap				
+
+
+
+Test ID	SIX-ROOM-21							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-21 - Positive		Pre-Condition	Pesan bisa di-edit	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik Edit		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Mode edit aktif (useEditMessageActions)				
+
+
+
+Test ID	SIX-ROOM-22							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-22 - Positive		Pre-Condition	Room open, channel aktif	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ketik teks;		test type	POSITIVE				
+		2	Enter							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Pesan terkirim; muncul di thread				
+
+
+
+Test ID	SIX-ROOM-23							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-23 - Boundary		Pre-Condition	Textarea	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify boundary - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ketik banyak baris		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Auto-expand (sampai batas), tidak submit tiap newline				
+
+
+
+Test ID	SIX-ROOM-24							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-24 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik Emoji picker;		test type	POSITIVE				
+		2	Pilih emoji							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Emoji insert di posisi kursor				
+
+
+
+Test ID	SIX-ROOM-25							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-25 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik attach / media picker;		test type	POSITIVE				
+		2	Pilih file ≤100MB							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Preview media tampil sebelum kirim (MediaListPreview)				
+
+
+
+Test ID	SIX-ROOM-26							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-26 - Boundary/Negative		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify boundary/negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Upload file > 100MB		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Ditolak; toast limit size (`handleIsMediaFileSizeLimit`)				
+
+
+
+Test ID	SIX-ROOM-27							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-27 - Negative		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Upload melebihi jumlah max media		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Ditolak; toast max upload (`handleIsShowMediaMaxUpload`)				
+
+
+
+Test ID	SIX-ROOM-28							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-28 - Negative		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Upload file duplikat		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				DuplicateMessageModal / toast duplikat (`handleShowDuplicatedMediaFile`)				
+
+
+
+Test ID	SIX-ROOM-29							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-29 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ctrl+V teks/gambar dari clipboard		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Paste handler: teks insert, gambar jadi attachment (`usePasteHandler`)				
+
+
+
+Test ID	SIX-ROOM-30							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-30 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Drag & drop file ke textarea		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				File masuk preview upload (lewat guard size/max/duplicate)				
+
+
+
+Test ID	SIX-ROOM-31							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-31 - Positive		Pre-Condition	Ada macro/quick reply	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ketik trigger macro;		test type	POSITIVE				
+		2	Pilih template							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Template teks insert (`useMacroAutocomplete`); ada link Settings macro (IconSettings)				
+
+
+
+Test ID	SIX-ROOM-32							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-32 - Positive		Pre-Condition	Group / internal note	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ketik "@";		test type	POSITIVE				
+		2	Pilih participant							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Mention autocomplete (`useMentionAutocomplete`); mention tersimpan				
+
+
+
+Test ID	SIX-ROOM-33							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-33 - Positive		Pre-Condition	Group, keyword cocok	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ketik "@all"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Opsi **@All** muncul (shouldShowMentionAll) → mention semua participant				
+
+
+
+Test ID	SIX-ROOM-34							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-34 - State		Pre-Condition	Upload sedang berjalan / textarea kosong	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Coba kirim		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Send disabled				
+
+
+
+Test ID	SIX-ROOM-35							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-35 - Positive		Pre-Condition	Channel = Email	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat composer		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Composer email khusus (registry): subject/threading, recipients (to/cc), sender (`EmailMessageInput`)				
+
+
+
+Test ID	SIX-ROOM-36							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-36 - Negative		Pre-Condition	Group / groupComment	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat composer		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Input reply di-disable untuk group/groupComment (tidak bisa balas)				
+
+
+
+Test ID	SIX-ROOM-37							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-37 - State/Negative		Pre-Condition	Semua account-channel platform inactive/suspended	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state/negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat area input		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				DisconnectedAccountBanner alih-alih composer (`isAllChannelsInactive`)				
+
+
+
+Test ID	SIX-ROOM-38							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-38 - Empty		Pre-Condition	Belum pilih conversation	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify empty - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka conversation tanpa pilih card		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				EmptyState / ConversationChatRoomEmpty tampil				
+
+
+
+Test ID	SIX-ROOM-39							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-39 - State		Pre-Condition	WA session window expired (>24h, platform WHATSAPP_API)	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka chat expired		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				ExpiredConversationWindow dengan **CTA kirim template** (showSendTemplate) → ke broadcast create				
+
+
+
+Test ID	SIX-ROOM-40							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-40 - State		Pre-Condition	Expired window, channel non-WHATSAPP_API	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka chat expired		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				ExpiredConversationWindow versi general (tanpa CTA template)				
+
+
+
+Test ID	SIX-ROOM-41							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-41 - State		Pre-Condition	Conversation invalid	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka chat invalid		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				InvalidState tampil				
+
+
+
+Test ID	SIX-ROOM-42							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-42 - State		Pre-Condition	Agent di-remove dari conversation	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat room		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				RemovedFromConversation banner ("unassigned.notification"); aksi header di-disable (`isRemovedFromConversation`)				
+
+
+
+Test ID	SIX-ROOM-43							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-43 - State		Pre-Condition	Tidak ada account-channel session	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka room		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				NoSession screen + CTA (external link)				
+
+
+
+Test ID	SIX-ROOM-44							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-44 - Loading		Pre-Condition	Message pertama kali load	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify loading - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka room		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				ConversationChatRoomLoading (header+input+body skeleton)				
+
+
+
+Test ID	SIX-ROOM-45							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-45 - State		Pre-Condition	Multi account-channel	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka AccountChannelSelector		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Pilih identitas pengirim (send-as); StatusBadge per channel				
+
+
+
+Test ID	SIX-ROOM-46							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-46 - Positive		Pre-Condition	Ada attachment gambar	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik media di bubble		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				MediaGallery viewer terbuka (navigasi antar gambar)				
+
+
+
+Test ID	SIX-ROOM-47							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-47 - Positive		Pre-Condition	Non-group	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka Create Ticket modal;		test type	POSITIVE				
+		2	Isi;							
+		3	Submit							
+		4			Status Response	Expected Result	Actual Result	Status		Status
+		5				Ticket dibuat, ter-link ke conversation				
+
+
+
+Test ID	SIX-ROOM-48							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-48 - Positive		Pre-Condition	Draft multi-ticket	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka CreateTicketDrafts / AddToTicket modal		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Draft/add-to-ticket flow jalan				
+
+
+
+Test ID	SIX-ROOM-49							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-49 - Positive		Pre-Condition	Screenshot add-on	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Pilih pesan utk screenshot;		test type	POSITIVE				
+		2	Preview;							
+		3	Kirim							
+		4			Status Response	Expected Result	Actual Result	Status		Status
+		5				ScreenshotSelection → preview modal → ScreenshotResult terkirim				
+
+
+
+Test ID	SIX-ROOM-61							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-61 - Positive		Pre-Condition	Pesan lintas beberapa hari	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Scroll thread		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Date separator / MessageUtilitySeparator muncul per grup tanggal (group-items-by-date)				
+
+
+
+Test ID	SIX-ROOM-62							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-62 - Positive		Pre-Condition	Pesan hanya bisa di-edit kondisi tertentu	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Hover bubble lama vs baru		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Opsi Edit hanya muncul bila `isMessageEditable` true				
+
+
+
+Test ID	SIX-ROOM-63							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-63 - Positive		Pre-Condition	Channel Email	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat bubble email		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				EmailBubble (header from/to, body, footer) + checkbox select email				
+
+
+
+Test ID	SIX-ROOM-50							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-50 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Hold/Resume dari header (PRD P1)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak ada tombol Hold/Resume di header; Hold feature undeveloped				
+
+
+
+Test ID	SIX-ROOM-51							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-51 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Set Reminder dari header + modal one-time/recurring + log di room (PRD P0)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak ada tombol Reminder di header; reminder stub				
+
+
+
+Test ID	SIX-ROOM-52							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-52 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ubah alias dari More(⋮) menu header		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak ada More(⋮) menu alias di header				
+
+
+
+Test ID	SIX-ROOM-53							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-53 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Online/offline presence customer di header (PRD P0)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Presence indicator customer belum terlihat di header				
+
+
+
+Test ID	SIX-ROOM-54							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-54 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Copy / Copy Link to Message / multi-select bulk copy (PRD P0)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Bubble menu = reply/pin/delete/edit/retry; copy-link & bulk-copy belum ada				
+
+
+
+Test ID	SIX-ROOM-55							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-55 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Star priority di header + tagging per bubble (PRD P2)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tidak ada star header / tag per bubble				
+
+
+
+Test ID	SIX-ROOM-56							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-56 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Thread search dalam room (keyword highlight, next/prev, date filter) (PRD P1)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Search dalam room belum ada (search ada di List)				
+
+
+
+Test ID	SIX-ROOM-57							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-57 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Rich cards Live Chat (image+title+desc+≤3 button, carousel) (PRD P2)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Rich card render belum ada				
+
+
+
+Test ID	SIX-ROOM-58							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-58 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Bot auto-reply / welcome message otomatis (PRD P1)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Automation belum di FE room				
+
+
+
+Test ID	SIX-ROOM-59							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-59 - Expected-gap [MISMATCH]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - MISMATCH	ENV	DEV	Staging	Prod
+Steps		1	SLA countdown color-coded di header, pause on Hold (PRD)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				SLA header belum color-threshold + Hold pause (3-way conflict open)				
+
+
+
+Test ID	SIX-ROOM-60							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			ROOM-60 - Expected-gap [MISMATCH]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - MISMATCH	ENV	DEV	Staging	Prod
+Steps		1	Max char per message 2000 (PRD)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Batas char per message perlu diverifikasi di composer (belum terkonfirmasi di FE)				
+
+
+
+Test ID	SIX-DET-01							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-01 - State		Pre-Condition	Room terbuka	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik toggle detail di Room header		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Panel Detail buka (`isDetailsOpen=true`); toggle lagi → tutup				
+
+
+
+Test ID	SIX-DET-02							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-02 - Positive		Pre-Condition	Panel terbuka	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik Copy ID di header detail		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Conversation ID tersalin; toast copySuccess (gagal → copyError; "idUnavailable" bila kosong)				
+
+
+
+Test ID	SIX-DET-03							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-03 - Positive		Pre-Condition	Panel terbuka	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat section Assignee		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tampil team inbox avatar + participants (member)				
+
+
+
+Test ID	SIX-DET-04							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-04 - Positive		Pre-Condition	Role bisa manage, belum assigned	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik assign team		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				AssignTeamSingleModal; pilih team → assign				
+
+
+
+Test ID	SIX-DET-05							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-05 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik assign member		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				AssignMemberMultipleModal; pilih member → assign				
+
+
+
+Test ID	SIX-DET-06							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-06 - Positive		Pre-Condition	Ada participant	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik unassign pada participant		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				UnAssignMemberModal → konfirmasi → participant dihapus				
+
+
+
+Test ID	SIX-DET-07							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-07 - Permission		Pre-Condition	Role read-only / override read-only	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify permission - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat assignee		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Aksi assign/unassign disabled (isReadOnly)				
+
+
+
+Test ID	SIX-DET-08							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-08 - Positive		Pre-Condition	Conversation punya SLA metrics	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat area SLA di Assignee		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tampil FRT / TTC + RLT / Wait Time in Queue (`useGetConversationSLAMetrics`)				
+
+
+
+Test ID	SIX-DET-09							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-09 - State		Pre-Condition	SLA masih berjalan (belum breach/close)	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Amati badge SLA		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				**RealTimeSLABadge** ticking tiap detik; **warna badge via `getDueDateBadgeVariant`** (due-date variant)				
+
+
+
+Test ID	SIX-DET-10							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-10 - State		Pre-Condition	SLA paused (Hold/AUX/di luar office hours)	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Amati badge		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Badge **pause** (ikon pause), stop ticking; `isWithinOfficeHours` menentukan pause visual				
+
+
+
+Test ID	SIX-DET-11							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-11 - State		Pre-Condition	Agent assigned tapi belum reply	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat RLT		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				RLT pending state (menghitung business ms via officeHoursSnapshot, fallback wall-clock)				
+
+
+
+Test ID	SIX-DET-12							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-12 - State		Pre-Condition	`waitTimeInQueueMs` / `rltMs` null	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat metric		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Metric null tidak ditampilkan (conditional)				
+
+
+
+Test ID	SIX-DET-13							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-13 - Positive		Pre-Condition	Ada officeHoursSnapshot	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat SLA		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Snapshot office-hours dipakai untuk perhitungan elapsed (business-hours-aware)				
+
+
+
+Test ID	SIX-DET-14							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-14 - State		Pre-Condition	`participants.length===0`	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat assignment state		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				State = Unassigned; status conversation tetap open/closed (terpisah dari assignment)				
+
+
+
+Test ID	SIX-DET-15							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-15 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Attributes section		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Read-only: conversationId, channelSource (platform), accountConnected (channel used), createdAt				
+
+
+
+Test ID	SIX-DET-16							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-16 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Copy conversation ID dari Attributes		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				ID tersalin + toast				
+
+
+
+Test ID	SIX-DET-17							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-17 - Positive		Pre-Condition	Ada dynamic/open-api attributes	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Dynamic Attributes		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				metadata key→value (camel→normal label); collapse max N				
+
+
+
+Test ID	SIX-DET-18							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-18 - State		Pre-Condition	Dynamic attributes > max	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "See All"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				**Overlay full view** (ShowAllKey.CUSTOM_ATTRIBUTES) menggantikan konten panel				
+
+
+
+Test ID	SIX-DET-19							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-19 - Positive		Pre-Condition	Custom Attribute section	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik "+ Collection"		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Collection baru ditambah (handleAddCollection)				
+
+
+
+Test ID	SIX-DET-20							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-20 - Positive		Pre-Condition	Ada collection	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Rename collection		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Nama ter-update (handleRenameCollection)				
+
+
+
+Test ID	SIX-DET-21							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-21 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Add new field (text/select/date/file)		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Field baru muncul di collection (handleAddNewField)				
+
+
+
+Test ID	SIX-DET-22							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-22 - Positive		Pre-Condition	Field editable	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Isi text/select/date/upload file		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Nilai tersimpan per tipe field (TextInputField/SelectInputField/DateInputField/FileInputField)				
+
+
+
+Test ID	SIX-DET-23							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-23 - Negative		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Delete field;		test type	NEGATIVE				
+		2	Konfirmasi DeleteFieldCollectionModal							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Field dihapus				
+
+
+
+Test ID	SIX-DET-24							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-24 - Negative		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Delete collection;		test type	NEGATIVE				
+		2	Konfirmasi DeleteCollectionModal							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Collection dihapus				
+
+
+
+Test ID	SIX-DET-25							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-25 - Empty		Pre-Condition	Belum ada custom attribute	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify empty - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat section		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				NoDataComponent tampil				
+
+
+
+Test ID	SIX-DET-26							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-26 - Positive		Pre-Condition	Ada data tracking kurir	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Tracking section		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Timeline pengiriman (courier, event+waktu). **Catatan: shipment tracking, BUKAN SLA**				
+
+
+
+Test ID	SIX-DET-27							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-27 - Positive		Pre-Condition	Non-group/non-groupComment	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Client Data		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Nama + phone + email (opsional) tampil				
+
+
+
+Test ID	SIX-DET-28							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-28 - Positive		Pre-Condition	Non-admin role	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Client Data		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Phone & email **di-mask** (`maskPhone`/`maskEmail`); admin lihat penuh				
+
+
+
+Test ID	SIX-DET-29							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-29 - Negative		Pre-Condition	Group / groupComment	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat panel		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Client Data **tidak** dirender				
+
+
+
+Test ID	SIX-DET-30							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-30 - Positive		Pre-Condition	Ada linked ticket	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Linked Tickets		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				TicketCard per ticket; collapse max N + See All overlay				
+
+
+
+Test ID	SIX-DET-31							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-31 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik create ticket di detail		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				ConversationChatDetailsCreateTicket flow				
+
+
+
+Test ID	SIX-DET-32							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-32 - Positive		Pre-Condition	Group / groupComment	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Group Member section		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Daftar member: avatar + isAdmin badge + StatusBadge				
+
+
+
+Test ID	SIX-DET-33							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-33 - Negative		Pre-Condition	Non-group	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat panel		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Group Member **tidak** dirender				
+
+
+
+Test ID	SIX-DET-34							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-34 - Positive		Pre-Condition	Non-group, ada screenshot	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Screenshot section		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				ScreenshotContent / list tampil				
+
+
+
+Test ID	SIX-DET-35							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-35 - Negative		Pre-Condition	Group	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat panel		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Screenshot section **tidak** dirender (hanya non-group)				
+
+
+
+Test ID	SIX-DET-36							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-36 - Positive		Pre-Condition	Ada pesan di-pin	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Pinned Messages		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Daftar pinned (count badge); See All overlay				
+
+
+
+Test ID	SIX-DET-37							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-37 - Positive		Pre-Condition	1:1 (non-group/non-groupComment)	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka Conversation History		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				List history; pilih satu → ConversationHistorySplitView (kiri messages, kanan detail; expand 360→720px)				
+
+
+
+Test ID	SIX-DET-38							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-38 - Boundary		Pre-Condition	Group / groupComment	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify boundary - MISMATCH	ENV	DEV	Staging	Prod
+Steps		1	Lihat panel		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				History **tidak** dirender untuk group (PRD: perlu behavior 1:1 vs group terpisah)				
+
+
+
+Test ID	SIX-DET-39							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-39 - Positive		Pre-Condition	Ada media	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Media section		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Grid media; See All overlay				
+
+
+
+Test ID	SIX-DET-40							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-40 - Positive		Pre-Condition	Ada file	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Files section		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Daftar file; See All overlay				
+
+
+
+Test ID	SIX-DET-41							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-41 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka Note;		test type	POSITIVE				
+		2	Ketik + submit (Input)							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Note dibuat (useCreateConversationNote, optimistic); gagal → temp dihapus + toast failed-create				
+
+
+
+Test ID	SIX-DET-42							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-42 - State		Pre-Condition	Note di-pin	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat urutan note		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Pinned note di atas (comparePinned → pinnedAt → createdAt)				
+
+
+
+Test ID	SIX-DET-43							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-43 - Positive		Pre-Condition	Ada aktivitas	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat Events/Activity		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				ConversationEventsList tampil (assign, close, tag, dll)				
+
+
+
+Test ID	SIX-DET-44							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-44 - State		Pre-Condition	Banyak event	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify state - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Klik See All events		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				ConversationEventsExpanded overlay full view				
+
+
+
+Test ID	SIX-DET-45							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-45 - Positive		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Buka Tag popover;		test type	POSITIVE				
+		2	**Pilih tag dari daftar existing** (SearchableSelect, exclude yg sudah ada);							
+		3	Add							
+		4			Status Response	Expected Result	Actual Result	Status		Status
+		5				Tag ter-add; chip muncul. (Bukan create tag baru di sini)				
+
+
+
+Test ID	SIX-DET-46							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-46 - Positive		Pre-Condition	Ada tag	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Remove tag		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tag dihapus dari conversation				
+
+
+
+Test ID	SIX-DET-47							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-47 - Positive		Pre-Condition	Relation Label section	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify positive - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Link ke conversation/ticket lain		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				RelationConversationList / RelationTicketList ter-update				
+
+
+
+Test ID	SIX-DET-48							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-48 - Negative		Pre-Condition	Ada relation	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify negative - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Unlink;		test type	NEGATIVE				
+		2	Konfirmasi UnlinkRelationLabelModal							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				Relation dihapus				
+
+
+
+Test ID	SIX-DET-49							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-49 - Regression/Socket		Pre-Condition	Detail terbuka	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify regression/socket - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ubah assignee/team		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Chat List + Room ter-update via socket/event				
+
+
+
+Test ID	SIX-DET-50							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-50 - Regression		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify regression - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Ubah tag di detail		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Tag update sinkron ke card list				
+
+
+
+Test ID	SIX-DET-51							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-51 - Regression		Pre-Condition	—	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify regression - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Pin pesan di room		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Pinned Messages section ter-update				
+
+
+
+Test ID	SIX-DET-52							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-52 - Permission		Pre-Condition	Detail dibuka via override provider (mis. dari history/relation)	DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify permission - IMPL	ENV	DEV	Staging	Prod
+Steps		1	Lihat seluruh section		test type	POSITIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Mode read-only (`ConversationDetailOverrideProvider isReadOnly`); semua aksi mutasi disabled				
+
+
+
+Test ID	SIX-DET-53							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-53 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Reminder user-specific tampil di Detail + align dgn room/list sorting (PRD Detail)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Reminder belum terimplementasi (stub di quick-action)				
+
+
+
+Test ID	SIX-DET-54							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-54 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Collaborator role terpisah dari assignee (PRD)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Participants = assignee; Collaborator role belum ada				
+
+
+
+Test ID	SIX-DET-55							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-55 - Expected-gap [MISMATCH]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - MISMATCH	ENV	DEV	Staging	Prod
+Steps		1	SLA metric names "First Response Due / Time to Close Due" (PRD Detail v		test type	NEGATIVE				
+		2	1)							
+		3			Status Response	Expected Result	Actual Result	Status		Status
+		4				**Koreksi: color/variant badge SUDAH ada (`getDueDateBadgeVariant`, DET-09)**; yang perlu dikonfirmasi = penamaan label "Due" sesuai PRD				
+
+
+
+Test ID	SIX-DET-56							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-56 - Expected-gap [MISMATCH]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - MISMATCH	ENV	DEV	Staging	Prod
+Steps		1	RLT & Wait Time = tracked non-SLA Phase 1 (no breach)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Pastikan tidak masuk breach engine (global-memory open risk)				
+
+
+
+Test ID	SIX-DET-57							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-57 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Related Conversations grouping penuh (PRD Related Conversations)		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Relation Label ada; grouping "Related Conversations" lengkap belum tentu penuh				
+
+
+
+Test ID	SIX-DET-58							No Status		
+Create at			23/10/2025		created by	Dany Christian	Tester			
+Scenario			DET-58 - Expected-gap [NOT-IMPL]		Pre-Condition		DATE			
+Url			dev-v2.satuinbox.com/conversation		Description	Verify expected-gap - NOT-IMPL	ENV	DEV	Staging	Prod
+Steps		1	Snooze state visible di Detail		test type	NEGATIVE				
+		2			Status Response	Expected Result	Actual Result	Status		Status
+		3				Snooze Conversation undeveloped				

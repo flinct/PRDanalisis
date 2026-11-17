@@ -39,6 +39,13 @@
 
 **Catatan K6 (§1):** PDF minta `external_namespace`, `external_client_id`, `external_store_id`, `external_partner_id`, `customer_segment`. `metaData` bisa menampung, TAPI untuk jadi **lookup key** (PDF §2.1.3) harus dipromosikan ke field terstruktur + index (Mixed tak bisa di-index efisien untuk search multi-key).
 
+> **⚠️ UPDATE 2026-10-26 (code-verified v2.7.0) — metaData contact: STORAGE+API ada, UI & INDEX belum.**
+> - **Storage + API persist = ADA:** `client-contact.schema.ts:55` `metaData?: Record<string,any>` (Mixed); proto `people.proto:182` `google.protobuf.Struct metaData`; service `client-contact.service.ts` `upsertContact`/`createManualContact` persist `...updateData` (termasuk metaData); DTO `create-client-contact.dto.ts:74` `metaData?`. Open API `POST` upsert + internal `POST` terima metaData. Penulis saat ini: contact-sync-runner + caller API.
+> - **UI contact page = TIDAK ADA** (dikonfirmasi user + code): `ContactDetailForm.tsx` + `useContactDetailForm.ts` field = phone/email/referenceId/name/jobTitle/officeName/businessType/address/officePhone/tags. **Nol field metaData/custom/external** — agent tak bisa lihat maupun isi metaData dari contact page. Data metaData "tembus pandang" di UI.
+> - **Index/search = TIDAK ADA:** metaData Mixed tak terindex; `buildSearchFilter` contact cuma name/phone/email/phoneLast4.
+>
+> **Keputusan PM 2026-10-26:** 13A scope final = **render metaData read-only di contact detail** (agent bisa lihat external ref; Lincah tetap source-of-truth isi via API, tak perlu insert UI) **+ search/index external ref (Opsi 2: promote field terindex)**. Search/index ini yang membuat 12A bisa dikerjakan (lookup contactId sebagai entry point). Insert/edit metaData via UI = TIDAK dikerjakan (Lincah via API).
+
 ---
 
 ## 2. §2.2 — Multi-Channel Contact Identity
@@ -76,7 +83,20 @@
 | Mapping oleh internal support (bukan auto-guess) | manual CRUD ✅ (authorized agent) | ✅ |
 | VIP seller pakai client/store ref; 3PL pakai partner ref | collection name/fields fleksibel | ✅ (convention) |
 | Mapping tak hapus history | collection terpisah dari message | ✅ |
-| Disimpan di group/channel context (bukan Contact personal) | `sessionDetails` di conversation doc (group context) ✅ | ✅ |
+| Disimpan di group/channel context (bukan Contact personal) | `sessionDetails` di conversation doc (group context) ✅ | ⚠️ **DIREVISI 2026-10-26 — lihat blok bawah** |
+
+> **⚠️ KEPUTUSAN ARSITEKTUR 2026-10-26 (PM) — 14A external-ref pindah dari sessionDetails ke CONTACT (reusable).**
+>
+> **Argumen reusability (PM):** `sessionDetails` terkunci di 1 conversation/grup — tak reusable. Contact **reusable**: identitas seller/partner yang sama muncul di banyak grup/conversation. External-ref (`external_client_id`/`store_id`/`partner_id`/`namespace`) melekat pada **identitas** (contact), bukan pada wadah grup. Simpan di sessionDetails = duplikat tiap grup, rawan drift. Simpan di contact = satu sumber, muncul otomatis di mana pun contact itu ada.
+>
+> **Konsekuensi:**
+> - PRD §2.3 poin 4 ("disimpan di konteks group, BUKAN Contact personal") **DIREVISI**: external-ref seller/partner disimpan di **contact metaData (13A)**, bukan sessionDetails. 14A poin 3+4 (VIP→client/store ref; 3PL→partner ref) tetap, tapi target simpan = contact.
+> - **14A = edit external-ref contact DARI konteks grup** (chat-detail panel), tersimpan ke `client-contact.metaData` (13A), reusable. Bukan bangun custom attr di grup.
+> - **13A jadi fondasi 14A** (dependency nyata). 13A juga = render read-only + search + index (lihat §2.1 update).
+> - **13A metaData diubah SINGLE→MULTIPLE.** Saat ini `client-contact.metaData = Record<string,any>` (object tunggal, proto `Struct`, DTO `@IsObject`) — hanya 1 set external-ref per contact. Keputusan PM: ubah jadi **array/sub-doc** supaya 1 contact bisa punya >1 set external-ref (mis. seller multi-store). Ini perubahan schema + proto (`Struct`→`repeated`/message) + DTO + migration.
+> - `sessionDetails` tetap dipakai untuk atribut yang benar-benar milik grup (bukan identitas reusable), kalau ada.
+> - History: perubahan external-ref = history di **contact** (collection reusable), bukan field-history embedded per-conversation → lebih hemat dari sisi document growth.
+
 | Perubahan ke audit log | `field-history` ✅ | ✅ |
 | **Expose via Open API** (agar Lincah/entity discovery baca) | session-detail **TIDAK ada di `conversation.open.controller`** | 🔴 **new** (Open API exposure) |
 
@@ -103,6 +123,11 @@
 | Tanpa manual link Ticket–Conversation | butuh entity-key join, bukan explicit link | 🔴 |
 
 **Akar §2.4:** butuh **entity key bersama** (`external_client_id`/`external_store_id`) yang ter-stamp di **ticket** (via Custom Properties §4.2A / §1 G1-2) **dan** conversation (`sessionDetails.externalId` §2.3), lalu query discovery agregat by entity key + index. Ini **greenfield** dan jadi schedule driver §2.
+
+> **⚠️ UPDATE 2026-10-26 (code-verified v2.7.0) — koreksi: ticket SUDAH punya contactId embedded.**
+> Klaim lama "ticket TIDAK punya contactId (grep 0)" SUDAH USANG. `ticket.schema.ts` `ConversationInfo.contactInfo: TicketContactInfo` punya **`contactId` (ObjectId)** + `referenceId` (indexed) + `email` (indexed) + `name` + `phone`. Jadi **entry point entity ADA** di ticket (embedded dari conversation).
+> - Yang masih gap: `GetTicketDto` **tak punya filter** `contactId`/external — filter yang ada: conversationId, ticketTypeId, status, stage, participants, dates, priority, tags, team, customFields, searchField, channel, relationLabelKey, view. Tambah clause filter by `contactInfo.contactId` / external ref = kerja 12A.
+> - **Logika dependency (PM 2026-10-26):** 13A provide search contact by external ref → agent/Lincah dapat `contactId` → 12A filter ticket by `contactInfo.contactId` + external. **12A BISA dikerjakan setelah 13A.** 12A tetap valid, bukan di-drop; depends 13A (bukan 11A — 11A kini bug read-only ticket).
 
 ---
 

@@ -78,10 +78,16 @@ V2 menambah scope yang **belum ada task OP-nya sama sekali:**
 - **§5.2 Incoming Conversation Webhook** (P0) — terselip di 8A, kurang eksplisit.
 
 ### 2.2 Ringkasan verdict 10 task
-- ✅ **KEEP apa adanya (3):** 4442 (3A Bulk, +expand), 4444 (5A Deep Link), 4446 (7A Status/Retry).
+> **⚠️ UPDATE 2026-10-26 — verdict di bawah ini SEBAGIAN SUPERSEDED. Lihat `dependency-map-13-wp.md` + `s4-*` untuk status final:**
+> - **5A (4444) → REJECTED** (merge ke 7A), bukan KEEP. Deep-link diserap `GET /:id` 7A, 0 endpoint baru.
+> - **Custom Properties read-only (§4.2A) → Opsi B** (reuse `customAttributes.isReadonly` + fix bug casing), BUKAN Opsi A (array `properties` terpisah). WP 4862 = bug-fix kecil, bukan "Custom Properties model baru / fondasi".
+> - **Fondasi = 13A** (contact metadata multiple + search), bukan Custom Properties. 11A hanya memblokir 3A.
+> - 7A (4446) scope menyusut jadi expose-only (retry/cancel drop).
+
+- ✅ **KEEP apa adanya (2, 5A dicoret):** 4442 (3A Bulk, +expand), 4446 (7A — kini expose-only). ~~4444 (5A Deep Link)~~ → **Rejected**.
 - ⚠️ **REVISE/EXPAND (4):** 4440 (grouping by Custom Prop), 4443 (attachment-only), 4455 (8A +incoming webhook), 4445 (**split WA Group + Email, effort naik besar**).
 - 🔽 **DEMOTE/CLOSE (3):** 4441 (2A → P1, V2 pakai entity discovery), 4458 (9A → close, sudah ada), 4459 (10A → replace jadi Custom Properties impl).
-- ➕ **TAMBAH 4 task baru (P0, tak ada di OP):** Contact external search (§2.1), Group Custom Attr Open API (§2.3), Entity Discovery (§2.4), Custom Properties read-only model (§4.2A).
+- ➕ **TAMBAH 4 task baru (P0, tak ada di OP):** Contact external search (§2.1), Group Custom Attr Open API (§2.3), Entity Discovery (§2.4), ~~Custom Properties read-only model (§4.2A)~~ → **DIKOREKSI: bukan model baru, hanya bug-fix read-only existing (Opsi B)**.
 
 ---
 

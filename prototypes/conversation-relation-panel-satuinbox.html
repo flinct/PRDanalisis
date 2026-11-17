@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root{
+    --si-bg:#ffffff; --si-border:#e2e8f0; --si-divide:#e5e7eb;
+    --si-slate900:#0f172a; --si-slate700:#334155; --si-slate600:#475569; --si-slate500:#64748b; --si-slate400:#94a3b8;
+    --si-primary:#2563eb; --si-blue600:#2563eb;
+    --si-purple50:#faf5ff; --si-purple100:#f3e8ff; --si-purple200:#e9d5ff; --si-purple700:#7e22ce; --si-purple300:#d8b4fe;
+    --si-warn-br:#fdba74; --si-warn-tx:#c2410c; --si-ok-br:#86efac; --si-ok-tx:#15803d;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:20px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:#0f172a; background:#f1f5f9; }
+  .frame { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; }
+  .controls { margin-bottom:16px; }
+  .controls h2 { font-size:15px; margin:0 0 3px; }
+  .controls .sub { font-size:12px; color:#64748b; margin:0 0 10px; max-width:760px; line-height:1.5;}
+  .switch { display:flex; gap:6px; }
+  .switch button{ font:inherit; font-size:12px; padding:6px 12px; border-radius:6px; cursor:pointer;
+    background:#fff; color:#64748b; border:1px solid #cbd5e1; }
+  .switch button.on{ background:#4f46e5; color:#fff; border-color:#4f46e5; }
+
+  .panel{ width:340px; background:var(--si-bg); border:1px solid var(--si-border); border-radius:10px;
+    overflow:hidden; color:var(--si-slate900); box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .panel-caption{ font-size:11px; color:#64748b; padding:0 2px 6px; }
+  .acc{ border-bottom:1px solid var(--si-divide); }
+  .acc-trigger{ width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:14px 16px; font-size:14px; font-weight:500; color:var(--si-slate700); cursor:pointer; background:transparent; border:none; text-align:left; }
+  .acc-trigger .left{ display:flex; align-items:center; gap:8px; }
+  .acc-trigger svg{ color:var(--si-slate400); flex:0 0 auto; transition:transform .15s; }
+  .acc.closed .acc-body{ display:none; }
+  .acc.closed .chev{ transform:rotate(-90deg); }
+  .badge-count{ border:1px solid var(--si-blue600); color:var(--si-blue600); font-size:11px; font-weight:600;
+    min-width:20px; height:16px; padding:0 4px; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; }
+  .acc-body{ padding:0 16px 14px; }
+
+  .card{ width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:8px; border:1px solid var(--si-border); border-radius:10px; background:#fff; cursor:pointer; margin-bottom:8px; transition:opacity .15s; }
+  .card:hover{ opacity:.82; } .card:last-child{ margin-bottom:0; }
+  .card .lead{ display:flex; align-items:center; gap:8px; min-width:0; }
+  .avatar{ width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto;background:#eef2ff; }
+  .avatar.conv{ background:#e0f2fe; }
+  .card .ttl{ font-size:13px; font-weight:500; color:var(--si-slate900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px; }
+  .card .meta{ font-size:11px; color:var(--si-slate500); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px; }
+  .stage{ font-size:10.5px; font-weight:600; padding:2px 7px; border-radius:6px; white-space:nowrap; flex:0 0 auto; border:1px solid transparent; }
+  .stage.warn{ border-color:var(--si-warn-br); color:var(--si-warn-tx); background:#fff; }
+  .stage.ok{ border-color:var(--si-ok-br); color:var(--si-ok-tx); background:#fff; }
+  .stage.conv{ border-color:#bfdbfe; color:#1d4ed8; background:#fff; }
+  .seeall{ display:flex; align-items:center; gap:4px; color:var(--si-primary); font-size:13px; margin-top:10px; cursor:pointer; background:none;border:none;font-weight:500; }
+  .seeall:hover{ text-decoration:underline; }
+
+  .chiprow{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .rchip{ display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:6px; cursor:pointer;
+    background:var(--si-purple50); color:var(--si-purple700); border:1px solid var(--si-purple200); font-size:11.5px; font-weight:500; }
+  .rchip.on{ background:var(--si-purple100); border-color:var(--si-purple300); }
+  .rchip:hover{ background:var(--si-purple100); }
+  .empty-rel{ display:flex; align-items:center; gap:8px; padding:8px 12px; border:1px dashed #cbd5e1; border-radius:6px; color:var(--si-slate400); font-size:13px; font-weight:500; }
+
+  .tabs{ display:flex; border-bottom:1px solid var(--si-divide); margin-bottom:10px; }
+  .tabs button{ font:inherit; font-size:12.5px; padding:8px 12px; cursor:pointer; background:none; border:none;
+    color:var(--si-slate500); border-bottom:2px solid transparent; margin-bottom:-1px; }
+  .tabs button.on{ color:var(--si-slate900); border-bottom-color:var(--si-primary); font-weight:600; }
+  .tabs .c{ font-size:10px; color:var(--si-slate400); margin-left:3px; }
+  .fchips{ display:flex; gap:6px; margin-bottom:10px; }
+  .fchip{ font:inherit; font-size:11px; padding:3px 10px; border-radius:20px; cursor:pointer; background:#fff; color:var(--si-slate500); border:1px solid var(--si-border); }
+  .fchip.on{ background:var(--si-primary); color:#fff; border-color:var(--si-primary); }
+
+  .intent{ font-size:11px; font-weight:600; color:var(--si-slate600); display:flex; align-items:center; gap:6px; margin:4px 0 8px; }
+  .intent .tag{ font-size:9px; font-weight:500; padding:1px 6px; border-radius:4px; }
+  .tag.exp{ background:#ede9fe; color:#6d28d9; } .tag.der{ background:#dcfce7; color:#15803d; }
+  .intent.second{ margin-top:14px; padding-top:12px; border-top:1px dashed var(--si-divide); }
+
+  .note{ font-size:11px; color:#64748b; max-width:340px; line-height:1.55; }
+  .note b{ color:#0f172a; }
+  .note code{ background:rgba(255,255,255,.08); padding:1px 4px; border-radius:3px; font-size:10px; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <h2>Conversation Detail · Panel Relasi — persis komponen SatuInbox (v2.8.3)</h2>
+  <p class="sub">Dibangun dari komponen asli: <code>AccordionDetails</code> (badge count biru), <code>TicketCard</code> (Card putih + avatar emoji + stage badge outline), <code>RelationLabelChip</code> (chip ungu), <code>RelationLabelSection</code>. Tiga tampilan pakai primitif sama — hanya penataannya beda.</p>
+  <div class="switch">
+    <button id="bt0" class="on" onclick="pick('cur')">Kondisi sekarang (v2.8.3)</button>
+    <button id="bt1" onclick="pick('ia1')">IA-1 · Scope Tab × Object Filter</button>
+    <button id="bt3" onclick="pick('ia3')">IA-3 · Section by Intent</button>
+  </div>
+</div>
+<div class="frame">
+  <div>
+    <div class="panel-caption" id="cap">— kondisi sekarang —</div>
+    <div class="panel" id="panel"></div>
+  </div>
+  <div class="note" id="note"></div>
+</div>
+<script>
+const chev = '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>';
+const TICKETS_LINKED = [
+  {icon:'📦', ttl:'TKT-1190 — retur barang', meta:'created by Agung D', stage:'In Progress', sc:'warn'},
+  {icon:'🎫', ttl:'TKT-1188 — salah kirim',  meta:'',                 stage:'Done',        sc:'ok'},
+];
+const ENT_CONV = [
+  {icon:'💬', ttl:'Chat #8601 — tanya ongkir', meta:'ref.client_id = SELLER-A · 3h lalu', conv:true},
+  {icon:'💬', ttl:'Chat #8588 — ganti alamat',  meta:'ref.client_id = SELLER-A · 4h lalu', conv:true},
+];
+const ENT_TICK = [
+  {icon:'📦', ttl:'TKT-1172 — AWB belum update', meta:'ref.store_id = STORE-12', stage:'Closed', sc:'ok'},
+  {icon:'🎫', ttl:'TKT-1155 — refund',           meta:'ref.client_id = SELLER-A', stage:'In Progress', sc:'warn'},
+  {icon:'🎫', ttl:'TKT-1140 — komplain kurir',   meta:'ref.client_id = SELLER-A', stage:'Open', sc:'warn'},
+];
+function card(d){
+  const stage = d.conv ? `<span class="stage conv">Conversation</span>` : `<span class="stage ${d.sc}">${d.stage}</span>`;
+  return `<div class="card"><div class="lead"><div class="avatar ${d.conv?'conv':''}">${d.icon}</div>
+    <div style="min-width:0"><div class="ttl" title="${d.ttl}">${d.ttl}</div>${d.meta?`<div class="meta">${d.meta}</div>`:''}</div>
+    </div>${stage}</div>`;
+}
+function acc(title, count, bodyHtml, open=true){
+  return `<div class="acc ${open?'':'closed'}"><button class="acc-trigger" onclick="this.parentElement.classList.toggle('closed')">
+    <span class="left">${title}${count!=null?` <span class="badge-count">${count}</span>`:''}</span>${chev}</button>
+    <div class="acc-body">${bodyHtml}</div></div>`;
+}
+function viewCurrent(){
+  const linked = acc('Linked Tickets', 5, TICKETS_LINKED.map(card).join('') +
+    `<button class="seeall">See All <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>`);
+  const rel = `<div class="acc"><button class="acc-trigger" onclick="this.parentElement.classList.toggle('closed')">
+      <span class="left">Relation</span>${chev}</button>
+    <div class="acc-body"><div class="chiprow"><span class="rchip on">🔗 AWB • JNE12345</span><span class="rchip">🔗 client • SELLER-A</span></div>
+      <div style="margin-top:12px;border-top:1px solid var(--si-divide);padding-top:10px">
+        <div style="font-size:12px;font-weight:600;color:var(--si-slate700);margin-bottom:8px">Related Conversations</div>
+        ${ENT_CONV.map(card).join('')}</div></div></div>`;
+  return linked + rel;
+}
+let tab='this', fchip='all';
+function ia1Body(){
+  let rows = tab==='this' ? TICKETS_LINKED.map(d=>({...d})) : [...ENT_CONV.map(d=>({...d})), ...ENT_TICK.map(d=>({...d}))];
+  rows = rows.filter(d=> fchip==='all' || (fchip==='conv'? d.conv : !d.conv));
+  const list = rows.length? rows.map(card).join('') : '<div class="empty-rel">Tidak ada relasi di filter ini.</div>';
+  return `<div class="tabs">
+      <button class="${tab==='this'?'on':''}" onclick="setTab('this')">This Conversation<span class="c">2</span></button>
+      <button class="${tab==='entity'?'on':''}" onclick="setTab('entity')">Entity · Seller A<span class="c">5</span></button></div>
+    <div class="fchips">
+      <button class="fchip ${fchip==='all'?'on':''}" onclick="setChip('all')">Semua</button>
+      <button class="fchip ${fchip==='conv'?'on':''}" onclick="setChip('conv')">Conversation</button>
+      <button class="fchip ${fchip==='tick'?'on':''}" onclick="setChip('tick')">Ticket</button></div>${list}`;
+}
+function viewIA1(){ return acc('Relation', null, ia1Body()); }
+function setTab(t){ tab=t; render(); }
+function setChip(c){ fchip=c; render(); }
+function viewIA3(){
+  const body = `<div class="intent">Linked <span class="tag exp">sengaja disambungkan</span></div>
+    ${TICKETS_LINKED.map(card).join('')}
+    <div class="intent second">Related by Entity · Seller A <span class="tag der">ditemukan dari metadata.ref</span></div>
+    ${ENT_CONV.map(card).join('')}${ENT_TICK.slice(0,2).map(card).join('')}
+    <button class="seeall" style="justify-content:center;width:100%">See all (5) <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>`;
+  return acc('Relation', 7, body);
+}
+const NOTES = {
+  cur: `<b>Kondisi sekarang (v2.8.3):</b><br>• Section <b>Linked Tickets</b> terpisah (accordion sendiri).<br>• Section <b>Relation</b> = chip ungu <code>relationLabels</code>; klik chip → list conv/ticket.<br>• <b>Masalah:</b> "relasi" tersebar di 2 section + 1 chip-filter; tambah entity-conv + entity-ticket (12A/AC-35) → menumpuk, user harus baca serius bedain maksud.`,
+  ia1: `<b>IA-1 — Scope Tab × Object Filter:</b><br>• Satu section <b>Relation</b>, dua tab: <b>This Conversation</b> (eksplisit R1+R4) vs <b>Entity</b> (derived R2+R3).<br>• Chip <b>Conversation/Ticket</b> = filter objek, bukan bucket → tak numpuk.<br>• Basis teknis (link table vs <code>metaData.ref</code>) disembunyikan.<br>• Scalable utk entity besar (AC-38, 100+): tetap 1 list + pagination.`,
+  ia3: `<b>IA-3 — Section by Intent:</b><br>• <b>Linked</b> (eksplisit, R1+R4) di atas, <b>Related by Entity</b> (derived, R2+R3) di bawah, badge semantik jelas.<br>• Paling jujur ke makna — langsung paham "sengaja" vs "sistem nyimpulin".<br>• Risiko: <b>panjang vertikal</b> kalau entity besar → butuh See all / pagination per section.`,
+};
+function pick(v){
+  document.getElementById('cap').textContent = {cur:'— kondisi sekarang (v2.8.3) —', ia1:'— usulan IA-1 —', ia3:'— usulan IA-3 —'}[v];
+  ['0','1','3'].forEach(i=>document.getElementById('bt'+i).classList.remove('on'));
+  document.getElementById({cur:'bt0',ia1:'bt1',ia3:'bt3'}[v]).classList.add('on');
+  window.__view=v; render();
+}
+function render(){
+  const v=window.__view||'cur';
+  document.getElementById('panel').innerHTML = v==='cur'?viewCurrent(): v==='ia1'?viewIA1(): viewIA3();
+  document.getElementById('note').innerHTML = NOTES[v];
+}
+window.__view='cur'; render();
+</script>
+</body>
+</html>

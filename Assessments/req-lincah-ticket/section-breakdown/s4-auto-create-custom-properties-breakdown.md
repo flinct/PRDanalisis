@@ -58,8 +58,22 @@ Satu desain "Custom Properties read-only, API-managed, indexed" melayani §1 (de
 ### 2.2 Current State (verified)
 - Repo punya **SATU** array: `ticket.customAttributes: CustomAttributeTicket[]` = `{ type (TicketTypeFieldEnum), order, title, value, attachment, attachments[], option[], required, isReadonly }`.
 - Ini = **Custom Attributes PDF §4.2B** (Ticket-Type, editable). ✅ ada.
-- `isReadonly: boolean` ada di schema **DAN** di webhook payload (`buildCustomFields` map-kan `isReadonly`). TAPI: grep enforcement di services = **0** — **tidak ada guard yang menolak update field `isReadonly=true`**. Flag = **kosmetik/display only**.
+- `isReadonly: boolean` ada di schema **DAN** di webhook payload (`buildCustomFields` map-kan `isReadonly`).
 - **Custom Properties PDF §4.2A (read-only, API-managed, external identifiers) = TIDAK ADA** sebagai model terpisah.
+
+> **⚠️ UPDATE 2026-10-26 (code-verified branch `v2.7.0`): BE guard ADA, TAPI READ-ONLY TIDAK BERFUNGSI end-to-end — BUG casing mismatch FE↔BE.**
+>
+> Guard BE memang ada (`ticket.service.ts:3809` `validateReadonlyConstraints()` throw `CUSTOM_ATTR_READONLY`; `:3837` double guard; `ticket.schema.ts:434` per-instance). Namun **flag `isReadonly` tidak pernah bernilai `true`** karena mismatch penamaan field antar FE dan BE (JS case-sensitive):
+> - **BE** konsisten pakai **`isReadonly`** (o kecil): proto `ticket.proto:273` `bool isReadonly`, DTO `create-ticket-type.dto.ts:201` `isReadonly?`, service `ticket-type.service.ts:96,119` `isReadonly: attr.isReadonly ?? false`, gateway response `ticket.controller.ts:386`.
+> - **FE** konsisten pakai **`isReadOnly`** (O besar): form submit `WrapperInputField.tsx:845` `${fieldName}.isReadOnly`, schema `create-ticket-type.schema.ts:54`, type `types/setting/ticket-type/index.ts:22`, display `EditableAttribute.tsx:394/429/813` `attr.isReadOnly`, `CustomAttributeCell.tsx:107`.
+>
+> **Chain bug (dua defect):**
+> 1. **Save ticket type:** FE kirim `{isReadOnly:true}` → BE baca `attr.isReadonly` → `undefined` → `?? false` → tersimpan **`false`**. Flag hilang di titik create/update ticket-type.
+> 2. **Display ticket:** meski flag `true`, FE `EditableAttribute` baca `attr.isReadOnly` dari payload bernama `isReadonly` → `undefined` → `isEditable = !undefined = true` → field tetap editable; gate `if (attr.isReadOnly)` tak pernah aktif.
+>
+> **Gejala persis report user:** set custom attribute di ticket type sebagai read-only → save → attribute tetap editable.
+>
+> **Konsekuensi untuk WP 11A (4862):** Opsi B (reuse `customAttributes.isReadonly`) **belum berfungsi** → tidak bisa langsung di-reuse. WP 4862 di-**konversi jadi BUG-FIX** (bukan reject, bukan greenfield feature): perbaiki casing mismatch di satu sisi (samakan FE↔BE jadi `isReadonly`) di kedua layer (save path + display path). Setelah fix & tervalidasi, kebutuhan read-only PRD §4.2A terpenuhi oleh mekanisme existing. Array `properties` terpisah (Opsi A) tetap **drop** per keputusan PM 2026-10-26. Sisa: index lookup (rule #5) diverifikasi saat 4A/12A.
 
 ### 2.3 Gap per requirement §4.2
 
@@ -89,7 +103,17 @@ Dua opsi untuk Custom Properties read-only:
 - **Opsi A — array terpisah `ticket.properties` (read-only, API-managed).** Bersih secara semantik (PDF literal), tapi tambah field + webhook + discovery index di lokasi baru.
 - **Opsi B — reuse `customAttributes` + enforce `isReadonly`.** Lebih sedikit schema, tapi mencampur dua ownership (Lincah API vs agent) di satu array → rawan bug guard, dan `isReadonly` saat ini kosmetik.
 
-**Rekomendasi:** **Opsi A** — array `properties: Record<string,any>` (atau sub-doc indexed) read-only API-managed, terpisah dari `customAttributes` editable. Alasan: (1) PDF memisahkan ownership tegas, (2) Custom Properties = lookup key entity discovery (§2.4) butuh index terstruktur, (3) menghindari guard-bug mencampur dua sumber update. Ini juga tempat `external_case_id`/`awb` dari §1. **Lock di OQ-4a.**
+**Rekomendasi (SUPERSEDED):** ~~**Opsi A** — array `properties` terpisah.~~ **DIBATALKAN 2026-10-26 (PM).**
+
+> **✅ KEPUTUSAN FINAL 2026-10-26 (PM): Opsi B — reuse `customAttributes.isReadonly`, BUKAN Opsi A.**
+> Code-verify (branch `v2.7.0`) menunjukkan BE guard read-only **sudah ada** (`validateReadonlyConstraints` di `ticket.service.ts:3809`), yang rusak hanya **casing mismatch FE↔BE** (`isReadonly` BE vs `isReadOnly` FE) → flag tak pernah ter-save/ter-render. Jadi kebutuhan PRD §4.2A **terpenuhi oleh mekanisme existing setelah bug casing diperbaiki** — tak perlu array `properties` baru.
+>
+> **Konsekuensi:**
+> - WP 4862 (11A) = **BUG-FIX kecil** (samakan casing jadi `isReadonly` di save-path + display-path FE), bukan feature greenfield "Custom Properties model baru".
+> - Array `properties` terpisah (Opsi A) = **DROP**. Alasan Opsi A (ownership tegas, index lookup) dijawab: index/lookup diverifikasi saat 12A/4A pakai `customAttributes` existing; ownership dijaga oleh guard read-only yang sudah ada (bukan field baru).
+> - "Custom Properties read-only = FONDASI semua Lincah" **tidak berlaku lagi** — custom attribute sudah dipakai di prod; 11A cuma memperbaiki flag. Fondasi sebenarnya = **13A** (contact metadata, unblock 12A/14A). Lihat `dependency-map-13-wp.md`.
+> - `external_case_id`/`awb` = disimpan sebagai `customAttributes` value (read-only via flag), bukan field `properties` terpisah.
+> - OQ-4a **RESOLVED → Opsi B**. OQ-4c (reject vs silently-ignore) → **reject** (guard existing `CUSTOM_ATTR_READONLY` throw, sudah benar).
 
 ---
 

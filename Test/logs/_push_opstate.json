@@ -1,0 +1,322 @@
+[
+ {
+  "id": "2908",
+  "subj": "Widget Domain Topic Filter",
+  "type": "Feature",
+  "want": "2026-11-02→2026-11-30",
+  "op": "2026-11-02→2026-11-30",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "prio",
+   "testing"
+  ]
+ },
+ {
+  "id": "2970",
+  "subj": "Requirement Allignment Sales modul",
+  "type": "Task",
+  "want": "2026-11-02→2026-11-30",
+  "op": "2026-11-02→2026-11-30",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "3146",
+  "subj": "Feature alignment conversation mob",
+  "type": "Task",
+  "want": "-→-",
+  "op": "-→-",
+  "status": "(no date in overlay)",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "3183",
+  "subj": "demo form landing page",
+  "type": "Feature",
+  "want": "-→-",
+  "op": "-→-",
+  "status": "(no date in overlay)",
+  "otherfields": [
+   "prio",
+   "status"
+  ]
+ },
+ {
+  "id": "3327",
+  "subj": "Non aktifkan user prod yang sudah ",
+  "type": "Task",
+  "want": "-→-",
+  "op": "-→-",
+  "status": "(no date in overlay)",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "3727",
+  "subj": "Sales Modul improvement",
+  "type": "Feature",
+  "want": "2026-11-02→2026-11-30",
+  "op": "2026-11-02→2026-11-30",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "status",
+   "testing"
+  ]
+ },
+ {
+  "id": "4432",
+  "subj": "sales module — PRD + P0 fixes (sec",
+  "type": "Task",
+  "want": "2026-11-02→2026-11-30",
+  "op": "2026-11-02→2026-11-30",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "4440",
+  "subj": "1A — Configurable Ticket Grouping ",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "4441",
+  "subj": "2A — Link Chat to Ticket via Open ",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "prio",
+   "testing"
+  ]
+ },
+ {
+  "id": "4442",
+  "subj": "3A — Bulk Ticket Field Update (+ S",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "4443",
+  "subj": "4A — Broadcast Create via Open API",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "4444",
+  "subj": "5A — Broadcast Detail Deep Link (P",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "4445",
+  "subj": "6A — WhatsApp Group Broadcast + At",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "4446",
+  "subj": "7A — Broadcast Detail, Search & De",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "assigneeId",
+   "effort",
+   "impact",
+   "qa",
+   "testing"
+  ]
+ },
+ {
+  "id": "4455",
+  "subj": "8A — Ticket Webhook Enhancement + ",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "prio",
+   "testing"
+  ]
+ },
+ {
+  "id": "4457",
+  "subj": "sales module — revamp UI/workflow",
+  "type": "Feature",
+  "want": "2026-11-02→2026-11-30",
+  "op": "2026-11-02→2026-11-30",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "prio",
+   "testing"
+  ]
+ },
+ {
+  "id": "4458",
+  "subj": "9A — Team Inbox via Open API (QA V",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "prio",
+   "testing"
+  ]
+ },
+ {
+  "id": "4625",
+  "subj": "Satuinbox x Lincah new req (ticket",
+  "type": "Task",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "responsibleId",
+   "testing"
+  ]
+ },
+ {
+  "id": "4659",
+  "subj": "Ticket - [Searchbar] - Adding a Se",
+  "type": "User stor",
+  "want": "2026-11-02→2026-11-30",
+  "op": "2026-11-02→2026-11-30",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "4862",
+  "subj": "Ticket Custom Attribute - Read-onl",
+  "type": "Bug",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "4863",
+  "subj": "12A — Entity-Based Ticket & Conver",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "4864",
+  "subj": "13A — Contact Metadata Render (rea",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "4865",
+  "subj": "14A — WA Group: Edit Contact Exter",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ },
+ {
+  "id": "4866",
+  "subj": "15A — Email Broadcast Channel (NEW",
+  "type": "Feature",
+  "want": "2026-11-02→2026-12-21",
+  "op": "2026-11-02→2026-12-21",
+  "status": "OK",
+  "otherfields": [
+   "effort",
+   "impact",
+   "testing"
+  ]
+ }
+]

@@ -44,19 +44,21 @@ Model yang kamu mau ("set assignee → auto-schedule sesuai assignee+estimate, e
 
 | WP | Code | Dev-day | QA-day | Prio | Depends | Lane |
 |---|---|--:|--:|---|---|---|
-| 4862 | 11A Custom Properties (FONDASI) | 5 | 3 | P0 | — | BE |
-| 4863 | 12A Entity Discovery | 7 | 3 | P0 | 11A | BE |
-| 4864 | 13A Contact Search | 4.5 | 2 | P0 | 11A | BE |
-| 4865 | 14A WA Group Attr | 2.5 | 2 | P0 | 11A | BE |
-| 4866 | 15A Email Broadcast | 7 | 3 | P0 | 11A | BE |
-| 4440 | 1A Ticket Grouping | 3 | 2 | P1 | 11A | FE |
+| 4862 | 11A Bug read-only (casing) | 5 | 3 | P0 | — | BE+FE |
+| 4863 | 12A Entity Discovery | 7 | 3 | P0 | 13A | BE |
+| 4864 | 13A Contact metadata multiple+search (FONDASI) | 6 | 3 | P0 | — | BE+FE |
+| 4865 | 14A WA Group ext-ref→contact | 2.5 | 2 | P0 | 13A | FE+BE |
+| 4866 | 15A Email Broadcast | 7 | 3 | P0 | — | BE+FE |
+| 4440 | 1A Ticket Grouping | 3 | 2 | P1 | custom-attr (ada) | FE |
 | 4441 | 2A Link Chat (fallback) | 2 | 1 | P1 | 12A | BE |
 | 4442 | 3A Bulk Field Update | 5.5 | 3 | P0 | 11A | BE |
 | 4443 | 4A Broadcast Attachment | 2.5 | 2 | P0 | — | BE |
-| 4445 | 6A WA Group Broadcast | 6 | 3 | P0 | 11A, 4A | BE |
-| 4446 | 7A Broadcast Status/Retry/DeepLink | 5.5 | 3 | P0 | — | BE |
-| 4455 | 8A Webhook+Incoming+Reliability | 4.5 | 3 | P0 | 11A | BE |
+| 4445 | 6A WA Group Broadcast | 6 | 3 | P0 | 4A | BE |
+| 4446 | 7A Broadcast expose/search/deeplink | 2.5 | 2 | P0 | — | BE |
+| 4455 | 8A Webhook+Incoming+Reliability | 4.5 | 3 | P0 | custom-attr (ada) | BE |
 | 4458 | 9A Team Inbox (QA verify-only) | 0 | 1 | P2 | — | QA |
+
+> **⚠️ KOREKSI 2026-10-26 (lihat `dependency-map-13-wp.md`):** premis lama "11A = Custom Properties FONDASI, precedes semua" **DIBATALKAN**. 11A (4862) kini = bug-fix read-only kecil (Opsi B, casing), hanya memblokir 3A. **Fondasi sebenarnya = 13A** → unblock 12A + 14A. 5A (4444) = **Rejected** (merge ke 7A), tak dihitung.
 
 **Total: dev 55 hari (440h), QA 31 hari (248h).**
 
@@ -86,10 +88,11 @@ Sekarang `null`. Konversi dev-day → hours (×8). PlannerEngine precedence: `de
 
 ### 5.2 Buat relasi dependency formal (WAJIB untuk urutan)
 Sekarang 0 relasi. Buat `follows`/`precedes`:
-- 11A **precedes** → 12A, 13A, 14A, 15A, 1A, 3A, 8A
-- 4A **precedes** → 6A ; 11A precedes 6A
+- 13A **precedes** → 12A, 14A
 - 12A **precedes** → 2A
-- 7A, 9A = independen (no dep)
+- 11A **precedes** → 3A
+- 4A **precedes** → 6A
+- 7A, 9A, 15A, 8A, 1A = independen (no cross-WP dep)
 
 ### 5.3 Set assignee tiap child (untuk capacity lane)
 - `list_users` → 403 (tak authorized), TAPI assignee bisa di-set via WP update pakai user ID yang diketahui: **dany=14, agung=11**. Butuh daftar dev/QA sebenarnya.

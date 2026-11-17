@@ -43,8 +43,10 @@ Opening the quick-action menu on chat-list card 1 repeatedly:
 - FE/BE: pin/star mutation not committing or not reflected via socket back to the list item (optimistic update missing / stale).
 
 ## Automation status
-- `convo-list-overview.spec.js` SIX-Convo-026–031 → `test.skip('[FE-UNRELIABLE] ...')` with inline rationale pointing here.
-- Un-skip once FE/BE: (a) commits pin/star mutation reliably, (b) renders the card badges.
+- `convo-list-overview.spec.js` SIX-Convo-026–031 → `test.skip('[FE-UNRELIABLE] ...')`.
+- `convo-list-features.spec.js` SIX-Convo-612, 654 (Pin conversation) → `test.skip('[FE-UNRELIABLE] ...')` (same pin defect).
+- `convo-room.spec.js` SIX-Convo-062–068 (text input validation) → `test.skip('[FE-UNRELIABLE] ...')` — **related but distinct defect: outbound text send does not reliably render as a `Message-Bubble`** within the test window on dev-v2 (verified live 2026-10-22: sent text appears in the DOM via `getByText` but never inside a `Message-Bubble-<id>`; `agentBubble` div.bg-blue-100 selector also doesn't match the new message). Could be slow/async bubble render or outbound not committing.
+- Un-skip once FE/BE: (a) commits pin/star mutation reliably, (b) renders the card badges, (c) outbound messages render as `Message-Bubble` promptly.
 
 ## Next step
 - Confirm with FE whether `starred-icon`/`pinned-icon` render is gated (feature flag / permission) or genuinely broken.

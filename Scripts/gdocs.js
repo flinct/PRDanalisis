@@ -523,8 +523,67 @@ function webLink(docId, title) {
   return { id: docId, title, webViewLink: `https://docs.google.com/document/d/${docId}/edit` };
 }
 
+// ─── RAW FILE UPLOAD (non-Docs: keeps mimeType, no GDoc conversion) ────────────
+// Upload a raw file (e.g. self-contained .html) into a nested folder path under the
+// configured Drive root. Idempotent: if a file with the same name exists in the target
+// folder, its media + mimeType are updated in place (same fileId); otherwise created.
+// folderPathParts: array of subfolder names under root, e.g. ['Auth','new-auth-flow'].
+async function uploadRaw(BASE, { filePath, name, folderPathParts = [], mimeType } = {}) {
+  const { drive } = clients(BASE);
+  if (!filePath || !fs.existsSync(filePath)) {
+    const e = new Error('uploadRaw: filePath tidak ada: ' + filePath);
+    e.status = 400; throw e;
+  }
+  name = name || path.basename(filePath);
+  // mimeType by extension if not given
+  if (!mimeType) {
+    const ext = path.extname(name).toLowerCase();
+    mimeType = ext === '.html' || ext === '.htm' ? 'text/html'
+      : ext === '.svg' ? 'image/svg+xml'
+      : ext === '.png' ? 'image/png'
+      : ext === '.pdf' ? 'application/pdf'
+      : ext === '.md'  ? 'text/markdown'
+      : 'application/octet-stream';
+  }
+  // resolve root then walk/create nested subfolders
+  const root = await resolveRootFolder(BASE, drive, { createIfMissing: true });
+  if (!root || !root.id) { const e = new Error('uploadRaw: root folder Drive belum di-set'); e.status = 409; throw e; }
+  let parentId = root.id;
+  const pathTrail = [root.path || root.name || 'PRD'];
+  for (const part of folderPathParts) {
+    if (!part) continue;
+    parentId = await findOrCreateFolder(BASE, part, parentId);
+    pathTrail.push(part);
+  }
+  // find existing file (ANY mimeType) with same name in target folder
+  const q = `name='${String(name).replace(/'/g, "\\'")}' and '${parentId}' in parents and trashed=false`;
+  const found = await drive.files.list({ q, fields: 'files(id,name,mimeType)', pageSize: 5 });
+  const existing = found.data.files && found.data.files.length ? found.data.files[0] : null;
+
+  const media = { mimeType, body: fs.createReadStream(filePath) };
+  let fileId, action;
+  if (existing) {
+    const r = await drive.files.update({
+      fileId: existing.id,
+      requestBody: { mimeType },
+      media,
+      fields: 'id,name,webViewLink,modifiedTime',
+    });
+    fileId = r.data.id; action = 'updated';
+    return { id: fileId, name: r.data.name, webViewLink: r.data.webViewLink, action, folderPath: pathTrail.join('/') };
+  } else {
+    const r = await drive.files.create({
+      requestBody: { name, mimeType, parents: [parentId] },
+      media,
+      fields: 'id,name,webViewLink,modifiedTime',
+    });
+    fileId = r.data.id; action = 'created';
+    return { id: fileId, name: r.data.name, webViewLink: r.data.webViewLink, action, folderPath: pathTrail.join('/') };
+  }
+}
+
 module.exports = {
-  status, listTree, listFolders, setSelectedFolder, readDoc, createDoc, updateDoc,
+  status, listTree, listFolders, setSelectedFolder, readDoc, createDoc, updateDoc, uploadRaw,
   // primitives used by the mirror engine:
   clients, findOrCreateFolder, findDocsByName, getFileMeta, fileExists, resolveRootFolder, buildStyledRequests,
   applyStyled, overwriteStyledDoc, webLink, DOC_MIME, FOLDER_MIME,

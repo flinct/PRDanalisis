@@ -1,0 +1,32 @@
+    WP type      want(roadmap)           OP skrg                 status | subj
+----------------------------------------------------------------------------------------------------------------------------------
+  2908 Feature   2026-11-02→2026-11-30   2026-11-02→2026-11-30   OK                  +effort,impact,prio,testing | Widget Domain Topic Filter
+  2970 Task      2026-11-02→2026-11-30   2026-11-02→2026-11-30   OK                  +effort,impact,testing | Requirement Allignment Sales modul
+  3146 Task      -→-                     -→-                     (no date in overlay)+effort,impact,testing | Feature alignment conversation mob
+  3183 Feature   -→-                     -→-                     (no date in overlay)+prio,status | demo form landing page
+  3327 Task      -→-                     -→-                     (no date in overlay)+effort,impact,testing | Non aktifkan user prod yang sudah 
+  3727 Feature   2026-11-02→2026-11-30   2026-11-02→2026-11-30   OK                  +effort,impact,status,testing | Sales Modul improvement
+  4432 Task      2026-11-02→2026-11-30   2026-11-02→2026-11-30   OK                  +effort,impact,testing | sales module — PRD + P0 fixes (sec
+  4440 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,testing | 1A — Configurable Ticket Grouping 
+  4441 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,prio,testing | 2A — Link Chat to Ticket via Open 
+  4442 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,testing | 3A — Bulk Ticket Field Update (+ S
+  4443 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,testing | 4A — Broadcast Create via Open API
+  4444 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,testing | 5A — Broadcast Detail Deep Link (P
+  4445 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,testing | 6A — WhatsApp Group Broadcast + At
+  4446 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +assigneeId,effort,impact,qa,testing | 7A — Broadcast Detail, Search & De
+  4455 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,prio,testing | 8A — Ticket Webhook Enhancement + 
+  4457 Feature   2026-11-02→2026-11-30   2026-11-02→2026-11-30   OK                  +effort,impact,prio,testing | sales module — revamp UI/workflow
+  4458 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,prio,testing | 9A — Team Inbox via Open API (QA V
+  4625 Task      2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,responsibleId,testing | Satuinbox x Lincah new req (ticket
+  4659 User stor 2026-11-02→2026-11-30   2026-11-02→2026-11-30   OK                  +effort,impact,testing | Ticket - [Searchbar] - Adding a Se
+  4862 Bug       2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,testing | Ticket Custom Attribute - Read-onl
+  4863 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,testing | 12A — Entity-Based Ticket & Conver
+  4864 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,testing | 13A — Contact Metadata Render (rea
+  4865 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,testing | 14A — WA Group: Edit Contact Exter
+  4866 Feature   2026-11-02→2026-12-21   2026-11-02→2026-12-21   OK                  +effort,impact,testing | 15A — Email Broadcast Channel (NEW
+
+TOTAL pushed(overlay-removed): 24
+  LOST timeline (OP kosong): 0 -> []
+  Milestone collapsed start==due: 0 -> []
+  DIFF: 0 -> []
+  ERROR/404: 0 -> []

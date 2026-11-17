@@ -21,3 +21,10 @@ qa.db-wal
 qa.db-shm
 
 .worktrees/
+
+# Figma API token (never commit)
+.figma.env
+.figma.env.local
+
+# Hermes builtin memory (junction from ~/.hermes/memories) — do not commit
+Memory/system/

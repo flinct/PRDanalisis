@@ -1,0 +1,57 @@
+    WP ovDesc change  | subject
+------------------------------------------------------------------------------------------
+  1836   -    NO-CHANGE                                     | Leads - Lead Assignee Update D
+  2076   -    NO-CHANGE                                     | UI/UX Audit Findings & Recomme
+  2135   -    NO-CHANGE                                     | Whatsapp web - handle temporar
+  2331   -    NO-CHANGE                                     | SuperAdmin Global Company Acce
+  2541   -    NO-CHANGE                                     | FDF (Feature Dependency Flow) 
+  2697   -    NO-CHANGE                                     | Notification Service Improveme
+  2908   -    NO-CHANGE                                     | Widget Domain Topic Filter
+  2909   -    metric -/-/- -> M/M/H; add-metablock          | Advanced Offline Export
+  2965   -    NO-CHANGE                                     | mapping automation satuinbox
+  2970   -    NO-CHANGE                                     | Requirement Allignment Sales m
+  3146   -    metric -/-/- -> H/H/H; add-metablock          | Feature alignment conversation
+  3199   -    NO-CHANGE                                     | Broadcast - WAPI - broadcast w
+  3201   -    NO-CHANGE                                     | global search logic improvemen
+  3305   -    NO-CHANGE                                     | Research strategy satuinbox - 
+  3327   -    metric -/-/- -> L/L/L; add-metablock          | Non aktifkan user prod yang su
+  3520   -    NO-CHANGE                                     | Call log from whatsapp
+  3727   -    NO-CHANGE                                     | Sales Modul improvement
+  3732   -    NO-CHANGE                                     | [Analytics] Unique Inbound Cli
+  3733   -    NO-CHANGE                                     | [WA Web] Geography-Based Entit
+  3774   -    NO-CHANGE                                     | Conversation - Whatsapp API - 
+  3830   -    add-metablock                                 | Conversation Module Breakdown 
+  3973   -    NO-CHANGE                                     | WA Web Multi-Library: whatsmeo
+  4128   -    NO-CHANGE                                     | Conversation - room -  issue r
+  4154   -    NO-CHANGE                                     | realign task v2.8.3
+  4371 ERROR HTTP Error 404: Not Found
+  4432   -    metric -/-/- -> M/H/M; add-metablock          | sales module — PRD + P0 fixes 
+  4440   -    metric -/-/- -> M/M/H; add-metablock          | 1A — Configurable Ticket Group
+  4441   -    metric -/-/- -> M/M/H; add-metablock          | 2A — Link Chat to Ticket via O
+  4442   -    metric -/-/- -> M/M/H; add-metablock          | 3A — Bulk Ticket Field Update 
+  4443   -    metric -/-/- -> M/M/H; add-metablock          | 4A — Broadcast Create via Open
+  4444   -    NO-CHANGE                                     | 5A — Broadcast Detail Deep Lin
+  4445   -    metric -/-/- -> M/M/H; add-metablock          | 6A — WhatsApp Group Broadcast 
+  4446   -    metric M/L/M -> M/M/H                         | 7A — Broadcast Detail, Search 
+  4451   -    NO-CHANGE                                     | wizard setting onboarding (qui
+  4455   -    metric -/-/- -> M/M/H; add-metablock          | 8A — Ticket Webhook Enhancemen
+  4456   -    NO-CHANGE                                     | infra stability — slice 1: SLO
+  4457   -    NO-CHANGE                                     | sales module — revamp UI/workf
+  4458   -    metric -/-/- -> M/M/H; add-metablock          | 9A — Team Inbox via Open API (
+  4459 ERROR HTTP Error 404: Not Found
+  4517   -    NO-CHANGE                                     | MOBILE - Group chat implementa
+  4528   -    NO-CHANGE                                     | Mobile Improvement - ticket, g
+  4529   -    NO-CHANGE                                     | Mobile - Ticketing implementat
+  4557   -    NO-CHANGE                                     | Conversation - whatsapp group
+  4625   -    NO-CHANGE                                     | Satuinbox x Lincah new req (ti
+  4659   -    metric -/-/- -> M/L/L; add-metablock          | Ticket - [Searchbar] - Adding 
+  4862   -    metric -/-/- -> M/M/H; add-metablock          | Ticket Custom Attribute - Read
+  4863   -    metric -/-/- -> M/M/H; add-metablock          | 12A — Entity-Based Ticket & Co
+  4864   -    metric -/-/- -> M/M/H; add-metablock          | 13A — Contact Metadata Render 
+  4865   -    metric -/-/- -> M/M/H; add-metablock          | 14A — WA Group: Edit Contact E
+  4866   -    metric -/-/- -> M/M/H; add-metablock          | 15A — Email Broadcast Channel 
+
+TOTAL kandidat desc-affecting: 50
+  BODY desc berubah (BERBAHAYA): 0 -> []
+  NO-CHANGE (push desc jadi no-op): 29
+  ada overlay 'desc' field: 0

@@ -1,0 +1,12 @@
+# Summary — QA Test Plan WP #2697 Notification Recipient & Channel Expansion
+
+- **Tanggal:** 2026-11-17
+- **Task:** User minta plan QA tester untuk OpenProject WP #2697 (link PRD Google Doc).
+- **Input:** WP #2697 `Notification Service Improvement` (Feature, status Developed, version prod-2.8.4, assignee Naftal Yunior) via MCP OpenProject — deskripsi WP memuat PRD v0.3 *Notification Recipient & Channel Expansion* lengkap; PRD Google Doc di-export sebagai pembanding (identik).
+- **Output:** `Test/notification/notification-recipient-channel-expansion-test-plan.md` (**v1.1**, Draft — Ready for Reviewer Gate B).
+  - Mapping FR-001–025, US-001–009, EH-001–014, EC-001–012 → ±65 TC dalam 9 area (recipient, preference, dedupe, Expo push, tap-through, event/socket, API contract, regression, NFR).
+  - Test data/env multi-role + multi-tenant, automation readiness, blockers B-01–B-07 dengan status recheck, sequencing 4 gelombang.
+- **Recheck repo 2026-11-17 (revisi v1.0 → v1.1):** BE `feat/2697-notification-improvement` merged ke `v2.8.4` (`2191ec95`, 2026-11-16) + FE (`0a6bbd78`); CI rebuild image dev dipicu 2026-11-17 09:44 (`92ebd515`). Flag = daftar companyId (`notification.recipientTargetingV2CompanyIds`, `notification.mobilePushV1CompanyIds`). Ada endpoint QA hook `@Post('test-push')` (→ TC-704) dan konsep `MOBILE_PUSH_CLAIM_*` yang tidak ada di PRD v0.3 (→ TC-422, gap PRD). Koreksi: klaim awal "belum merged" salah (squash merge tidak terdeteksi merge-base).
+- **Catatan:** Belum ada eksekusi test — ini pre-implementation test design. Eksekusi = artifact terpisah (`qa-post-implementation-validation`) dengan verdict eksplisit, post ke deskripsi WP.
+- **Keputusan PM 2026-11-17 (plan → v1.2):** (1) tidak ada staging — semua eksekusi QA di dev (`dev-app.satuinbox.com`), provisioning Expo ke dev; (2) TC-904 dua versi — default Versi B burst terkontrol, Versi A load test penuh hanya on-override; (3) OQ3 solved (legacy path aktif, verified kode); (4) OQ4: recipient inbound-message = active participants saja (tidak melebar — verified kode), tapi push preview berisi teks pesan = konflik vs PRD §11 (product decision 2026-09-21) → keputusan PRD v0.4 vs ubah implementasi ada di PM. Flag ketiga `notification.inboundMessageAlertCompanyIds` terverifikasi. TC-423–426 (kelas inbound-message alert) ditambahkan.
+- **Follow-up:** (a) minta TRD ke Eng (Naftal) untuk reconcile expected TC-423–426; (b) keputusan PM soal privasi push preview (rekomendasi QA: update PRD v0.4 §11 mengikuti keputusan 2026-09-21).

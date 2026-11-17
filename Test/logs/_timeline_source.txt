@@ -1,0 +1,4 @@
+TASK KEYS: ['id', 'rank', 'task', 'strategicArea', 'sourceColumn', 'type', 'desc', 'effort', 'impact', 'testing', 'priority', 'current', 'schedule', 'status', 'dependency', 'opId', 'category']
+ timeline-ish field: dependency = []
+
+pushed WP whose LOCAL roadmap row changed old->now: 0

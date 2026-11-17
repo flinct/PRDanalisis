@@ -28,6 +28,7 @@ Gunakan index ini ketika butuh:
 | SLA Conversation Ticket | Cross-PRD alignment risk antara SLA Conversation V2 dan Ticket V2 | `Assessments/reference/sla-conversation-ticket.md` |
 | SLA System Full Analysis | Peta lengkap 5 lapis SLA (setting → conversation → ticket → member → statistic), formula code-verified, gap/konflik konsolidasi | `Assessments/reference/sla-system-full-analysis.md` |
 | Contact Context Visibility | RBAC / visibility scope reference untuk Contact list/detail/picker | `Assessments/reference/contact-context-visibility.md` |
+| Whatsmeow Calling Research | Tech reference capability calling whatsmeow (events, RejectCall, call log/history sync) + perbandingan Baileys — input brief #3973 | `Assessments/reference/whatsmeow-calling-research.md` |
 
 ## How To Use
 

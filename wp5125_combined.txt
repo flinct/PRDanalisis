@@ -1,0 +1,75 @@
+📄 **PRD (Google Docs):** https://docs.google.com/document/d/1zng7b8_rq7IdDR2whURw0FpC3DyLdkIEzd7ApugxqVg/edit
+
+<!-- ROADMAP-META:START -->
+Impact/Effort/Testing: H / M / H
+<!-- ROADMAP-META:END -->
+
+> Child dari Epic #5089. Phase **P8** (tambahan di luar 7-phase awal).
+> PRD: `PRD/Auth/new-auth-flow/P8-register-via-lincah.md` (Lite, v0.1 PRE-BRIEF).
+> Source: keputusan user 2026-10-30 · reuse P2 (#5091 email-first).
+
+## Buat apa
+Jalur register **ketiga**: "Daftar pakai akun Lincah" (OAuth). Owner yang punya akun Lincah → redirect OAuth → approve → Lincah balikkan **email terverifikasi** → buat pending identity → **skip D2** (verifikasi email) → langsung D3 Lengkapi Profil. Dari D3 ke bawah **identik P2** (complete-registration → non-custom self-serve → subscription).
+
+## Keputusan locked (user 2026-10-30)
+- **D-P8-1:** Lincah = **register-only, bukan login**. Login pasca-register tetap lokal (identifier+password, P1). OAuth one-shot ambil email.
+- **D-P8-2:** email Lincah dianggap terverifikasi → skip D2, **hanya jika `email_verified=true`**; `=false` → fallback verifikasi email SatuInbox (jangan trust buta).
+- **D-P8-3:** skema setelah D3 identik P2 (reuse total).
+
+## Requirement baru (ringkas)
+- P8-N1 tombol "Daftar dengan Lincah" di D1.
+- **P8-N2 (BLOCKER eksternal):** integrasi OAuth Lincah (`/auth/lincah/authorize` + `/auth/lincah/callback`, state+PKCE, scope email+email_verified). **Kontrak OAuth Lincah BELUM ADA.**
+- P8-N3 trust-verified email (skip D2 / fallback).
+- P8-N4 reuse complete-registration (P2-N1).
+- P8-N5 dedup lintas-jalur (email manual vs Lincah) → jangan akun ganda.
+- P8-N6 set password lokal WAJIB di D3.
+- P8-N7 OAuth security (state/PKCE/CSRF, token tak dipersist).
+- P8-N8 normalisasi email. P8-N9 error/cancel. P8-N10 non-custom self-serve (reuse D-P2-1).
+
+## Data baru
+`auth.registrationSource` enum {EMAIL,LINCAH} + `auth.lincahSubject` (ASSUMED baru, additive tanpa migrasi existing).
+
+## Impact Area (PRD §7: MEDIUM-HIGH)
+auth-service (OAuth authorize/callback, pending dari Lincah), company-service (reuse create), api-gateway (route OAuth + proxy). **Surface OAuth eksternal BARU** → attack surface (CSRF/open-redirect/token leak) → review keamanan terpisah. Regression: jangan rusak register email manual P2 + login lokal P1.
+
+## Depend
+**IN (blocker):** kontrak OAuth Lincah (BELUM ADA) + P2-N1 complete-registration (#5091). P5 gating (#5094). **OUT:** P1 login (#5090 lokal), P4 subscribe (#5093).
+
+## Blocker OQ
+OQ-P8-1 kontrak OAuth Lincah (endpoint+scope email_verified) — **butuh konfirmasi tim Lincah, P8 tak bisa freeze tanpa ini**. OQ-P8-3 mobile support (default: web dulu).
+
+> Semua PRD **v0.1 PRE-BRIEF** — wajib Change Intake Brief → Gate A → Freeze. P8 tak boleh ship sebelum P2-N1 (#5091) ada.
+
+---
+
+## 🔄 UPDATE v0.2 (2026-11-11) — Role+Org Mapping (Owner vs Member)
+
+**Change Intake Brief:** `Assessments/auth/p8-lincah-role-org-mapping/p8-lincah-role-org-mapping-change-intake-brief.md` (v1.0)
+**PRD:** `PRD/Auth/new-auth-flow/P8-register-via-lincah.md` (v0.2)
+
+### Masalah yang ditutup
+PRD v0.1 memperlakukan Lincah sebagai IdP flat (1 akun = 1 email = 1 owner). Bug laten: **member-seller yang register via Lincah salah dibuat jadi owner tenant terpisah** → organisasi Lincah pecah jadi banyak tenant SatuInbox tak terhubung.
+
+### Keputusan locked (user 2026-11-11)
+Akun Lincah membawa `lincah_org_id` + `lincah_role` (`seller-utama` | `member-seller`), ter-signed/verifiable.
+
+| Skenario | Hasil |
+|---|---|
+| **Register owner** (seller-utama) | Owner + company baru (`lincahOrgId` di-set), flow v0.1 (D3↓ identik P2) |
+| **Register member** (member-seller) | **Auto-join tenant owner** yang `lincahOrgId` sama, role ≤ owner (owner-ceiling P3), **tanpa buat company** |
+| **Member tanpa owner terdaftar** | **TOLAK** "Owner organisasi belum mendaftar" (tenant-owner-first, D-P8-5) |
+| **Login owner/member** | **Tetap lokal P1** (identifier+password) — beda owner/member hanya di register/provisioning, bukan login (D-P8-6) |
+
+### Requirement baru
+P8-N11 role mapping · N12 auto-join member · N13 tolak member tanpa owner · N14 org-dedup (1 org=1 tenant) · N15 fallback role absen. Perluas N2 (scope OAuth +org+role ter-signed).
+
+### Keputusan OQ (user 2026-11-11) → D-P8-7..10
+- email_verified absen → **fallback D2**; role absen → **tolak, jangan auto-owner** (D-P8-7)
+- Role default member → **map identifier role Lincah bila ada, else default `Agent`** (D-P8-8)
+- Join saat tenant belum bayar → **tahan sampai paid/ACTIVE** (D-P8-9)
+- **1 company = 1 organization (1:1) sekarang**; roadmap **1 company multi-org** fase lanjut (D-P8-10)
+
+### Impact: **MEDIUM-HIGH → HIGH** (menyentuh RBAC core owner-ceiling + org-dedup + perluas kontrak Lincah)
+
+### Status OQ
+10/11 OQ RESOLVED. Satu-satunya OPEN = **OQ-P8-1 (kontrak OAuth Lincah: endpoint+scope email_verified+org_id+role ter-signed)** — blocker eksternal, P8 tak bisa freeze tanpa ini.

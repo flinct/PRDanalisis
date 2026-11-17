@@ -308,13 +308,50 @@
     return map;
   }
 
+  // ── Compression per-version (dev + qa split) untuk Tracker + Roadmap (satu sumber, OQ-3) ──
+  // Jalankan computeSchedule dari anchor, lalu compressionOf vs target manual.
+  //   full  = endpoint qaEnd (dev→qa sekuensial) vs target → compression end-to-end.
+  //   dev   = endpoint max(devEnd) saja vs target → compression fase dev.
+  //   qa    = tambahan qa setelah dev (qaEnd − devEnd) tercermin di full; qaOnly endpoint = max(qaEnd).
+  // Mengembalikan angka IDENTIK baik dipanggil dari roadmap maupun tracker (input sama).
+  function computeVersionCompression(wps, edits, rmEst, people, cap, anchorISO, targetISO, workHoursPerDay) {
+    const wh = workHoursPerDay > 0 ? workHoursPerDay : WORK_HOURS_DEFAULT;
+    const anchor = anchorISO || computeAnchor();
+    const ed = edits || {}, est = rmEst || {};
+    const tasks = (wps || []).map((wp) => wpToTask(wp, ed[wp.id], est[wp.id]));
+    const sched = computeSchedule(tasks, people || [], cap, anchor, wh);
+    // endpoint full (qaEnd) + endpoint dev-only (devEnd)
+    let devEndpoint = null, qaEndpoint = null, devH = 0, qaH = 0, unest = 0;
+    for (const id in sched.result) {
+      const r = sched.result[id];
+      if (r.devEnd && (devEndpoint == null || r.devEnd > devEndpoint)) devEndpoint = r.devEnd;
+      if (r.qaEnd && (qaEndpoint == null || r.qaEnd > qaEndpoint)) qaEndpoint = r.qaEnd;
+    }
+    tasks.forEach((t) => {
+      if (t.status === "done") return;
+      const d = devHoursOf(t), q = qaHoursOf(t);
+      if ((d && d > 0) || (q && q > 0)) { devH += d > 0 ? d : 0; qaH += q > 0 ? q : 0; } else unest++;
+    });
+    const full = compressionOf(sched, anchor, targetISO, wh);               // endpoint = qaEnd
+    const devSched = { result: {} }; for (const id in sched.result) devSched.result[id] = { qaEnd: sched.result[id].devEnd };
+    const dev = compressionOf(devSched, anchor, targetISO, wh);             // endpoint = devEnd
+    return {
+      anchor, target: targetISO || null, wh,
+      devHours: devH, qaHours: qaH, unest,
+      devEndpoint, qaEndpoint,
+      compression: full,     // {endpoint, windowWorkdays, neededWorkdays, compressionRate, sign, fits}
+      compressionDev: dev,   // compression fase dev saja
+      deferredCount: (sched.deferred || []).length,
+    };
+  }
+
   // expose engine for the Roadmap header summary (shared, no duplication)
   window.PlannerEngine = { CAL, WORK_HOURS_DEFAULT, PRESET_DEV_H, PRESET_QA_H,
     computeAnchor, iso, parseISO, isWorkday, addDays, daysInMonth, startOfWeek,
     workdaysBetween, workdaysForPerson, phaseDays, parseOpDuration, parseOpHours,
     devHoursOf, qaHoursOf, totalHoursOf, estimateStatus, hoursToDays,
     devDaysOf, qaDaysOf, orderCmp, metricScore, wpToTask, computeSchedule,
-    endpointOf, compressionOf,
+    endpointOf, compressionOf, computeVersionCompression,
     effectiveCapacity, effectiveCapacityHours, buildDayMap, MONTHS, PRIO_COL, PRIO_TINT };
 
   // PlannerPage component is defined in the UI section appended below.
@@ -345,6 +382,11 @@
     const [applied, setApplied] = useState(false);
     const [selId, setSelId] = useState(null);
     const [addPickerRole, setAddPickerRole] = useState(null);
+    // ── Per-version planner config (OQ-1/2): version aktif ikut _mvScope, boleh override via selector. ──
+    const [verOverride, setVerOverride] = useState(null); // null = ikut _mvScope; "<id>" = override manual
+    const [verList, setVerList] = useState([]);           // [{id,name}] dari OP meta
+    const [verSchedule, setVerSchedule] = useState({});   // {vid:{anchor,target,estEnd}} untuk window rentang-version (OQ-2)
+    const [cfgVerLoaded, setCfgVerLoaded] = useState(null); // versionId yang config-nya terakhir di-load
     const anchor = useMemo(() => E.computeAnchor(), []);
     const peopleSaveRef = useRef(false);
     // calendar horizontal-wheel navigation: trackpad/shift+wheel geser bulan (Month view saja).
@@ -410,11 +452,43 @@
         } catch (_) {}
       })();
     }, []);
-    // persist people+absen to DB (server), debounced; skip the initial mount write.
+    // version aktif = override manual, else version pertama dari _mvScope (OQ-1).
+    const mvVerIds = (typeof window !== "undefined" && window._mvScope && Array.isArray(window._mvScope.versionIds)) ? window._mvScope.versionIds.map(String) : [];
+    const activeVer = verOverride != null ? String(verOverride) : (mvVerIds[0] != null ? String(mvVerIds[0]) : null);
+    // fetch daftar version (OP meta) + version schedule (untuk window rentang-version OQ-2) sekali di mount.
+    useEffect(() => {
+      let dead = false;
+      (async () => {
+        try { const r = await fetch("/api/dashboard/openproject/meta?projectId=7"); const d = await r.json(); if (!dead && d.ok) setVerList((d.versions || d.meta?.versions || []).map(v => ({ id: String(v.id), name: v.name }))); } catch (_) {}
+        try { const r = await fetch("/api/dashboard/version-schedule"); const d = await r.json(); if (!dead && d.ok && d.schedule) setVerSchedule(d.schedule); } catch (_) {}
+      })();
+      return () => { dead = true; };
+    }, []);
+    // load config per-version saat activeVer berubah (clone global otomatis di server bila kosong).
+    useEffect(() => {
+      if (!peopleLoaded) return; // biar tak balapan dgn load awal
+      let dead = false;
+      (async () => {
+        try {
+          const q = activeVer != null ? "?versionId=" + encodeURIComponent(activeVer) : "";
+          const r = await fetch("/api/dashboard/planner-people" + q);
+          const d = await r.json();
+          if (!dead && d && d.ok) {
+            peopleSaveRef.current = false; // load ini BUKAN edit → jangan trigger auto-save
+            setPeople(Array.isArray(d.people) ? d.people : []);
+            if (typeof d.cap === "number") setCap(d.cap);
+            if (typeof d.workHoursPerDay === "number" && d.workHoursPerDay > 0) setWorkHoursPerDay(d.workHoursPerDay);
+            setCfgVerLoaded(activeVer);
+            setSched(null);
+          }
+        } catch (_) {}
+      })();
+      return () => { dead = true; };
+    }, [activeVer, peopleLoaded]);
     useEffect(() => {
       if (!peopleLoaded) return;
       if (!peopleSaveRef.current) { peopleSaveRef.current = true; return; }
-      const payload = JSON.stringify({ people, cap, workHoursPerDay, updatedBy: "planner" });
+      const payload = JSON.stringify({ people, cap, workHoursPerDay, versionId: activeVer, updatedBy: "planner" });
       const t = setTimeout(() => {
         fetch("/api/dashboard/planner-people", { method: "PUT", headers: { "Content-Type": "application/json" }, body: payload }).catch(() => {});
         try { window.saveRoadmapIDB({ people, cap, workHoursPerDay }, "roadmap_people_v1"); } catch (_) {} // local mirror (offline fallback)
@@ -488,8 +562,11 @@
       });
       const unestimated = notEst; // belum diestimasi penuh (dev & qa dua-duanya kosong)
       const estRows = rows.filter((t) => t.estStatus !== "not_estimated");
-      // capacity window = workload window (bulan terpilih) → % apples-to-apples. UNIT = JAM.
-      const from = scope.monthStart, to = scope.monthEnd;
+      // capacity window (OQ-2) = RENTANG VERSION PENUH (anchor → target/estEnd) dari version schedule.
+      // Fallback ke bulan scope kalau version belum punya schedule. % = workload vs kapasitas window ini.
+      const vs = activeVer != null ? verSchedule[String(activeVer)] : null;
+      const from = (vs && vs.anchor) ? vs.anchor : scope.monthStart;
+      const to = (vs && (vs.target || vs.estEnd)) ? (vs.target || vs.estEnd) : scope.monthEnd;
       const devCap = E.effectiveCapacityHours(people, "dev", from, to, cap, wh); // 0 jika tak ada dev
       const qaCap = E.effectiveCapacityHours(people, "qa", from, to, cap, wh);
       const nDev = people.filter((p) => p.role === "dev").length, nQa = people.filter((p) => p.role === "qa").length;
@@ -504,7 +581,7 @@
       return { rows, estRows, estimated, partial, unestimated, dev, qa, devCap, qaCap,
         uD, uQ, nDev, nQa, offDays, from, to, workHoursPerDay: wh,
         scoped: scope.scoped, monthStart: scope.monthStart, monthEnd: scope.monthEnd };
-    }, [scopedTasks, scope, people, cap, workHoursPerDay]);
+    }, [scopedTasks, scope, people, cap, workHoursPerDay, activeVer, verSchedule]);
 
     // B1: task yang tak kebagian jadwal — breakdown alasan granular dari scheduler.
     const planGaps = useMemo(() => {
@@ -526,20 +603,17 @@
       <div style={{ maxWidth: 1440, width: "100%", margin: "0 auto", overflow: "auto", overscrollBehaviorX: "contain", background: "#0B0F14", color: "#E6EAF1", fontFamily: "inherit" }}>
         {/* toolbar */}
         <div style={S.toolbar}>
-          <div style={{ display: "flex", background: "#0F172A", borderRadius: 8, padding: 3, gap: 2 }}>
-            {[["month", "Month"], ["week", "Week"]].map(([v, l]) => (
-              <button key={v} onClick={() => setView(v)} style={{ ...S.vbtn, background: view === v ? "#1D4ED8" : "transparent", color: view === v ? "#fff" : "#A7B1C2" }}>{l}</button>
-            ))}
-          </div>
-          {view === "week" && (
-            <div style={{ display: "flex", background: "#0F172A", borderRadius: 8, padding: 3, gap: 2 }}>
-              {[1, 2, 3].map((n) => (<button key={n} onClick={() => setWeekSpan(n)} style={{ ...S.vbtn, background: weekSpan === n ? "#1D4ED8" : "transparent", color: weekSpan === n ? "#fff" : "#A7B1C2" }}>{n}W</button>))}
-            </div>
-          )}
+          {/* version selector (OQ-1): default ikut _mvScope, override manual di sini. */}
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <button style={S.nav} onClick={() => setCursorDate((c) => view === "month" ? new Date(Date.UTC(c.getUTCFullYear(), c.getUTCMonth() - 1, 1)) : E.addDays(c, -weekSpan * 7))}>‹</button>
-            <span style={{ fontSize: 12, fontWeight: 700, minWidth: 150, textAlign: "center" }}>{navLabel(view, cursorDate, weekSpan)}</span>
-            <button style={S.nav} onClick={() => setCursorDate((c) => view === "month" ? new Date(Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + 1, 1)) : E.addDays(c, weekSpan * 7))}>›</button>
+            <span style={{ fontSize: 10, color: "#6B7280", fontWeight: 700 }}>Version config:</span>
+            <select value={verOverride != null ? String(verOverride) : (activeVer != null ? "__mv__" : "")}
+              onChange={(e) => { const val = e.target.value; setVerOverride(val === "__mv__" || val === "" ? null : val); }}
+              style={{ background: "#0F172A", border: "1px solid #263244", borderRadius: 6, color: "#E6EAF1", padding: "4px 8px", fontSize: 11, colorScheme: "dark" }}>
+              {mvVerIds.length > 0 && <option value="__mv__">🎯 ikut Roadmap{verList.find(v => v.id === String(mvVerIds[0])) ? " (" + verList.find(v => v.id === String(mvVerIds[0])).name + ")" : ""}</option>}
+              {mvVerIds.length === 0 && <option value="">(pilih version)</option>}
+              {verList.slice().sort((a, b) => (a.name || "").localeCompare(b.name || "")).map(v => (<option key={v.id} value={v.id}>{v.name}</option>))}
+            </select>
+            {activeVer != null && cfgVerLoaded === activeVer && <span style={{ fontSize: 9, color: "#38BDF8" }}>● config v{activeVer}</span>}
           </div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
             {/* scope aktif: version/bulan dari Roadmap, atau fallback bulan kalender. Apply hanya menyentuh task di scope ini. */}
@@ -569,13 +643,7 @@
           <CapacityPanel {...{ capStats, tasks, sched, cap, opEdits, setOpEdits, workHoursPerDay }} />
         </div>
 
-        {/* calendar — wheel horizontal / shift+wheel geser bulan (view tetap 1 bulan) */}
-        <div ref={calRef} style={{ padding: "0 12px 18px", overscrollBehaviorX: "contain" }}>
-          <div style={S.calHead}><h2 style={{ fontSize: 13, fontWeight: 700 }}>Calendar</h2><span style={{ fontSize: 10, color: "#6B7280" }}>jadwal hasil scheduler (absen-aware) · scroll horizontal / shift+scroll untuk geser bulan</span></div>
-          {!sched ? <div style={{ padding: 40, textAlign: "center", color: "#6B7280" }}>Klik ⚡ Compute untuk generate jadwal.</div>
-            : view === "month" ? <MonthGrid {...{ cursorDate, people, tasksById, result: sched.result, todayISO, onSel: setSelId }} />
-              : <WeekGrid {...{ cursorDate, weekSpan, people, tasksById, result: sched.result, todayISO, onSel: setSelId }} />}
-        </div>
+        {/* Calendar view DIHAPUS (OQ-6) — planner fokus Capacity + People/Absen per-version. Scheduler tetap jalan di balik layar. */}
 
         {selTask && <DetailPanel {...{ task: selTask, sched: selSched, cap, workHoursPerDay, onClose: () => setSelId(null) }} />}
       </div>

@@ -73,6 +73,17 @@ window.TrackerPresentation = (function () {
   // weighted status model — must mirror ui-tracker-v2.js STATUS_WEIGHT
   var STATUS_WEIGHT = { "New": 0, "In specification": 10, "Specified": 20, "Confirmed": 20, "Test failed": 30, "In progress": 45, "Developed": 65, "Waiting Merge Request": 65, "In testing": 75, "Tested": 85, "Closed": 100 };
   var statusWeight = function (s) { return STATUS_WEIGHT[s] != null ? STATUS_WEIGHT[s] : 45; };
+  // Status → CSS var color (mirror ui-tracker-v2.js STATUS_COLORS). Used by milestone task pills.
+  var STATUS_COLORS = {
+    "New": "--t3", "In specification": "--pur", "Specified": "--pur", "Confirmed": "--pur",
+    "In progress": "--info", "Developed": "--cyan", "Waiting Merge Request": "--cyan",
+    "In testing": "--info", "Tested": "--grn", "Test failed": "--red",
+    "Closed": "--grn", "On Hold": "--org", "Rejected": "--red"
+  };
+  function statusPill(name) {
+    var c = STATUS_COLORS[name] || "--t3";
+    return '<span class="tp-pill" style="color:' + cvar(c) + ';background:color-mix(in srgb,' + cvar(c) + ' 22%,transparent)">' + esc(name) + '</span>';
+  }
   var DONE = function (s) { return s === "Closed"; };                       // Closed = live on prod
   var STALL = function (s) { return s === "On Hold" || s === "Rejected"; }; // hold+reject merged, excluded from progress
 
@@ -96,7 +107,8 @@ window.TrackerPresentation = (function () {
         wsum += statusWeight(st); active++;
         if (DONE(st)) d++; else if (st !== "New") pr++;
       });
-      return { slug: c, name: snap.catName[c] || c, tier: snap.catTier[c] || "primary", total: L.length, done: d, prog: pr, hold: ho, pct: active ? Math.round(wsum / active) : 0 };
+      return { slug: c, name: snap.catName[c] || c, tier: snap.catTier[c] || "primary", total: L.length, done: d, prog: pr, hold: ho, pct: active ? Math.round(wsum / active) : 0,
+        tasks: L.map(function (wp) { return { subject: wp.subject || "(untitled)", status: statusOf(wp), assignee: wp.assigneeName || "Unassigned" }; }) };
     });
     return {
       total: n, pct: oactive ? Math.round(owsum / oactive) : 0, status: status, diff: diff, prio: prio,
@@ -133,6 +145,16 @@ window.TrackerPresentation = (function () {
   var PC = { P0: "--red", P1: "--org", P2: "--pur", P3: "--t3" };
   function cvar(k) { return "var(" + k + ")"; }
   function donut(pct) { var R = 46, C = 2 * Math.PI * R, dash = pct / 100 * C; return '<svg viewBox="0 0 120 120" style="width:clamp(130px,11vw,240px);height:clamp(130px,11vw,240px)"><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="var(--bd)" stroke-width="12"/><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="var(--cyan)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + C + '" transform="rotate(-90 60 60)"/><text x="60" y="60" text-anchor="middle" dominant-baseline="central" font-size="24" font-weight="700" fill="var(--t1)">' + pct + '%</text></svg>'; }
+  // "last progress N% (▲+X)" sublabel under the donut. baseline = newest export's overall weighted %
+  // (snap.baseline, captured at Present launch). curPct = current slide %. Returns '' when no history.
+  function lastProgress(curPct) {
+    var b = snap && snap.baseline;
+    if (!b || typeof b.pct !== "number") return "";
+    var d = curPct - b.pct;
+    var col = d === 0 ? "--t3" : d > 0 ? "--grn" : "--red";
+    var arrow = d === 0 ? "(tetap)" : (d > 0 ? "▲+" : "▼") + d;
+    return '<div class="tp-muted" style="margin-top:4px;font-size:clamp(11px,.9vw,14px)">last progress <b style="color:var(--t2)">' + b.pct + '%</b> <span style="color:' + cvar(col) + ';font-weight:600">' + arrow + '</span></div>';
+  }
   function vbars(obj, cm) { var it = Object.keys(obj).map(function (k) { return [k, obj[k]]; }); var max = Math.max.apply(null, [1].concat(it.map(function (x) { return x[1]; }))); return '<div class="tp-bars">' + it.map(function (a) { return '<div class="tp-bc"><div class="tp-bv">' + a[1] + '</div><div class="tp-bt"><div class="tp-bf" style="height:' + (Math.round(a[1] / max * 96) + 4) + '%;background:' + cvar(cm[a[0]] || "--info") + '"></div></div><div class="tp-bk">' + esc(a[0]) + '</div></div>'; }).join("") + '</div>'; }
   function hbars(items) { var max = Math.max.apply(null, [1].concat(items.map(function (x) { return x[1]; }))); return items.map(function (a) { return '<div class="tp-hb"><div class="tp-hk">' + esc(a[0]) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(a[1] / max * 100) + '%;background:var(--info)"></div></div><div class="tp-hv">' + a[1] + '</div></div>'; }).join(""); }
   // Collapsed Task Status: 9 pipeline statuses roll up into one "In Progress" bar; sub-statuses shown indented below.
@@ -150,9 +172,37 @@ window.TrackerPresentation = (function () {
     }).join("");
   }
   function timeTrack(d) { var sp = d.spentN, es = d.estN, rm = d.remN, mx = Math.max(1, sp, es); function row(k, disp, mag, col) { return '<div class="tp-hb"><div class="tp-hk">' + k + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(mag / mx * 100) + '%;background:' + cvar(col) + '"></div></div><div class="tp-hv">' + disp + '</div></div>'; } var warn = sp > es ? '<div class="tp-warn">⚠ over-budget: spent &gt; estimated</div>' : ''; return row("Spent", d.spentH, sp, "--cyan") + row("Estimated", d.estH, es, "--pur") + row("Remaining", d.remH, rm, "--grn") + warn; }
-  function slideProgress(d) { return '<div class="tp-hero"><div class="tp-card tp-center"><div class="tp-sec" style="align-self:flex-start">Overall</div>' + donut(d.pct) + '<div class="tp-muted" style="margin-top:8px">' + d.total + ' tasks · ' + d.pct + '% weighted</div></div><div class="tp-card"><div class="tp-sec">Task Status · Total ' + d.total + '</div>' + statusBars(d.status) + '</div></div>'; }
+  function slideProgress(d) { return '<div class="tp-hero"><div class="tp-card tp-center"><div class="tp-sec" style="align-self:flex-start">Overall</div>' + donut(d.pct) + '<div class="tp-muted" style="margin-top:8px">' + d.total + ' tasks · ' + d.pct + '% weighted</div>' + lastProgress(d.pct) + '</div><div class="tp-card"><div class="tp-sec">Task Status · Total ' + d.total + '</div>' + statusBars(d.status) + '</div></div>'; }
   function slideStat(d, hideAsg) { return '<div class="tp-grid4"><div class="tp-card"><div class="tp-sec">Difficulty</div>' + vbars(d.diff, DC) + '</div><div class="tp-card"><div class="tp-sec">Priority Mix</div>' + vbars(d.prio, PC) + '</div><div class="tp-card"><div class="tp-sec">' + (hideAsg ? "Status Mix" : "Assignees") + '</div>' + (hideAsg ? statusBars(d.status) : hbars(d.assignees.slice(0, 8))) + '</div><div class="tp-card"><div class="tp-sec">Time Tracking</div>' + timeTrack(d) + '</div></div>'; }
-  function slideMs(ms) { return '<div class="tp-msg">' + ms.map(function (m) { return '<div class="tp-msc"><span class="tp-tier ' + m.tier + '">' + (m.tier === "primary" ? "PRIMARY" : "SUPPORTING") + '</span><div class="tp-msn">' + esc(m.name) + '</div><div class="tp-prog"><div class="tp-pb"><i style="width:' + m.pct + '%"></i></div><b>' + m.pct + '%</b></div><div class="tp-msm"><span><b>' + m.total + '</b> task</span><span><b>' + m.done + '</b> selesai</span><span><b>' + m.prog + '</b> jalan</span><span><b>' + m.hold + '</b> hold/reject</span></div></div>'; }).join("") + '</div>'; }
+  function slideMs(ms) {
+    return '<div class="tp-msg">' + ms.map(function (m) {
+      var head = '<summary class="tp-msc-sum">'
+        + '<span class="tp-tier ' + m.tier + '">' + (m.tier === "primary" ? "PRIMARY" : "SUPPORTING") + '</span>'
+        + '<div class="tp-msn">' + esc(m.name) + ' <span class="tp-caret">▸</span></div>'
+        + '<div class="tp-prog"><div class="tp-pb"><i style="width:' + m.pct + '%"></i></div><b>' + m.pct + '%</b></div>'
+        + '<div class="tp-msm"><span><b>' + m.total + '</b> task</span><span><b>' + m.done + '</b> selesai</span><span><b>' + m.prog + '</b> jalan</span><span><b>' + m.hold + '</b> hold/reject</span></div>'
+        + '</summary>';
+      var rows = (m.tasks || []).map(function (t) {
+        return '<div class="tp-task"><div class="tp-task-subj">' + esc(t.subject) + '</div>'
+          + '<div class="tp-task-meta">' + statusPill(t.status) + '<span class="tp-task-asg">' + esc(t.assignee) + '</span></div></div>';
+      }).join("");
+      var body = '<div class="tp-tasklist">' + (rows || '<div class="tp-muted" style="padding:6px 2px">Tidak ada task.</div>') + '</div>';
+      return '<details class="tp-msc">' + head + body + '</details>';
+    }).join("") + '</div>';
+  }
+  // Per-milestone slide body: header (tier + %progress) + sub-metrics + full task list.
+  // Milestone NAME is carried by the slide title (sl.n), so the body omits it to avoid duplication.
+  function slideMilestone(m) {
+    var rows = (m.tasks || []).map(function (t) {
+      return '<div class="tp-task"><div class="tp-task-subj">' + esc(t.subject) + '</div>'
+        + '<div class="tp-task-meta">' + statusPill(t.status) + '<span class="tp-task-asg">' + esc(t.assignee) + '</span></div></div>';
+    }).join("");
+    return '<div class="tp-msslide">'
+      + '<div class="tp-msslide-head"><span class="tp-tier ' + m.tier + '">' + (m.tier === "primary" ? "PRIMARY" : "SUPPORTING") + '</span>'
+      + '<div class="tp-msd-prog"><div class="tp-pb"><i style="width:' + m.pct + '%"></i></div><b>' + m.pct + '%</b></div></div>'
+      + '<div class="tp-msd-sub"><span><b>' + m.total + '</b> task</span><span><b>' + m.done + '</b> selesai</span><span><b>' + m.prog + '</b> jalan</span><span><b>' + m.hold + '</b> hold/reject</span></div>'
+      + '<div class="tp-msd-list">' + (rows || '<div class="tp-muted" style="padding:10px 2px">Tidak ada task.</div>') + '</div></div>';
+  }
 
   // ---------- attachments ----------
   function fileKind(mime, name) { var n = (name || "").toLowerCase(); if (mime === "application/pdf" || /\.pdf$/.test(n)) return "pdf"; if ((mime || "").indexOf("image/") === 0 || /\.(png|jpe?g|gif|webp)$/.test(n)) return "image"; return "office"; }
@@ -256,6 +306,9 @@ window.TrackerPresentation = (function () {
       s.push({ t: "Keseluruhan", n: "Progress", html: slideProgress(DATA.overall) });
       s.push({ t: "Keseluruhan", n: "Statistic Task", html: slideStat(DATA.overall, false) });
       s.push({ t: "Keseluruhan", n: "Milestone / Kategori", html: slideMs(DATA.overall.milestones) });
+      (DATA.overall.milestones || []).forEach(function (m) {
+        s.push({ t: "Milestone", n: m.name, html: slideMilestone(m) });
+      });
       var cm = costModel();
       if (cm) s.push({ t: "Keseluruhan", n: "Cost — AWS Billing", html: slideCost(cm) });
     } else {
@@ -267,6 +320,9 @@ window.TrackerPresentation = (function () {
         s.push({ t: u, n: "Progress", html: slideProgress(d) });
         s.push({ t: u, n: "Statistic Task", html: slideStat(d, true) });
         s.push({ t: u, n: "Milestone yang dipegang", html: slideMs(d.milestones) });
+        (d.milestones || []).forEach(function (m) {
+          s.push({ t: u, n: m.name, html: slideMilestone(m) });
+        });
       });
     }
     ATT.forEach(function (a) { s.push({ att: a, t: "Lampiran", n: a.label || a.name }); });
@@ -409,6 +465,14 @@ window.TrackerPresentation = (function () {
       + '.tp-tier{font-size:clamp(9px,.56vw,15px);letter-spacing:.7px;font-weight:700;border-radius:5px;padding:2px 7px;align-self:flex-start}'
       + '.tp-tier.primary{background:color-mix(in srgb,var(--prim) 24%,transparent);color:var(--prim)}.tp-tier.supporting{background:color-mix(in srgb,var(--supp) 26%,transparent);color:var(--supp)}'
       + '.tp-msn{font-size:clamp(13px,.86vw,24px);font-weight:600}.tp-msm{font-size:clamp(10.5px,.62vw,18px);color:var(--t3);display:flex;gap:8px;flex-wrap:wrap}.tp-msm b{color:var(--t1)}'
+      + 'details.tp-msc{display:block;cursor:pointer}details.tp-msc>summary{list-style:none;display:flex;flex-direction:column;gap:6px}details.tp-msc>summary::-webkit-details-marker{display:none}details.tp-msc>summary:focus{outline:none}'
+      + '.tp-caret{display:inline-block;font-size:.8em;color:var(--t3);transition:transform .15s}details.tp-msc[open] .tp-caret{transform:rotate(90deg)}'
+      + 'details.tp-msc:not([open]) .tp-tasklist{display:none}'
+      + '.tp-tasklist{margin-top:10px;padding-top:8px;border-top:1px solid var(--bd);display:flex;flex-direction:column;gap:6px;max-height:clamp(180px,22vw,420px);overflow:auto}'
+      + '.tp-task{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:clamp(10.5px,.64vw,17px)}'
+      + '.tp-task-subj{color:var(--t1);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      + '.tp-task-meta{display:flex;align-items:center;gap:8px;flex:none}.tp-task-asg{color:var(--t3);white-space:nowrap}'
+      + '.tp-pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.92em;font-weight:600;white-space:nowrap}'
       + '.tp-cost-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(10px,.8vw,22px);margin-bottom:clamp(10px,.8vw,22px)}'
       + '.tp-kpi{align-items:flex-start}.tp-kpiv{font-size:clamp(20px,1.6vw,40px);font-weight:700;color:var(--t1);line-height:1.1}.tp-kpil{font-size:clamp(10px,.62vw,16px);color:var(--t3);margin-top:4px;text-transform:uppercase;letter-spacing:.4px}'
       + '.tp-cost-row{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,.8vw,22px);flex:1;min-height:0}'
@@ -452,7 +516,15 @@ window.TrackerPresentation = (function () {
       // viewer
       + 'body.tp-viewer .tp-nav,body.tp-viewer .tp-bar,body.tp-viewer .tp-op{display:none!important}'
       + '.tp-vbadge{display:none;position:absolute;top:12px;left:16px;z-index:12;align-items:center;gap:6px;background:color-mix(in srgb,#dc2626 20%,var(--panel));border:1px solid #dc2626;border-radius:999px;padding:4px 12px;font-size:11px;color:#fff}body.tp-viewer .tp-vbadge{display:flex}'
-      + '.tp-close{position:absolute;top:12px;right:14px;z-index:14;background:var(--panel);border:1px solid var(--bd);color:var(--t1);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}body.tp-presenting .tp-close,body.tp-operator .tp-close,body.tp-viewer .tp-close{opacity:0;pointer-events:none}#tp-root.tp-noclose .tp-close{display:none}';
+      + '.tp-close{position:absolute;top:12px;right:14px;z-index:14;background:var(--panel);border:1px solid var(--bd);color:var(--t1);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}body.tp-presenting .tp-close,body.tp-operator .tp-close,body.tp-viewer .tp-close{opacity:0;pointer-events:none}#tp-root.tp-noclose .tp-close{display:none}'
+      // per-milestone slide
+      + '.tp-msslide{display:flex;flex-direction:column;height:100%;min-height:0}'
+      + '.tp-msslide-head{display:flex;align-items:center;gap:16px;margin-bottom:6px}'
+      + '.tp-msslide .tp-msd-prog{margin-left:auto}'
+      + '.tp-msd-prog{display:flex;align-items:center;gap:10px;min-width:clamp(140px,14vw,260px)}.tp-msd-prog b{font-size:clamp(14px,1vw,22px)}'
+      + '.tp-msd-sub{display:flex;gap:16px;flex-wrap:wrap;font-size:clamp(11px,.8vw,20px);color:var(--t3);margin:12px 0 4px}.tp-msd-sub b{color:var(--t1)}'
+      + '.tp-msd-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px 2px}'
+      + '.tp-msd-list .tp-task{font-size:clamp(12px,.86vw,22px);padding:6px 0;border-bottom:1px solid var(--bd)}';
   }
   function shellHtml() {
     return '<div class="tp-bar"></div><div class="tp-vbadge">● VIEWER · mengikuti operator</div><button class="tp-close" title="Tutup (Esc)">✕ Tutup</button>'
@@ -488,6 +560,8 @@ window.TrackerPresentation = (function () {
       else body = '<div class="ex-head"><div class="ex-title"><b>' + esc(sl.t) + '</b> · ' + esc(sl.n) + '</div></div><div class="ex-body">' + sl.html + '</div>';
       return '<section class="ex-slide">' + body + '<div class="ex-foot">' + esc(title) + ' · ' + (i + 1) + '/' + slides.length + '</div></section>';
     }).join("\n");
+    // Milestone cards: force-open in the static export so every task is visible (no interaction for PDF/scroll).
+    slidesHtml = slidesHtml.replace(/<details class="tp-msc">/g, '<details class="tp-msc" open>');
     var baseCss = css().replace(/#tp-root/g, ".ex-root").replace(/body\.tp-\w+ ?/g, "");
     var exCss = baseCss
       + '\nhtml,body{margin:0!important;height:auto!important;min-height:100%!important;overflow:visible!important;background:var(--bg);color:var(--t1);font-family:-apple-system,Segoe UI,Roboto,sans-serif}'
@@ -501,7 +575,8 @@ window.TrackerPresentation = (function () {
       + '.ex-attbody{display:flex}.ex-attbody .tp-att{min-height:560px}'
       + '.ex-divider{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:560px}'
       + '.ex-foot{margin-top:14px;font-size:11px;color:var(--t3);text-align:right}'
-      + '@media print{@page{size:A4 landscape;margin:12mm}.ex-slide{page-break-after:always;break-after:page;margin:0;border:none;min-height:0}.ex-slide:last-child{page-break-after:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
+      + '@media print{@page{size:A4 landscape;margin:12mm}.ex-slide{page-break-after:always;break-after:page;margin:0;border:none;min-height:0}.ex-slide:last-child{page-break-after:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'
+      + '\n.ex-root details.tp-msc{cursor:default}.ex-root .tp-caret{display:none}.ex-root .tp-tasklist{max-height:none;overflow:visible}';
     var html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>' + exCss + '</style></head>'
       + '<body><div class="ex-root"><div class="ex-wrap">' + slidesHtml + '</div></div></body></html>';
     var blob = new Blob([html], { type: "text/html;charset=utf-8" });
@@ -510,6 +585,27 @@ window.TrackerPresentation = (function () {
     a.href = URL.createObjectURL(blob); a.download = fn;
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    // Simpan juga ke server sebagai HISTORY: file HTML → "export report/", summary → DB.
+    try {
+      var rows = snap.wps.filter(inVer).filter(inPeriod);
+      var ov = computeData().overall;
+      var cats = {};
+      (ov.milestones || []).forEach(function (m) {
+        cats[m.slug] = { n: m.total, pct: m.pct, done: m.done, prog: m.prog, hold: m.hold };
+      });
+      var doneTotal = (ov.milestones || []).reduce(function (s, m) { return s + m.done; }, 0);
+      var summary = { n: ov.total, pct: ov.pct, done: doneTotal, est: ov.estN, spent: ov.spentN, cats: cats };
+      var wpsLite = rows.map(function (wp) { return { id: wp.id, subject: wp.subject, statusId: wp.statusId }; });
+      fetch("/api/dashboard/tracker-history", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ html: html, label: title, version: vlabel, period: period, mode: mode, summary: summary, wps: wpsLite })
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.ok) {
+          try { window.dispatchEvent(new CustomEvent("tracker-history-saved", { detail: d.entry })); } catch (e) {}
+          try { var bc = new BroadcastChannel("tracker-history"); bc.postMessage({ saved: d.entry.id }); bc.close(); } catch (e) {}
+        }
+      }).catch(function () {});
+    } catch (e) { /* history opsional — jangan ganggu download */ }
   }
   function wire() {
     root.querySelector(".tp-prev").onclick = function () { go(idx - 1); };
