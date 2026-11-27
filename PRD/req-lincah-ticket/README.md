@@ -3,7 +3,7 @@
 > **Epic:** 4625 — Satuinbox x Lincah new req
 > **Source of Truth:** `PRD Lincah V2.pdf` (9 section, 52 AC, 3 iterasi)
 > **Assessment (analisa decision-bearing):** `Assessments/req-lincah-ticket/lincah-integration-qa-assessment.md` (v2.0) + `section-breakdown/s1..s10`
-> **Last updated:** 2026-11-04 — PRD dilengkapi self-contained (AC verbatim di-embed, FR→AC mapping, current-state file:line, Open Questions/Pre-Dev Locks, status realignment).
+> **Last updated:** 2026-11-26 — tambah `19A-get-wa-groups-open-api.md` (enabler 6A, tutup OQ-7a). 2026-11-04 — PRD dilengkapi self-contained (AC verbatim di-embed, FR→AC mapping, current-state file:line, Open Questions/Pre-Dev Locks, status realignment).
 
 ## Konvensi
 
@@ -27,6 +27,7 @@ Setiap PRD kini **self-contained untuk implementasi** — dev/QA tak perlu buka 
 | 4455 | `8A-webhook-incoming-reliability.md` | Webhook payload + incoming + reliability | P0 | 1 | Draft | 11A, §7 |
 | 4443 | `4A-broadcast-attachment-support.md` | Broadcast attachment field | P0 | 1 | Draft | — |
 | 4445 | `6A-wa-group-broadcast-attachment.md` | WA Group Broadcast + attachment | P0 | 1 | Draft | 4A |
+| TBD | `19A-get-wa-groups-open-api.md` | GET WA Groups via Open API (enabler 6A — tutup OQ-7a) | P0 | 1 | Draft | — (6A depends on this) |
 | 4866 | `15A-email-broadcast-channel.md` | Email Broadcast channel (greenfield) | P0 | 1 | Draft | 4A |
 | 4446 | `7A-broadcast-detail-search-deeplink.md` | Broadcast detail/search/deeplink (expose) | P0 | 1 | Ready | — |
 | 4458 | `9A-team-inbox-verify-only.md` | Team Inbox via Open API (verify-only) | P2 | 1 | Ready (0 dev) | — |

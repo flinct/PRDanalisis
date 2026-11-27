@@ -3,7 +3,7 @@
 > **Phase:** S4 dari 6 | **Mode:** Standard | **Prioritas:** **P0 (parallel-safe)**
 > **Owner:** PM: Dany Christian | **Eng Lead:** Naftal Yunior
 > **Path:** `PRD/Auth/new-auth-flow/subscribtion-new/S4-money-path.md`
-> **Version:** `v0.2` (Draft — PRE-FREEZE) | **Previous:** v0.1 | **Tanggal:** 2026-11-04
+> **Version:** `v0.3` (Draft — PRE-FREEZE) | **Previous:** v0.2 | **Tanggal:** 2026-11-19 (MUV overage Rp 200.000/1000 MUV — Brief v1.2)
 > **Source:** `PRD-subscription-redesign.md` §9 (FR-400) · findings F-01 (race token), F-02 (double-credit = AUTH-12), F-12 (HMAC), F-15 (delivered status)
 > **Evidence:** BE `v2.7.0` — F-02 **code-verified** `wallet.service.ts:459-498`; F-01 dari spesifikasi broadcast costing.
 > **Depend:** — (parallel-safe, bug uang aktif; tak nunggu S1)
@@ -14,7 +14,7 @@
 PRE-BRIEF. **P0 money path — bug aktif di produksi.** Bisa jalan paralel sebagai bug-fix tanpa nunggu brief penuh. Regresi billing wajib.
 
 ## 0. Ringkasan
-Dua bug jalur uang aktif: **F-01** race check-saldo-vs-deduct broadcast (saldo bisa negatif / pesan terkirim tanpa bayar), **F-02** topup webhook double-credit (replay webhook = kredit dobel, code-verified). Plus **F-12** webhook static-secret (pemalsuan). Ketiganya diperparah satu sama lain. **Tambahan 2026-11-04:** MUV overage (Rp 300/visitor di atas kuota) = jalur uang baru, model **post-paid arrears** (line-item invoice periode berikut) — idempotent + non-negatif, terpisah dari broadcast Rp 100/pesan.
+Dua bug jalur uang aktif: **F-01** race check-saldo-vs-deduct broadcast (saldo bisa negatif / pesan terkirim tanpa bayar), **F-02** topup webhook double-credit (replay webhook = kredit dobel, code-verified). Plus **F-12** webhook static-secret (pemalsuan). Ketiganya diperparah satu sama lain. **Tambahan 2026-11-04:** MUV overage (Rp 200/visitor di atas kuota) = jalur uang baru, model **post-paid arrears** (line-item invoice periode berikut) — idempotent + non-negatif, terpisah dari broadcast Rp 100/pesan.
 
 ---
 
@@ -32,7 +32,7 @@ Dua bug jalur uang aktif: **F-01** race check-saldo-vs-deduct broadcast (saldo b
 | FR-402 | Topup webhook MUST idempotent: cek state sebelum credit; `Paid` yang sudah diproses → return sukses tanpa `$inc`. | F-02 (=AUTH-12) |
 | FR-403 | Payment webhook MUST HMAC signature + replay protection (timestamp), bukan static-secret; rotasi secret. | F-12 |
 | FR-404 | Definisi "delivered" pemicu deduct MUST tabel per-channel (WA Web / WA API / Email terminal status). | F-15 |
-| FR-405 | **MUV overage billing (post-paid arrears)** — charge Rp 300 × (MUV − kuota) MUST dihitung di akhir periode dan masuk **invoice periode berikut** sebagai line-item (model arrears, BUKAN deduct wallet). MUST idempotent + guard non-negatif (overage < 0 → 0). MUV counter = entity terpisah dari broadcast. | MUV (Brief 2026-11-04) |
+| FR-405 | **MUV overage billing (post-paid arrears)** — charge Rp 200 × (MUV − kuota) MUST dihitung di akhir periode dan masuk **invoice periode berikut** sebagai line-item (model arrears, BUKAN deduct wallet). MUST idempotent + guard non-negatif (overage < 0 → 0). MUV counter = entity terpisah dari broadcast. | MUV (Brief 2026-11-04) |
 
 ---
 
@@ -42,7 +42,7 @@ Dua bug jalur uang aktif: **F-01** race check-saldo-vs-deduct broadcast (saldo b
 - **AC-3** Webhook dengan signature salah / replay di luar window → **ditolak**, no mutasi wallet. (F-12)
 - **AC-4** Pesan stuck di "sent" tanpa delivery receipt (per channel) → perilaku deduct sesuai tabel FR-404. (F-15)
 - **AC-5** Broadcast di-approve tapi gagal kirim → reserve di-release (tak ada deduct hantu).
-- **AC-6 (MUV arrears)** Akhir periode, tenant Pro MUV 520 (kuota 500) → line-item overage 20 × Rp 300 muncul di **invoice periode berikut**, dihitung **tepat sekali** (idempotent), tidak memotong wallet broadcast.
+- **AC-6 (MUV arrears)** Akhir periode, tenant Pro MUV 520 (kuota 500) → line-item overage 20 × Rp 200 muncul di **invoice periode berikut**, dihitung **tepat sekali** (idempotent), tidak memotong wallet broadcast.
 - **AC-7 (MUV guard)** MUV ≤ kuota → tidak ada line-item overage (overage 0, non-negatif).
 
 ---

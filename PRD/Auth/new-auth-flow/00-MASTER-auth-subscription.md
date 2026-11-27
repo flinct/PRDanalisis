@@ -151,7 +151,7 @@ flowchart TD
 ## 4. Keputusan PM terkunci (ringkas)
 
 - **Paket (LOCKED 2026-11-04):** Basic 199k (2 member) · Pro 699k (3) · Business 1.499k (5) · Custom (sales). _Naming lama Flow/Connect/Command deprecated._
-- **MUV** (kuota 300/500/1000, overage Rp 300/visitor arrears, semua channel) · **add-on channel** Rp 300k (Basic&Pro) · **add-on akun channel** Rp 25k (semua tier) · **span-time** 1/6/12 (6→bayar 5, 12→bayar 11). Broadcast Rp 100/pesan TETAP.
+- **MUV** (kuota 300/500/1000, overage Rp 200/visitor arrears, semua channel) · **kuota channel premium gratis** Basic 1 / Pro 2 / Business semua (opsional, terkunci; WA API Basic hold) · **add-on channel** Rp 300k (Basic&Pro) · **add-on akun channel** Rp 25k (semua tier) · **span-time** 1/6/12 (6→bayar 5, 12→bayar 10). Broadcast Rp 100/pesan TETAP.
 - **D-P2-1:** non-custom skip approval total. **D-P5-1:** expired → hanya OWNER bisa login. **D-P6:** custom REPLACE paket B2C.
 
 > Detail money path: `subscribtion-new/PRD-subscription-redesign.md` §6.1 + Change Intake Brief `Assessments/audit/subscription/subscription-muv-addon-spantime-change-intake-brief.md`.

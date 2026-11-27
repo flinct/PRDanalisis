@@ -5,7 +5,7 @@
 **Engineering Lead**: Naftal Yunior
 **Design Lead**: TBD
 
-> **Nature of this PRD:** replacement of the existing SatuInbox Leads module (card-grid, flat status) with a configurable sales pipeline. **Scope is contained to the Sales module only** — the Sales page and Settings → Sales. Everything else (Auth, app shell, SideNav, role/permission model, Contact, SLA engine, Analytics, Broadcast, Conversation, Ticket, WhatsApp) is **consumed as-is from SatuInbox and is NOT modified by this PRD**. Source of truth: prototype `prototypes/satuinbox-prototype/sales-clone-standalone.html` + UAT `uat/uat-prototype-sales.md` (28 scenarios, validated 2026-09-29). Change Intake: `Assessments/sales/sales-module-v2/sales-module-v2-change-intake-brief.md`.
+> **Nature of this PRD:** replacement of the existing SatuInbox Leads module (card-grid, flat status) with a configurable sales pipeline. **Scope is contained to the Sales module only** — the Sales page and Settings → Sales. Everything else (Auth, app shell, SideNav, role/permission model, Contact, SLA engine, Analytics, Broadcast, Conversation, Ticket, WhatsApp) is **consumed as-is from SatuInbox and is NOT modified by this PRD**. Source of truth: prototype `prototypes/satuinbox-prototype/sales-clone-standalone.html` + UAT `uat/uat-prototype-sales.md` (28 scenarios, validated 2026-09-29; revision v1.1 2026-11-24 — UAT-13 expected dikoreksi sesuai prototype). Change Intake: `Assessments/sales/sales-module-v2/sales-module-v2-change-intake-brief.md`.
 
 ## **1. Revision History**
 
@@ -16,6 +16,7 @@
 | v1.0 | 2026-11-11 | Analyst (draft, pending PM sign-off) | Initial PRD. Defines Sales module replacing legacy Leads: configurable stage pipeline, Board/Table, KPI + Conversion Funnel, transition guard (forward / terminal-reason / backward-approval), Visit management (schedule → check-in → review → approve/reject), lead aging/overdue, priority queue, PIC Unknown pool, Settings → Sales (stage/segment/metric config). Scope locked to Sales module; Auth/shell/role/contact/SLA = consume-only. Requirement IDs BD-1..BD-6 lifted from prototype. Archived at `PRD/Sales/versions/PRD - Sales Module v1.0.md`. |
 | v1.1 | 2026-11-11 | Analyst | Resolved all 4 open questions to recommended option A (PM-decided). OQ-01: backward-from-terminal = v1 guard+request, approval flow v1.1 (Spv/Admin act directly as approver). OQ-02: legacy migration = by-position remap, unmatched→first stage, behind feature flag. OQ-03: `overdueDays` = global, configurable in Settings → Sales. OQ-04: visibility = assignee/team scope (existing role model), no new "Sales Area" entity. §11 moved from Open to Decided; FR-13/FR-22 clarified accordingly. Archived at `PRD/Sales/versions/PRD - Sales Module v1.1.md`. |
 | v1.2 | 2026-11-11 | Analyst | Assessment-driven detail (OI-01/03/04 resolved). §10 migration: replaced by-position with **explicit legacy-status → stage value mapping** (confirmed prod data exists), synthetic terminal reason, `legacyStatus` backup, mandatory dry-run gate. NFR-02 strengthened: lead-SLA is a **separate local "Aging" model**, not an SLA-engine extension; UI avoids "SLA" wording. Added §6.2.1 test-coverage note for FR-27/FR-29 (new TCs TC-SALES-027a..c, 029a..d). OQ-02 decision updated to explicit mapping. |
+| v1.3 | 2026-11-24 | Analyst (PM-decided) | PRD↔UAT divergences resolved **sesuai prototype**. DIV-01 (FR-11 vs UAT-13): far forward jump **diizinkan** — FR-11 clarified (forward map = semua stage non-terminal berikutnya); UAT-13 expected dikoreksi (UAT revision v1.1). DIV-02 (FR-13+OQ-01 vs UAT-15): terminal **lock penuh di v1** — FR-13 & OQ-01 amended: tidak ada request→approval di v1 (sesuai prototype yang hanya menampilkan opsi locked); request+approval flow pindah seluruhnya ke v1.1. UAT-15 berdiri tanpa perubahan. v1.2 archived at `PRD/Sales/versions/PRD - Sales Module v1.2.md`. |
 
 ## **2. Overview**
 
@@ -34,7 +35,7 @@
 | Sales page: Board (kanban per stage) + Table view | Auth (login/register/forgot/onboarding) — unchanged |
 | KPI summary cards + Conversion Funnel + filters + sort | App shell, SideNav, global search, notification center — reuse, only mount Sales entry |
 | Lead detail: inline-edit, pipeline tracker, activity timeline, comments | Role & Permission model — no new roles; map to existing Agent/Supervisor/Admin |
-| Transition guard (forward / terminal reason / backward approval) | Contact model/service — consume for link/create; not redesigned |
+| Transition guard (forward / terminal reason / backward approval — backward = v1.1) | Contact model/service — consume for link/create; not redesigned |
 | Create Lead (validation, contact autocomplete) | SLA engine (Conversation × Ticket) — untouched; lead-SLA is local to Sales |
 | Visit management (schedule, check-in, review, approve/reject bulk+single) | Analytics / Export, Broadcast, Ticket, Conversation, WhatsApp — unchanged |
 | Settings → Sales: stage CRUD/reorder/terminal, segment CRUD, preset, metric config | Billing/Subscription, Company & People — unchanged |
@@ -73,7 +74,7 @@
 | Delete lead | ❌ | ✅ | ✅ |
 | Throw lead to PIC Unknown pool | ❌ | ✅ | ✅ |
 | Claim lead from PIC Unknown pool | ✅ | ✅ | ✅ |
-| Backward transition (from terminal / to earlier stage) | ❌ (request) | ✅ (approve) | ✅ |
+| Backward transition (from terminal / to earlier stage) | ❌ (request — v1.1) | ✅ (approve — v1.1) | ✅ (v1.1) |
 | Edit Settings → Sales (stages/segments/metrics) | ❌ | ❌ | ✅ |
 
 > Visibility follows existing "Sales Area Context" (`Memory/global-memory.md`): a sales user sees leads in their assignee/team scope; Supervisor/Admin see wider per existing rules. (Decided OQ-04 — assignee/team scope, no new Sales Area entity.)
@@ -109,9 +110,9 @@
 
 | ID | Requirement | Acceptance |
 | ----- | ----- | ----- |
-| FR-11 | Forward move allowed only to later non-terminal stages; far jumps follow the forward map (no skipping backward). | UAT-13 |
+| FR-11 | Forward move allowed only to later non-terminal stages; **far jumps are allowed** — the forward map offers every later non-terminal stage (skip-ahead OK, no skipping backward). | UAT-13 |
 | FR-12 | Terminal transition (Won/Lost) requires a reason before confirm; without reason, blocked. Records `wonReason`/`wonAt` or `lostReason`/`lostAt`. | UAT-14 |
-| FR-13 | Terminal stages are locked from returning to an active stage via normal UI; backward move = **request → Supervisor/Admin approval**. Decided (OQ-01): v1 ships guard + request only — Agent requests, Supervisor/Admin approve directly in the same action (no separate approval-flow UI/notification); full approval flow with audit trail is v1.1. | UAT-15 |
+| FR-13 | Terminal stages are locked from returning to an active stage — **v1 ships the guard only (full lock, no request path)**: backward options are shown disabled/locked, matching the prototype. Decided (OQ-01, amended 2026-11-24): the request → Supervisor/Admin approval flow ships entirely in v1.1 (with audit trail). | UAT-15 |
 | FR-14 | Board drag-and-drop to a non-terminal stage transitions immediately (toast + persist); drag to terminal opens the reason guard. | UAT-9 |
 
 ### 6.5 Create Lead
@@ -233,13 +234,13 @@ FR-27 and FR-29 had no UAT scenario. New test cases close the traceability gap (
 | Feature flag | Ship behind `sales_module_v2`; legacy Leads module remains togglable until sign-off. Rollback restores `legacyStatus`. |
 | Phasing | **P1:** Sales page (Board/Table/KPI/funnel/detail/create/transition-guard), Visit lifecycle, Settings → Sales. **P1.1+:** backward-transition approval flow + audit (OQ-01), real quantity capture (replace BD-6 dummy, FR-31). |
 
-## **11. Decisions (resolved 2026-11-11)**
+## **11. Decisions (resolved 2026-11-11; OQ-01 amended 2026-11-24)**
 
 > All four open questions resolved to the recommended option (A). PM-decided.
 
 | ID | Question | Decision | Rationale |
 | ----- | ----- | ----- | ----- |
-| OQ-01 | Backward-from-terminal approval | **v1: guard + request.** Agent requests (lead marked "pending approval"); Supervisor/Admin act directly as approver (they are the approver). Full approval flow with notification/audit deferred to v1.1 so it stays within Sales scope (notification/audit modules untouched). | Ships v1 fast; no cross-module notification/audit change. |
+| OQ-01 | Backward-from-terminal approval | **v1: guard only — full lock, no request path** (amended 2026-11-24, sesuai prototype: backward options tampil terkunci, tidak ada mekanisme request). Request → Supervisor/Admin approval + full approval flow dengan audit trail = **v1.1 (satu paket)**. | Prototype tidak punya request flow; lock penuh = perilaku yang sudah ter-UAT (UAT-15). Menjaga v1 kecil tanpa cross-module notification/audit change. |
 | OQ-02 | Legacy lead migration | **Explicit legacy-status → stage value mapping** (confirmed prod data exists), terminal leads get synthetic reason `'Migrasi data lama'`, unmapped → first stage with audit flag, `legacyStatus` backup, mandatory dry-run on prod snapshot before cutover. Behind `sales_module_v2` flag with rollback. See §10. BE must supply distinct prod status values to lock the dictionary. | Deterministic for known statuses; satisfies terminal-reason guard; leads never orphan. |
 | OQ-03 | `overdueDays` scope | **Global, configurable** in Settings → Sales. Per-pipeline/segment thresholds deferred to v2 if requested. Stays local to Sales (NFR-02). | One tunable value is enough for v1; avoids config bloat. |
 | OQ-04 | Lead visibility scope | **Assignee/team scope** using the existing role model — Agent sees own/team leads, Supervisor/Admin wider per existing rules. **No new "Sales Area" entity.** "Sales Area Context" is interpreted as the existing team scope. | Zero new entity; consume role model as-is (scope containment). |
@@ -249,6 +250,7 @@ FR-27 and FR-29 had no UAT scenario. New test cases close the traceability gap (
 - **v1.0 (2026-11-11):** Initial PRD. Establishes Sales module as replacement for legacy Leads with strict scope containment. No prior version.
 - **v1.1 (2026-11-11):** All 4 open questions resolved to recommended option A (PM-decided). v1.0 archived at `PRD/Sales/versions/PRD - Sales Module v1.0.md`.
 - **v1.2 (2026-11-11):** Assessment Report findings applied (OI-01, OI-03, OI-04 resolved). §10 migration rewritten with explicit legacy-status→stage mapping (prod data confirmed), synthetic terminal reason, `legacyStatus` backup, dry-run gate. NFR-02 strengthened — lead-SLA explicitly a separate local "Aging" model, not an SLA-engine extension; UI avoids "SLA" wording. New §6.9 adds TC-SALES-027a..c / 029a..d to close FR-27/FR-29 traceability gap. OQ-02 decision updated to match. v1.1 archived at `PRD/Sales/versions/PRD - Sales Module v1.1.md`.
+- **v1.3 (2026-11-24):** Dua divergensi PRD↔UAT di-resolve sesuai prototype (PM-decided). DIV-01 (FR-11 vs UAT-13): far forward jump diizinkan — FR-11 diklarifikasi, expected UAT-13 dikoreksi (UAT revision v1.1). DIV-02 (FR-13+OQ-01 vs UAT-15): terminal lock penuh di v1 tanpa request path — FR-13 & OQ-01 di-amend; request→approval + audit flow pindah seluruhnya ke v1.1. UAT-15 tidak berubah. v1.2 archived at `PRD/Sales/versions/PRD - Sales Module v1.2.md`.
 
 ## **13. References**
 

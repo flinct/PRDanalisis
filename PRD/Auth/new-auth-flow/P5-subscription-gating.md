@@ -3,7 +3,9 @@
 > **PRD Mode:** Lite | **Phase:** P5 dari 7
 > **Owner:** Analyst | **PM:** Dany Christian | **Eng Lead:** Naftal Yunior
 > **Artifact Path:** `PRD/Auth/new-auth-flow/P5-subscription-gating.md`
-> **Version:** `v0.1` (Draft — PRE-BRIEF)
+> **Version:** `v0.3` (Draft — PRE-FREEZE) | **Previous:** v0.2
+> **Perubahan v0.2 (2026-11-19, PM):** grace **14 hari** (menggantikan 10); banner masa tenggang (OQ-P5-2 closed); pasca-grace owner login tapi **dipaksa ke pilih/perpanjang paket** (P5-N13/N14). Brief `v1.3`.
+> **Perubahan v0.3 (2026-11-25, PM):** banner H-10 (P5-N6) + masa tenggang (P5-N13) dikunci **global + non-dismissible** — tampil di semua halaman workspace termasuk Langganan/Billing, tanpa tombol close. Konsolidasi perilaku banner: `banner-subscription-expiry.md`.
 > **Source:** `auth-subscription-new-flow-phase-review.md` §6, §15 (15.1-15.8) · `auth-subscription-impact-blast-radius.md` §1 P5, §6.1, §6.2
 > **Sumber kanonik lifecycle/status:** `subscribtion-new/PRD-subscription-redesign.md` §13 state machine + S3 (FR-301..307) — P5 gating **mengonsumsi** status subscription (active/past_due/suspended/expired) & route-lock dari sana; FR-303 PRD subscription secara eksplisit "align P5 route-lock".
 > **Evidence base:** BE `v2.7.0` `3e2d9bc1`; FE `data-cy`
@@ -48,7 +50,7 @@ P5 = **gating berdasarkan status subscription** saat user login/pakai app. BE (g
 5. Zero-perf: status subscription via JWT claim + cache (bukan fetch per-request).
 
 ### 1.2 Non-Tujuan
-- Tidak mengubah grace semantics (sudah: grace=ACTIVE=buka).
+- **Grace semantics berubah (v0.2):** durasi 10 → **14 hari** (config). Semantik tetap: grace = ACTIVE = buka. Status enum tidak berubah.
 - Tidak mengubah definisi status enum.
 - Tidak menyentuh billing (P4).
 
@@ -60,7 +62,7 @@ P5 = **gating berdasarkan status subscription** saat user login/pakai app. BE (g
 
 | # | Perilaku | Bukti |
 |---|---|---|
-| R5-1 | Grace 10 hari = subscription **tetap ACTIVE** (buka); EXPIRED hanya setelah grace + unpaid | `subscription.constant.ts:70`, `subscription-expiry.processor.ts:95-109` |
+| R5-1 | Grace = subscription **tetap ACTIVE** (buka); EXPIRED hanya setelah grace + unpaid. **As-built BE: 10 hari**; **target PRD v0.2: 14 hari** → ubah `SUBSCRIPTION_GRACE_PERIOD_DAYS` + `SUBSCRIPTION_EXPIRY.GRACE_PERIOD_DAYS` | `subscription.constant.ts:70,103`, `subscription-expiry.processor.ts:95-109` |
 | R5-2 | `SessionInvalidationReasonEnum.SUBSCRIPTION_EXPIRED` + FE toast | `enums/index.ts` |
 | R5-3 | Status enum ACTIVE/INACTIVE/CANCELLED/EXPIRED/PENDING | `subscription.constant.ts` |
 | R5-4 | Reminder schedule pre-expiry (basis banner H-10) | `REMINDER_DEFAULTS`, reminder processors |
@@ -75,13 +77,15 @@ P5 = **gating berdasarkan status subscription** saat user login/pakai app. BE (g
 | **P5-N3 (G5-e/X3)** | **Expired: gate per-userId (owner vs member)** — **REVISI per D-P5-1 (§12.5):** bukan hapus `deactivateAuthByUserId` total. **Owner** (`company.owner.userId`) DILEWATI → `auth.isActive` tetap true → bisa login → force /subscription. **Member non-owner** tetap di-`deactivateAuthByUserId` (`app.service.ts:360`) → force-logout + blok login. Handler `:704` + `deactivateOrganizationMembers` (`:1373`) tambah exclude owner. **3 jalur lain** (MEMBER_DELETED/admin/self) tak berubah. | **P1** | Owner expired → login → /subscription; member expired → force-logout + tak bisa login |
 | **P5-N4 (G5-f)** | Pertahankan `deleteAllSessionsByUserId` + reason `SUBSCRIPTION_EXPIRED` (user tahu kenapa) — berlaku owner (sesi lama) + member (force-logout) | P1 | User dapat toast alasan |
 | **P5-N5 (G5-g)** | **Member non-owner DI-deactivate saat expired (D-P5-1)** — hanya owner yang tetap aktif. **Butuh `reactivateOrganizationMembers` (komponen BARU)** untuk reaktivasi member non-owner saat subscription ACTIVE lagi (lihat §12.5/12.6). Tanpa reactivate, member hilang permanen setelah tenant bayar. | **P1** | Member non-owner: expired→logout, subscription pulih→reaktivasi otomatis |
-| **P5-N6 (G2)** | **Banner pre-expiry H-10** di FE (fitur tetap buka) | P2 | Banner muncul ≤10 hari sebelum endDate |
+| **P5-N6 (G2)** | **Banner pre-expiry H-10** di FE (fitur tetap buka). **GLOBAL + non-dismissible** (PM 2026-11-25): tampil di semua halaman workspace termasuk Langganan/Billing, tanpa tombol close, persist s/d bayar | P2 | Banner muncul ≤10 hari sebelum endDate; konsisten di semua halaman |
 | **P5-N7 (G6)** | Gate **"never-subscribed"** → force /subscription dgn copy berbeda dari expired. **KRUSIAL untuk D-P2-1:** non-custom skip approval → langsung `APPROVED` tanpa subscribe → **gate ini satu-satunya yang menahan mereka masuk app**. Ini jalur utama SEMUA registrasi baru non-custom, bukan edge case. | **P1** (naik dari P3) | User baru belum pernah bayar → /subscription; tanpa gate ini, non-custom APPROVED bebas masuk app tanpa bayar |
 | **P5-N8 (G5-h/X2)** | **Subscription check di `ApiKeyGuard`** — tolak/degrade bila tenant tidak ACTIVE. Berlaku 11 open-controller. | **HIGH** | API-key tenant expired → ditolak |
 | **P5-N9 (§6.1)** | **Subscription check di `WsAuthGuard` API_KEY path** | **HIGH** | WS connect via API-key tenant expired → ditolak |
 | **P5-N10 (§6.1)** | **Socket-disconnect-on-invalidation** — saat SUBSCRIPTION_EXPIRED/force-logout → tutup socket aktif user tsb. **= SHARED dgn P1-N11** (bangun sekali, konsumsi 4 event). **CODE-VERIFIED:** WS tak punya consumer invalidation (`apps/api-gateway/src/websocket`); infra room ada (`auth.service.ts:172` join `PREFIX_USER+userId`) → tambah consumer `server.in(PREFIX_USER+userId).disconnectSockets(true)`. | **HIGH** | User expired/force-logout → socket langsung putus |
 | **P5-N11 (§6.2)** | **Reminder/comeback copy align** dgn semantik expired baru (user di-remind tapi masih bisa login) | MED | Copy konsisten |
 | **P5-N12 (G5-j)** | Zero-perf: cek subscription di guard via **cache** (pola `SESSION:`/`USER:`), bukan DB hit per request | P1 | Tidak ada latency tambahan terukur |
+| **P5-N13 (OQ-P5-2)** | **Banner masa tenggang** — `endDate < now ≤ endDate + 14 hari`: app normal + banner varian **peringatan keras**: "Paket [X] sudah berakhir — masa tenggang tersisa N hari" + "Bayar sebelum [tanggal] agar akses fitur tidak terkunci." + CTA **Perpanjang paket**. Tampil **GLOBAL di semua halaman workspace termasuk Langganan/Billing** (PM 2026-11-25, konsisten), **non-dismissible** (tanpa tombol close). Hari ke-0 (`endDate`) = banner H-10 ("berakhir hari ini"), bukan grace. | P1 | Banner muncul tepat di `endDate+1`; hilang setelah bayar |
+| **P5-N14 (PM 2026-11-19)** | **Pasca-grace: login tetap bisa, dipaksa ke pilih/perpanjang paket.** Grace habis → EXPIRED → owner login **berhasil**, FE force ke halaman `/subscription` mode terkunci (banner "Masa tenggang berakhir", CTA **Perpanjang paket** + **Pilih paket**); route lain diblok. Berlaku juga untuk **sesi yang sedang berjalan** (claim refresh event-driven, P5-N2) — navigasi/request berikutnya terkunci. Bayar → ACTIVE → akses penuh. Member non-owner tetap D-P5-1. | **P1** | Login owner 14+ hari lewat → halaman paket; tidak ada route lolos; bayar → Conversation |
 
 ---
 
@@ -95,6 +99,7 @@ flowchart TD
     B -->|"none / never subscribed"| C["Force /subscription — copy 'belum ada paket'"]
     B -->|"ACTIVE, endDate - now > 10d"| D["App normal"]
     B -->|"ACTIVE, endDate - now ≤ 10d"| E["App normal + banner H-10"]
+    B -->|"ACTIVE, endDate lewat ≤ 14d (GRACE)"| E2["App normal + banner masa tenggang (P5-N13)"]
     B -->|"EXPIRED (post-grace)"| F{"Owner atau Member?"}
     F -->|"Owner (company.owner.userId)"| G["Bisa login → Force /subscription (SEMUA route diblok)"]
     F -->|"Member (non-owner)"| H["Force-logout + blok login (auth.isActive=false)"]
@@ -191,6 +196,9 @@ flowchart LR
 8. Member tenant expired → tetap bisa login, ter-gate.
 9. MEMBER_DELETED/admin-deactivate/self-deactivate → **tetap** blokir login (tidak ikut dilepas).
 10. Tidak ada latency tambahan terukur (zero-perf: cache/claim).
+11. Lewat `endDate` 1..14 hari → ACTIVE, app normal + banner masa tenggang; lewat 13 hari masih buka; lewat 14 hari → terkunci (P5-N13).
+12. Grace habis → owner login **berhasil**, dipaksa ke pilih/perpanjang paket; Conversation/Langganan/semua route terkunci (P5-N14).
+13. User yang sedang di Conversation saat grace habis → navigasi berikutnya dipaksa ke pilih/perpanjang paket (P5-N14).
 
 ---
 
@@ -199,7 +207,7 @@ flowchart LR
 | ID | Pertanyaan | Default |
 |---|---|---|
 | **OQ-P5-1 (G-3)** | Expired = route-locked (locked user 2026-10-29) — konfirmasi copy & titik gate | Route-locked, login boleh |
-| **OQ-P5-2 (G-4)** | Saat grace: banner beda? (akses sudah pasti buka) | Ya, copy "lewat jatuh tempo, bayar dalam N hari" |
+| ~~OQ-P5-2 (G-4)~~ **RESOLVED v0.2** | Saat grace: banner beda? | **LOCKED (PM 2026-11-19): ya — banner masa tenggang "tersisa N hari" + batas tanggal bayar** (P5-N13). Grace = 14 hari. |
 | OQ-P5-3 (G-6) | Zero-perf: claim cache TTL berapa? | 60 detik + refresh event |
 | OQ-P5-4 | Apakah widget/embed publik juga perlu gating? | Ya — via license-key path (P5-N9) |
 | ~~OQ-P5-5~~ **RESOLVED → D-P5-1** | Saat expired, member non-owner diapakan? | **LOCKED (PM 2026-10-29): hanya OWNER bisa login (force /subscription); MEMBER force-logout + blok login.** Butuh `reactivateOrganizationMembers` baru. Lihat §12.5. |
@@ -207,7 +215,7 @@ flowchart LR
 ---
 
 ## 10. Out of Scope
-Grace period change, status enum change, dunning/collection automation baru.
+Status enum change, dunning/collection automation baru. _(Grace period change **masuk scope** sejak v0.2 — 10→14 hari, P5-N13/N14.)_
 
 ---
 
@@ -221,6 +229,8 @@ Grace period change, status enum change, dunning/collection automation baru.
 | P5-N9/N10 | impact §6.1 (WS) |
 | P5-N11 | impact §6.2 (notification) |
 | P5-N12 | R1/R3 zero-perf |
+| P5-N13 | PM 2026-11-19 (Brief v1.3) — banner masa tenggang, OQ-P5-2 closed |
+| P5-N14 | PM 2026-11-19 (Brief v1.3) — pasca-grace login + force pilih/perpanjang |
 
 ---
 

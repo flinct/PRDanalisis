@@ -48,15 +48,22 @@ window.TrackerPresentation = (function () {
     return true;
   }
   function prioOf(name) { var n = String(name || "").trim().toLowerCase(); return n === "urgent" ? "P0" : n === "high" ? "P1" : n === "low" ? "P3" : "P2"; }
-  function diffOf(wp) {
-    var d = wp.description || "", m = d.match(/Impact\/Effort\/Testing:\s*([^\n<]+)/i);
-    if (!m) return "Unknown";
-    var p = m[1].split("/").map(function (x) { return x.trim().toUpperCase(); });
-    if (p.length !== 3) return "Unknown";
-    var S = { H: 3, M: 2, L: 1 }, sc = [p[1], p[2]].map(function (v) { return S[v]; }).filter(function (v) { return v != null; });
+  function diffFromIet(effort, testing) {
+    var S = { H: 3, M: 2, L: 1 }, sc = [effort, testing].map(function (v) { return S[String(v || "").trim().toUpperCase()]; }).filter(function (v) { return v != null; });
     if (!sc.length) return "Unknown";
     var a = sc.reduce(function (x, y) { return x + y; }, 0) / sc.length;
     return a >= 2.5 ? "Hard" : a >= 1.5 ? "Medium" : "Easy";
+  }
+  function diffOf(wp) {
+    var d = wp.description || "", m = d.match(/Impact\/Effort\/Testing:\s*([^\n<]+)/i);
+    if (m) {
+      var p = m[1].split("/").map(function (x) { return x.trim().toUpperCase(); });
+      if (p.length === 3) return diffFromIet(p[1], p[2]); // baris OP menang
+    }
+    // FALLBACK (2026-11-24): IET roadmap yang belum di-push ke OP — snap.ietOverlay dari TrackerPage
+    var ed = (snap && snap.ietOverlay && snap.ietOverlay[String(wp.id)]) || null;
+    if (ed && (ed.effort || ed.testing)) return diffFromIet(ed.effort, ed.testing);
+    return "Unknown";
   }
   function catOf(wp) {
     if (snap.catOverride && snap.catOverride[wp.id]) return snap.catOverride[wp.id]; // manual override wins (sync w/ Roadmap)

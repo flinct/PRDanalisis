@@ -40,7 +40,7 @@ Pen terdampak: `WRIND`, `DKbNZ`/`QarLx` (D4), `BMIQW` (overview add-on), add-on 
    **Add-on akun channel Rp 25k** = tambah >1 akun dalam 1 channel, **semua tier**.
 5. **MUV** dihitung dari **semua channel**; overage Rp 300/visitor = **post-paid arrears** (invoice periode berikut).
    Kuota MUV: free 300 / Basic 300 / Pro 500 / Business 1000.
-6. **Span-time** 1/6/12 bln; 6→bayar 5, 12→bayar 11.
+6. **Span-time** 1/6/12 bln; 6→bayar 5, 12→bayar 11 _(revisi PM 2026-11-18: 12 bln → bayar 10)_.
 
 Sisa OPEN (blocker track money): definisi "unique visitor" (dedup lintas channel) + span-time prepay upgrade/downgrade/cancel policy.
 

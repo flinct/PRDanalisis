@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Widget Domain Topic Filter — Prototype</title>
+<style>
+  /* SatuInbox Design Tokens (from shared-styles.css) */
+  :root {
+    --brand: #155dfc;
+    --brand-hover: #1349e0;
+    --brand-active: #103cb8;
+    --brand-selected: #dbe9ff;
+    --bg-brand: #eff5ff;
+    --bg-brand-hover: #dbe9ff;
+
+    --background: #ffffff;
+    --bg-hover: #f8fafc;
+    --bg-active: #f1f5f9;
+    --bg-selected: #e2e8f0;
+
+    --primary: #1e293b;
+    --secondary-text: #64748b;
+    --tertiary-text: #94a3b8;
+    --disabled-text: #94a3b8;
+
+    --border: #cbd5e1;
+    --border-hover: #94a3b8;
+    --input-border: #94a3b8;
+    --input-focus: #155dfc;
+
+    --critical: #b91c1c;
+    --critical-bg: #fef2f2;
+    --critical-border: #dc2626;
+    --success: #15803d;
+    --success-bg: #f0fdf4;
+    --warning-bg: #fffbeb;
+    --warning-text: #92400e;
+
+    --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f1f5f9;
+    color: var(--primary);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Layout ─── */
+  .page { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 240px; background: var(--background); border-right: 1px solid var(--border);
+    padding: 16px 0; flex-shrink: 0;
+  }
+  .sidebar-logo { padding: 0 16px 16px; font-weight: 700; font-size: 18px; color: var(--brand); display: flex; align-items: center; gap: 8px; }
+  .sidebar-logo svg { width: 24px; height: 24px; }
+  .sidebar-section { padding: 8px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tertiary-text); }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 14px; color: var(--secondary-text);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .sidebar-item:hover { background: var(--bg-hover); }
+  .sidebar-item.active { background: var(--bg-brand); color: var(--brand); font-weight: 500; }
+
+  .main { flex: 1; display: flex; flex-direction: column; }
+
+  .topbar {
+    height: 56px; background: var(--background); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 24px; gap: 16px;
+  }
+  .topbar-title { font-size: 16px; font-weight: 600; }
+
+  .content { flex: 1; padding: 24px 400px 24px 24px; overflow-y: auto; }  /* reservasi ruang panel preview */
+
+  /* ─── Tabs ─── */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .tab {
+    padding: 10px 16px; font-size: 14px; font-weight: 500; color: var(--secondary-text);
+    cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s;
+  }
+  .tab:hover { color: var(--primary); }
+  .tab.active { color: var(--brand); border-bottom-color: var(--brand); }
+
+  /* ─── Card ─── */
+  .card {
+    background: var(--background); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-header h3 { font-size: 14px; font-weight: 600; }
+  .card-body { padding: 20px; }
+
+  /* ─── Table ─── */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 10px 16px; font-size: 12px; font-weight: 600; color: var(--secondary-text); background: var(--bg-hover); border-bottom: 1px solid var(--border); }
+  td { padding: 12px 16px; font-size: 13px; border-bottom: 1px solid var(--bg-active); }
+  tr:hover td { background: var(--bg-hover); }
+
+  /* ─── Button ─── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 13px; font-weight: 500;
+    border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer; transition: all 0.15s;
+    font-family: inherit;
+  }
+  .btn-primary { background: var(--brand); color: white; }
+  .btn-primary:hover { background: var(--brand-hover); }
+  .btn-secondary { background: var(--background); color: var(--primary); border-color: var(--border); }
+  .btn-secondary:hover { background: var(--bg-hover); border-color: var(--border-hover); }
+  .btn-ghost { background: transparent; color: var(--secondary-text); }
+  .btn-ghost:hover { background: var(--bg-hover); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-danger { background: var(--critical-bg); color: var(--critical); border-color: var(--critical-border); }
+  .btn-danger:hover { background: #fee2e2; }
+
+  /* ─── Badge ─── */
+  .badge {
+    display: inline-flex; padding: 2px 8px; font-size: 11px; font-weight: 500;
+    border-radius: 9999px;
+  }
+  .badge-brand { background: var(--bg-brand); color: var(--brand); }
+  .badge-success { background: var(--success-bg); color: var(--success); }
+  .badge-warning { background: var(--warning-bg); color: var(--warning-text); }
+  .badge-neutral { background: var(--bg-active); color: var(--secondary-text); }
+
+  /* ─── Modal ─── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--background); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+    width: 560px; max-height: 85vh; display: flex; flex-direction: column;
+    transform: translateY(8px); transition: transform 0.2s;
+  }
+  .modal-overlay.show .modal { transform: translateY(0); }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 15px; font-weight: 600; }
+  .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+  .modal-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* ─── Form ─── */
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+  .form-label .required { color: var(--critical); margin-left: 2px; }
+  .form-hint { font-size: 12px; color: var(--secondary-text); margin-top: 4px; }
+  .form-error { font-size: 12px; color: var(--critical); margin-top: 4px; }
+
+  input[type="text"], select {
+    width: 100%; padding: 8px 12px; font-size: 13px; font-family: inherit;
+    border: 1px solid var(--input-border); border-radius: var(--radius-sm);
+    background: var(--background); color: var(--primary); transition: all 0.15s;
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus {
+    border-color: var(--input-focus); box-shadow: 0 0 0 3px rgba(21,93,252,0.1);
+  }
+  input[type="text"]::placeholder { color: var(--tertiary-text); }
+
+  /* ─── Chip Input ─── */
+  .chip-input-wrap {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 10px;
+    border: 1px solid var(--input-border); border-radius: var(--radius-sm);
+    background: var(--background); min-height: 38px; cursor: text; transition: all 0.15s;
+  }
+  .chip-input-wrap:focus-within { border-color: var(--input-focus); box-shadow: 0 0 0 3px rgba(21,93,252,0.1); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+    background: var(--bg-brand); color: var(--brand); border-radius: 4px;
+    font-size: 12px; font-weight: 500;
+  }
+  .chip .chip-remove {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 14px; height: 14px; border-radius: 50%; cursor: pointer;
+    font-size: 10px; line-height: 1; transition: all 0.15s;
+  }
+  .chip .chip-remove:hover { background: var(--brand-hover); color: white; }
+  .chip-input {
+    border: none; outline: none; font-size: 13px; font-family: inherit;
+    flex: 1; min-width: 120px; padding: 2px 0; background: transparent;
+  }
+  .chip-input::placeholder { color: var(--tertiary-text); }
+
+  /* ─── Topic Row ─── */
+  .topic-row {
+    border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px;
+    margin-bottom: 12px; transition: all 0.15s;
+  }
+  .topic-row:hover { border-color: var(--border-hover); }
+  .topic-row-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .topic-row-header .topic-name { font-size: 14px; font-weight: 500; }
+  .topic-row-header .topic-badge { font-size: 11px; }
+
+  /* ─── Widget Preview ─── */
+  .widget-preview-container {
+    position: fixed; bottom: 24px; right: 24px; z-index: 50;
+  }
+  .widget-bubble {
+    width: 56px; height: 56px; border-radius: 50%; background: var(--brand);
+    box-shadow: var(--shadow-lg); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .widget-bubble:hover { background: var(--brand-hover); transform: scale(1.05); }
+  .widget-bubble svg { width: 24px; height: 24px; color: white; }
+
+  .widget-window {
+    position: absolute; bottom: 68px; right: 0; width: 360px; height: 480px;
+    background: var(--background); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border); display: none; flex-direction: column; overflow: hidden;
+  }
+  .widget-window.show { display: flex; }
+  .widget-win-header {
+    background: var(--brand); color: white; padding: 16px 20px;
+    font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .widget-win-body { flex: 1; padding: 20px; overflow-y: auto; }
+  .widget-win-body h4 { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+
+  .topic-select-item {
+    padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md);
+    margin-bottom: 8px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 10px;
+  }
+  .topic-select-item:hover { border-color: var(--brand); background: var(--bg-brand); }
+  .topic-select-item .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); flex-shrink: 0; }
+  .topic-select-item .t-name { font-size: 13px; font-weight: 500; }
+  .topic-select-item .t-sub { font-size: 12px; color: var(--secondary-text); }
+
+  /* ─── Preview Domain Selector ─── */
+  .domain-selector {
+    position: fixed; top: 16px; right: 24px; z-index: 60;
+    background: var(--background); border: 1px solid var(--brand); border-radius: var(--radius-md);
+    padding: 10px 16px; box-shadow: var(--shadow-md); display: flex; align-items: center; gap: 10px;
+  }
+  .domain-selector label { font-size: 12px; font-weight: 600; color: var(--brand); white-space: nowrap; }
+  .domain-selector select { width: 200px; padding: 4px 8px; font-size: 12px; }
+
+  /* ─── Divider ─── */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* ─── Tooltip ─── */
+  .info-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; border-radius: 50%; background: var(--bg-active);
+    color: var(--secondary-text); font-size: 10px; font-weight: 700; cursor: help;
+  }
+
+  /* ═══ v1.5 SPEC SURFACES ═══ */
+
+  /* ─── Restriction indicator (FR-PATCH-022): topic chip in account list ─── */
+  .topic-chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+    background: var(--bg-active); color: var(--secondary-text); border-radius: 9999px;
+    font-size: 11px; font-weight: 500; position: relative; cursor: default;
+  }
+  .topic-chip.restricted { background: var(--bg-brand); color: var(--brand); }
+  .topic-chip .lock { font-size: 10px; }
+  .topic-chip .chip-tip {
+    position: absolute; top: calc(100% + 6px); left: 0; z-index: 40;
+    background: #111827; color: #fff; font-size: 11px; font-weight: 400;
+    padding: 6px 8px; border-radius: 6px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity 0.15s;
+  }
+  .topic-chip:hover .chip-tip { opacity: 1; }
+
+  /* ─── Inline validation under chip input (FR-PATCH-014 / SC 5.3) ─── */
+  .chip-input-wrap.invalid { border-color: var(--critical-border); box-shadow: 0 0 0 3px rgba(220,38,38,0.08); }
+  .field-error { font-size: 12px; color: var(--critical); margin-top: 4px; display: none; }
+  .field-error.show { display: block; }
+
+  /* ─── Warning banner: all topics restricted (SC 6.1) ─── */
+  .warning-banner {
+    display: none; align-items: flex-start; gap: 8px; margin-top: 12px;
+    padding: 10px 12px; border: 1px solid #fcd34d; border-radius: var(--radius-md);
+    background: var(--warning-bg); color: var(--warning-text); font-size: 12px; line-height: 1.45;
+  }
+  .warning-banner.show { display: flex; }
+  .warning-banner strong { font-weight: 600; }
+
+  /* ─── Normalization diff (SC 5.4) ─── */
+  .norm-output {
+    display: none; margin-top: 8px; padding: 8px 10px; border-radius: var(--radius-sm);
+    background: var(--bg-hover); border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+    color: var(--secondary-text); word-break: break-all;
+  }
+  .norm-output.show { display: block; }
+  .norm-output .norm-arrow { color: var(--brand); font-weight: 700; }
+  .norm-output .norm-fail { color: var(--critical); font-weight: 600; }
+
+  /* ─── Spec reference footer (traceability to PRD v1.5) ─── */
+  .spec-footer {
+    margin-top: 16px; padding: 12px 16px; border: 1px dashed var(--border);
+    border-radius: var(--radius-md); background: var(--bg-hover);
+    font-size: 11.5px; color: var(--secondary-text); line-height: 1.6;
+  }
+  .spec-footer b { color: var(--primary); font-weight: 600; }
+  .spec-footer code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+    background: var(--background); border: 1px solid var(--border);
+    padding: 1px 4px; border-radius: 4px;
+  }
+  .spec-footer ul { margin: 6px 0 0 16px; }
+  .spec-footer li { margin-bottom: 3px; }
+
+  /* ─── Origin chain visual (FR-PATCH-010/011) ─── */
+  .origin-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+  .origin-hop {
+    padding: 5px 10px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 500;
+    background: var(--background); border: 1px solid var(--border); color: var(--secondary-text);
+  }
+  .origin-hop.active { background: var(--bg-brand); border-color: var(--brand); color: var(--brand); }
+  .origin-arrow { color: var(--tertiary-text); font-size: 11px; }
+
+  /* ═══ TOPIC MASTER (base PRD FR-020..FR-024) ═══ */
+  .topic-name-cell { display: flex; align-items: center; gap: 8px; }
+  .topic-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--brand); flex-shrink: 0;
+  }
+  .topic-dot.off { background: var(--tertiary-text); }
+  .subtopic-list { display: flex; flex-wrap: wrap; gap: 5px; }
+  .subtopic-tag {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
+    background: var(--bg-hover); border: 1px solid var(--border); border-radius: 9999px;
+    font-size: 11px; color: var(--secondary-text);
+  }
+  .subtopic-tag .rm {
+    cursor: pointer; width: 12px; height: 12px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 10px;
+  }
+  .subtopic-tag .rm:hover { background: var(--critical-border); color: #fff; }
+  .usage-count {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--secondary-text);
+  }
+  .usage-count b { color: var(--primary); }
+  .usage-count .none { color: var(--tertiary-text); }
+  .usage-account { color: var(--brand); }
+
+  /* Expandable row */
+  .expand-btn {
+    width: 22px; height: 22px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--background); cursor: pointer; display: inline-flex; align-items: center;
+    justify-content: center; font-size: 10px; color: var(--secondary-text); transition: all 0.15s;
+    font-family: inherit; padding: 0;
+  }
+  .expand-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .expand-btn.open { background: var(--bg-brand); border-color: var(--brand); color: var(--brand); }
+  .topic-detail-row td { background: var(--bg-hover); padding: 0 16px 14px 50px; border-bottom: 1px solid var(--bg-active); }
+  .topic-detail-box { padding-top: 4px; }
+  .topic-detail-box h5 { font-size: 12px; font-weight: 600; color: var(--secondary-text); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+  .detail-account {
+    display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; margin-bottom: 6px;
+    background: var(--background); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 12px;
+  }
+  .detail-account .da-name { font-weight: 600; min-width: 180px; }
+  .detail-account .da-domains { display: flex; flex-wrap: wrap; gap: 4px; }
+
+  /* Impact warning box (EC-006: historical conversations keep old tags) */
+  .impact-box {
+    padding: 10px 12px; border-radius: var(--radius-md); font-size: 12px; line-height: 1.5;
+    border: 1px solid #fcd34d; background: var(--warning-bg); color: var(--warning-text); margin-bottom: 14px;
+  }
+  .impact-box.danger { border-color: var(--critical-border); background: var(--critical-bg); color: var(--critical); }
+  .impact-box b { font-weight: 600; }
+  .impact-list { margin: 8px 0 0 18px; }
+  .impact-list li { margin-bottom: 4px; }
+  .chip-sm {
+    display: inline-flex; padding: 1px 7px; border-radius: 9999px; font-size: 11px;
+    background: var(--bg-active); color: var(--secondary-text); margin-right: 4px;
+  }
+  .chip-sm.brand { background: var(--bg-brand); color: var(--brand); }
+
+  /* ═══ TOPIC PICKER di modal Akun Widget ═══ */
+  .picker-label {
+    font-size: 12px; font-weight: 600; color: var(--secondary-text);
+    text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px;
+  }
+  .topic-picker { display: flex; flex-direction: column; gap: 6px; }
+  .topic-pick {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--background); cursor: pointer; transition: all 0.15s;
+    font-family: inherit; color: var(--primary);
+  }
+  .topic-pick:hover { border-color: var(--brand); background: var(--bg-hover); }
+  .topic-pick.on { border-color: var(--brand); background: var(--bg-brand); }
+  .topic-pick .tp-check {
+    width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0;
+    border: 1px solid var(--border); background: var(--background);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: var(--tertiary-text);
+  }
+  .topic-pick.on .tp-check { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .topic-pick .tp-body { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+  .topic-pick .tp-name { font-size: 13px; font-weight: 500; }
+  .topic-pick .tp-sub { font-size: 11.5px; color: var(--secondary-text); }
+  .picker-empty {
+    padding: 16px; border: 1px dashed var(--border); border-radius: var(--radius-md);
+    font-size: 12px; color: var(--tertiary-text); text-align: center;
+  }
+  /* kolom referensi spec: jangan pecah dua baris */
+  .src-cell { white-space: nowrap; }
+  .src-cell code { white-space: nowrap; }
+  #topicUsageBody td, #topicTable td { vertical-align: top; }
+  /* kolom Aksi tabel topik: tombol sejajar, header rata kiri */
+  #topicTable td:last-child { white-space: nowrap; }
+  #topicTable td:last-child .btn { padding: 4px 8px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      SatuInbox
+    </div>
+    <div class="sidebar-section">Inbox</div>
+    <div class="sidebar-item">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Conversation
+    </div>
+    <div class="sidebar-item">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+      Ticket
+    </div>
+    <div class="sidebar-item">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Contact
+    </div>
+    <div class="sidebar-section">Settings</div>
+    <div class="sidebar-item">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Channels
+    </div>
+    <div class="sidebar-item active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Widget
+    </div>
+    <div class="sidebar-item">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      Team
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <span style="color:var(--secondary-text);font-size:14px">Settings</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--tertiary-text)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="topbar-title">Widget</span>
+    </div>
+
+    <div class="content">
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab" data-tab="settings" onclick="setTab('settings')">Pengaturan Widget</div>
+        <div class="tab" data-tab="topics" onclick="setTab('topics')">Topik</div>
+        <div class="tab active" data-tab="accounts" onclick="setTab('accounts')">Akun Widget</div>
+        <div class="tab" data-tab="form" onclick="setTab('form')">Formulir</div>
+      </div>
+
+      <!-- Widget Account Table -->
+      <div class="card" id="panelAccounts">
+        <div class="card-header">
+          <h3>Akun Widget</h3>
+          <button class="btn btn-primary" onclick="openModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Tambah Akun
+          </button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama Tampilan</th>
+                <th>Topik &amp; Domain</th>
+                <th>Status</th>
+                <th style="width:80px">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="accountTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ═══ TOPIC MASTER PANEL (base PRD FR-020..FR-024) ═══ -->
+      <div class="card" id="panelTopics" style="display:none">
+        <div class="card-header">
+          <h3>Topik &amp; Sub Topik</h3>
+          <button class="btn btn-primary" onclick="openTopicModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Tambah Topik
+          </button>
+        </div>
+
+        <div class="card-body" style="padding:14px 20px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:center">
+          <input type="text" id="topicSearch" placeholder="Cari nama topik atau sub topik…"
+                 style="max-width:320px" oninput="renderTopics()">
+          <span class="badge badge-neutral" id="topicCount">0 topik</span>
+          <span style="flex:1"></span>
+          <span class="form-hint" style="margin:0">
+            Tersimpan otomatis di browser ini
+          </span>
+          <button class="btn btn-secondary btn-sm" onclick="resetTopics()" title="Kembalikan ke data contoh awal">Reset data</button>
+        </div>
+
+        <div class="card-body" style="padding:0">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:34px"></th>
+                <th>Nama Topik</th>
+                <th>Sub Topik</th>
+                <th>Dipakai di</th>
+                <th style="width:150px">Dibuat</th>
+                <th style="width:120px">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="topicTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ═══ TOPIC USAGE PANEL (impact analysis, base PRD EC-006) ═══ -->
+      <div class="card" id="panelTopicUsage" style="display:none">
+        <div class="card-header">
+          <h3>Analisa Dampak Perubahan Topik</h3>
+          <button class="btn btn-secondary btn-sm" onclick="setTab('topics')">← Kembali ke daftar topik</button>
+        </div>
+        <div class="card-body" id="topicUsageBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Preview Selector (visitor domain only — widget tidak memilih akun) -->
+<div class="domain-selector">
+  <label>🌐 Domain pengunjung:</label>
+  <select id="previewDomain" onchange="updatePreview()">
+    <option value="toko-a.com">toko-a.com</option>
+    <option value="www.toko-a.com">www.toko-a.com</option>
+    <option value="toko-b.com">toko-b.com</option>
+    <option value="shop.toko-a.com">shop.toko-a.com</option>
+    <option value="shop.id.toko-a.com">shop.id.toko-a.com</option>
+    <option value="nottoko-a.com">nottoko-a.com</option>
+    <option value="lainnya.com">lainnya.com</option>
+    <option value="localhost:3000">localhost:3000</option>
+    <option value="http://Toko-A.com:8443/halaman?x=1">http://Toko-A.com:8443/halaman?x=1</option>
+    <option value="">(tidak ada domain → fail-open)</option>
+  </select>
+</div>
+
+<!-- Widget Preview -->
+<div class="widget-preview-container">
+  <div class="widget-window" id="widgetWindow">
+    <div class="widget-win-header">
+      <span>💬 Chat dengan kami</span>
+      <span style="font-size:12px;opacity:0.8;font-weight:400" id="widgetDomainLabel">toko-a.com</span>
+    </div>
+    <div class="widget-win-body">
+      <h4>Pilih topik:</h4>
+      <div id="topicList"></div>
+      <div id="noTopics" style="display:none;text-align:center;padding:24px 0;color:var(--secondary-text)">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--tertiary-text)" stroke-width="1.5" style="margin:0 auto 8px"><circle cx="12" cy="12" r="10"/><path d="M8 15s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        <div style="font-size:13px">Tidak ada topik untuk domain ini</div>
+      </div>
+    </div>
+  </div>
+  <div class="widget-bubble" onclick="toggleWidget()">
+    <svg id="widgetIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  </div>
+</div>
+
+<!-- Modal: Create/Edit Topic (base PRD FR-021..FR-023) -->
+<div class="modal-overlay" id="topicModalOverlay" onclick="closeTopicModalOutside(event)">
+  <div class="modal" style="width:520px">
+    <div class="modal-header">
+      <h3 id="topicModalTitle">Tambah Topik</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeTopicModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nama Topik <span class="required">*</span></label>
+        <input type="text" id="inputTopicName" placeholder="Contoh: Support Teknis"
+               oninput="updateTopicModalHints()">
+        <p class="form-hint">1–30 karakter. Dipakai sebagai tag conversation untuk routing (FR-026).</p>
+        <p class="field-error" id="topicNameError"></p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Sub Topik <span style="font-weight:400;color:var(--secondary-text)">(opsional)</span></label>
+        <p class="form-hint" style="margin-bottom:10px">
+          Tekan <b>Enter</b> atau koma untuk menambah. Maks 20 sub topik, masing-masing 1–30 karakter.
+        </p>
+        <div class="chip-input-wrap" id="subTopicWrap" onclick="document.getElementById('inputSubTopic').focus()">
+          <input class="chip-input" type="text" id="inputSubTopic"
+                 placeholder="Tambah sub topik…" onkeydown="handleSubTopicKey(event)"
+                 onblur="commitSubTopic()">
+        </div>
+        <p class="field-error" id="subTopicError"></p>
+      </div>
+
+      <div class="impact-box" id="topicUsedWarning" style="display:none;margin-bottom:0">
+        <b>⚠ Topik ini sudah dipakai pada akun widget berikut.</b>
+        <div id="topicUsedAccounts" style="margin-top:6px"></div>
+      </div>
+
+      <div class="spec-footer">
+        <b>Perilaku sesuai base PRD (v1.2)</b>
+        <ul>
+          <li><b>FR-021</b> — topik dibuat/diedit di sini, dipakai per widget account.</li>
+          <li><b>FR-023</b> — satu topik boleh punya banyak sub topik.</li>
+          <li><b>FR-026</b> — topik &amp; sub topik di-attach ke conversation sebagai tag.</li>
+          <li><b>EC-006</b> — conversation lama tetap memakai tag historis; perubahan hanya berlaku untuk conversation baru.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeTopicModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveTopic()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Create/Edit Widget Account -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Tambah Akun Widget</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nama Tampilan <span class="required">*</span></label>
+        <input type="text" id="inputDisplayName" placeholder="Contoh: Toko A — Customer Support">
+        <p class="form-hint">Nama yang akan dilihat oleh pengunjung widget.</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="form-group">
+        <label class="form-label">Topik &amp; Domain yang Diizinkan</label>
+        <p class="form-hint" style="margin-bottom:12px">
+          Atur topik dan domain yang diizinkan. <b>Kosongkan domain untuk menampilkan topik di semua website.</b>
+          Gunakan <code>*.domain.com</code> untuk semua subdomain. Tanpa <code>http://</code> dan tanpa port.
+        </p>
+
+        <div id="topicRows">
+          <!-- Dynamically populated -->
+        </div>
+
+        <div class="warning-banner" id="allRestrictedWarning">
+          <span>⚠️</span>
+          <div>
+            <strong>Semua topik dibatasi domain.</strong>
+            Widget tidak akan menampilkan pilihan topik pada website di luar daftar ini, dan pengunjung tidak bisa memulai chat dari form topik.
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="form-group">
+        <label class="form-label">Uji Normalisasi Domain <span style="font-weight:400;color:var(--secondary-text)">(opsional)</span></label>
+        <input type="text" id="normInput" placeholder="https://WWW.Toko-A.com:8443/halaman?x=1#frag"
+               oninput="runNormalizer()">
+        <p class="form-hint">Melihat bagaimana domain pengunjung dinormalisasi sebelum dicocokkan (protokol/port/path/trailing dot/www. dibuang).</p>
+        <div class="norm-output" id="normOutput"></div>
+      </div>
+
+      <div class="spec-footer">
+        <b>Perilaku sesuai PRD v1.5</b>
+        <ul>
+          <li><b>SC 1.1</b> — topik hanya muncul di domain yang di-set; tidak di-set = semua domain.</li>
+          <li><b>FR-014 / SC 5.3</b> — maks 10 entri, tanpa <code>/ : ? #</code> dan spasi, tolak <code>*</code>/<code>*.</code>, <code>*.IP</code>, dan IPv6.</li>
+          <li><b>SC 5.4</b> — normalisasi membuang protokol, port, path/query, trailing dot dan <code>www.</code>.</li>
+          <li><b>FR-020/021</b> — domain lama ter-seed saat edit dan tidak hilang saat menyimpan.</li>
+          <li><b>SC 6.1</b> — peringatan bila seluruh topik dibatasi.</li>
+        </ul>
+        <div class="origin-chain">
+          <span class="origin-hop active">embed script</span>
+          <span class="origin-arrow">→</span>
+          <span class="origin-hop active">iframe ?origin=</span>
+          <span class="origin-arrow">→</span>
+          <span class="origin-hop active">useSearchParams()</span>
+          <span class="origin-arrow">→</span>
+          <span class="origin-hop active">?domain=</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveAccount()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// PRD v1.5 — Widget Domain Topic Filter
+// SC 1.1 core rule · SC 5.1 matchDomain · SC 5.3 validation
+// SC 5.4 normalizeDomain · SC 6.1 all-restricted warning
+// FR-010/011 origin chain · FR-014/020/021/022
+// ═══════════════════════════════════════════════════════════════
+
+// ─── Data ───
+// Master topik (base PRD FR-020..FR-024). Sumber tunggal untuk tab Topik,
+// per-akun widget, dan preview. `sub` = daftar sub topik (FR-023).
+const SEED_TOPICS = [
+  { id: 't1', name: 'Umum', sub: 'Pertanyaan umum tentang produk',
+    subTopics: ['Informasi produk', 'Jam operasional'], createdAt: '2026-11-20T03:12:00' },
+  { id: 't2', name: 'Support Teknis', sub: 'Bantuan teknis & troubleshooting',
+    subTopics: ['Error login', 'Reset password'], createdAt: '2026-11-20T03:15:00' },
+  { id: 't3', name: 'Billing', sub: 'Pembayaran & tagihan', subTopics: [],
+    createdAt: '2026-11-21T09:40:00' },
+  { id: 't4', name: 'Kerjasama', sub: 'Partnership & bisnis', subTopics: [],
+    createdAt: '2026-11-22T14:05:00' },
+];
+
+const STORAGE_KEY = 'satuinbox.wdf.v1';
+
+// Muat dari localStorage supaya topik yang dibuat user tidak hilang saat reload.
+function loadTopics() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return SEED_TOPICS.map(t => ({ ...t, subTopics: [...t.subTopics] }));
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || !parsed.length) return SEED_TOPICS.map(t => ({ ...t, subTopics: [...t.subTopics] }));
+    return parsed;
+  } catch (e) {
+    return SEED_TOPICS.map(t => ({ ...t, subTopics: [...t.subTopics] }));
+  }
+}
+
+function persistTopics() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ALL_TOPICS)); } catch (e) { /* private mode */ }
+}
+
+let ALL_TOPICS = loadTopics();
+
+let currentTab = 'accounts';
+let editingTopicId = null;
+let subTopicDraft = [];
+
+let accounts = [
+  {
+    id: 'a1',
+    displayName: 'Toko A — Support',
+    topicDomains: {
+      't1': ['toko-a.com', '*.toko-a.com'],
+      't2': ['toko-a.com'],
+    }
+  },
+  {
+    id: 'a2',
+    displayName: 'Toko B — Help Center',
+    topicDomains: {
+      't1': ['toko-b.com'],
+      't3': [],  // tidak di-set = semua domain
+    }
+  }
+];
+
+let editingId = null;
+
+// ═══ SC 5.4 — normalizeDomain() ═══
+// Non-string / kosong → ''. IPv6 → ''. Buang scheme, port, path/query/hash,
+// trailing dot, lalu leading www.
+function normalizeDomain(raw) {
+  if (typeof raw !== 'string') return '';
+  let s = raw.trim().toLowerCase();
+  if (!s) return '';
+
+  if (s.startsWith('[')) return '';                        // IPv6 literal — unsupported
+
+  s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, '');            // drop scheme://
+  s = s.split(/[/?#]/)[0];                                  // drop path / query / fragment
+  s = s.replace(/:\d+$/, '');                               // drop :port
+  s = s.replace(/\.+$/, '');                                // drop trailing dot(s)
+  s = s.replace(/^www\./, '');                              // drop leading www.
+
+  return s;
+}
+
+const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+
+// ═══ SC 5.1 — matchDomain() ═══
+function matchDomain(domain, patterns) {
+  if (!patterns || patterns.length === 0) return true;    // FR-013 (4): not set = all domains
+
+  const d = normalizeDomain(domain);
+  if (!d) return true;                                     // FR-013 (5): unparseable = fail-open
+
+  return patterns.some(raw => {
+    const pattern = normalizeDomain(raw);
+    if (!pattern) return false;                            // empty pattern never matches
+
+    const dIsIp = IPV4.test(d);
+    const pIsIp = IPV4.test(pattern);
+
+    // IP literal on either side → exact compare only, wildcard not applied
+    if (dIsIp || pIsIp) return d === pattern;
+
+    // Wildcard prefix: *.domain.com → bare domain + any-depth subdomain
+    if (pattern.startsWith('*.')) {
+      const base = pattern.slice(2);
+      if (!base) return false;
+      return d === base || d.endsWith('.' + base);
+    }
+
+    return d === pattern;
+  });
+}
+
+// ═══ SC 5.3 — validation (server-side on save) ═══
+// Urutan: trim → lowercase → drop empty → de-duplicate → reject invalid → max 10
+function validateEntry(entry) {
+  if (entry.length > 253) return 'Domain tidak valid: maksimal 253 karakter';
+  if (/[/:?#]/.test(entry)) return 'Domain tidak valid: hostname saja, tanpa protokol/port/path';
+  if (/\s/.test(entry)) return 'Domain tidak valid: tidak boleh mengandung spasi';
+  if (entry === '*' || entry === '*.' || entry === '') return 'Domain tidak valid: tulis subdomainnya, contoh *.toko-a.com';
+  if (/^\*\.\d{1,3}(\.\d{1,3}){3}$/.test(entry)) return 'Wildcard tidak berlaku untuk alamat IP. Gunakan IP persis.';
+  if (entry.startsWith('[')) return 'Alamat IPv6 belum didukung. Gunakan domain atau IPv4.';
+  return null;
+}
+
+function findElement(selector) {
+  // robust to legacy `data-topic` and current `data-topic-row`
+  return document.querySelector(selector)
+      || document.querySelector('[data-topic-row="' + String(selector).replace(/[^a-z0-9]/gi, '') + '"]');
+}
+
+function addDomainToTopic(topicId, rawValue) {
+  const row = findElement(`.chip-input[data-topic="${topicId}"]`).closest('.topic-row');
+  const wrap = row.querySelector('.chip-input-wrap');
+  const errEl = row.querySelector('.field-error');
+
+  const entry = String(rawValue).trim().toLowerCase();
+  const clearError = () => { wrap.classList.remove('invalid'); errEl.classList.remove('show'); errEl.textContent = ''; };
+
+  if (!entry) { clearError(); return; }
+
+  const error = validateEntry(entry);
+  if (error) {
+    wrap.classList.add('invalid');
+    errEl.textContent = error;
+    errEl.classList.add('show');
+    return;
+  }
+  clearError();
+
+  // de-duplicate before counting
+  const existing = Array.from(wrap.querySelectorAll('.chip')).map(c => c.dataset.domain);
+  if (existing.includes(entry)) return;
+
+  // max 10 applies to the surviving list
+  if (existing.length >= 10) {
+    wrap.classList.add('invalid');
+    errEl.textContent = 'Maksimal 10 domain per topik';
+    errEl.classList.add('show');
+    return;
+  }
+
+  const chip = document.createElement('span');
+  chip.className = 'chip';
+  chip.dataset.domain = entry;
+  chip.innerHTML = `${entry}<span class="chip-remove" onclick="removeChip(event,'${topicId}','${entry}')">×</span>`;
+  wrap.insertBefore(chip, wrap.querySelector('input'));
+
+  refreshTopicBadge(row);
+  refreshRestrictedWarning();
+}
+
+// ─── Render Account Table (FR-022 restriction indicator) ───
+function renderTable() {
+  const tbody = document.getElementById('accountTable');
+  tbody.innerHTML = accounts.map(a => {
+    const chips = ALL_TOPICS
+      .filter(t => a.topicDomains[t.id] !== undefined)
+      .map(t => {
+        const domains = a.topicDomains[t.id] || [];
+        const restricted = domains.length > 0;
+        return `<span class="topic-chip ${restricted ? 'restricted' : ''}">
+          ${restricted ? '<span class="lock">🔒</span>' : ''}${t.name}
+          ${restricted ? `<span class="chip-tip">Dibatasi: ${domains.join(', ')}</span>` : ''}
+        </span>`;
+      }).join(' ');
+
+    const restrictedCount = ALL_TOPICS
+      .filter(t => (a.topicDomains[t.id] || []).length > 0).length;
+    const shownCount = ALL_TOPICS.filter(t => a.topicDomains[t.id] !== undefined).length;
+    const allRestricted = isAllTopicsRestricted(a.topicDomains);
+
+    // Status column: 3 distinct states, no empty cell.
+    let statusCell;
+    if (shownCount === 0) {
+      statusCell = `<span class="badge badge-neutral">Belum ada topik</span>`;
+    } else if (allRestricted) {
+      statusCell = `<span class="badge badge-warning" title="Semua topik dibatasi — widget tanpa entry point di luar daftar domain (EC-004)">⚠ Semua dibatasi</span>`;
+    } else if (restrictedCount > 0) {
+      statusCell = `<span class="badge badge-brand">${restrictedCount} dari ${shownCount} dibatasi</span>`;
+    } else {
+      statusCell = `<span class="badge badge-neutral">Semua website</span>`;
+    }
+
+    return `<tr>
+      <td style="font-weight:500">${a.displayName}</td>
+      <td><div style="display:flex;flex-wrap:wrap;gap:6px">${chips || '<span style="color:var(--tertiary-text);font-size:12px">Belum ada topik</span>'}</div></td>
+      <td>${statusCell}</td>
+      <td><span class="badge badge-success">Aktif</span></td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="editAccount('${a.id}')">Edit</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── Modal ───
+function openModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Tambah Akun Widget';
+  document.getElementById('inputDisplayName').value = '';
+  document.getElementById('normInput').value = '';
+  document.getElementById('normOutput').classList.remove('show');
+  renderTopicRows({});
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+// FR-020: seed existing allowedDomains on edit
+function editAccount(id) {
+  const a = accounts.find(x => x.id === id);
+  if (!a) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Edit Akun Widget';
+  document.getElementById('inputDisplayName').value = a.displayName;
+  document.getElementById('normInput').value = '';
+  document.getElementById('normOutput').classList.remove('show');
+  renderTopicRows(a.topicDomains);
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+// ─── Topic Rows in Modal ───
+function renderTopicRows(topicDomains) {
+  const container = document.getElementById('topicRows');
+  const selectedIds = new Set(Object.keys(topicDomains));
+
+  // FR-021: pilih topik dulu, baru atur domain per topik terpilih.
+  const picker = ALL_TOPICS.map(t => {
+    const on = selectedIds.has(t.id);
+    const domains = topicDomains[t.id] || [];
+    return `<button type="button" class="topic-pick ${on ? 'on' : ''}"
+              data-pick="${t.id}" onclick="toggleTopicPick('${t.id}')"
+              aria-pressed="${on}">
+      <span class="tp-check">${on ? '✓' : '+'}</span>
+      <span class="tp-body">
+        <span class="tp-name">${escapeHtml(t.name)}</span>
+        <span class="tp-sub">${escapeHtml(t.sub || '')}${getSubTopics(t.id).length ? ` · ${getSubTopics(t.id).length} sub topik` : ''}</span>
+      </span>
+      ${on && domains.length
+        ? `<span class="badge badge-brand" style="font-size:10px">${domains.length} domain</span>`
+        : ''}
+    </button>`;
+  }).join('');
+
+  // hanya topik yang dipilih yang mendapat baris pengaturan domain
+  const rows = ALL_TOPICS.filter(t => selectedIds.has(t.id)).map(t => {
+    const domains = topicDomains[t.id] || [];
+    const hasRestriction = domains.length > 0;
+    return `<div class="topic-row" data-topic-row="${t.id}">
+      <div class="topic-row-header">
+        <div>
+          <span class="topic-name">${escapeHtml(t.name)}</span>
+          <span style="font-size:12px;color:var(--secondary-text);margin-left:6px">${escapeHtml(t.sub || '')}</span>
+        </div>
+        <span class="badge ${hasRestriction ? 'badge-brand' : 'badge-neutral'} topic-badge">
+          ${hasRestriction ? `Terbatas (${domains.length} domain)` : 'Semua website'}
+        </span>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <div class="chip-input-wrap" onclick="this.querySelector('input').focus()">
+          ${domains.map(d => `<span class="chip" data-domain="${d}">${escapeHtml(d)}<span class="chip-remove" onclick="removeChip(event,'${t.id}','${d}')">×</span></span>`).join('')}
+          <input class="chip-input" type="text"
+                 placeholder="${hasRestriction ? 'Tambah domain…' : 'Ketik domain untuk membatasi…'}"
+                 data-topic="${t.id}"
+                 onkeydown="handleChipKey(event,'${t.id}')"
+                 onblur="commitPending(this,'${t.id}')">
+        </div>
+        <p class="field-error"></p>
+        <p class="form-hint">
+          ${hasRestriction
+            ? 'Kosongkan semua domain untuk menampilkan di semua website.'
+            : 'Kosong = tampil di semua website. Isi domain untuk membatasi.'}
+          &nbsp;Contoh: toko-a.com, *.toko-a.com &nbsp;
+          <span class="info-icon" title="Maks 10 domain. Gunakan *.domain.com untuk semua subdomain. Tanpa http:// dan tanpa port.">?</span>
+        </p>
+      </div>
+    </div>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="picker-label">Pilih topik untuk akun ini <span style="font-weight:400;color:var(--secondary-text)">(${selectedIds.size} dipilih)</span></div>
+    <div class="topic-picker">${picker || '<div style="color:var(--tertiary-text);font-size:12px">Belum ada topik di master. Tambah topik di tab Topik.</div>'}</div>
+    ${selectedIds.size
+      ? `<div class="picker-label" style="margin-top:16px">Atur domain per topik</div>${rows}`
+      : `<div class="picker-empty">Belum ada topik dipilih. Klik topik di atas untuk menambahkan.</div>`}
+  `;
+  refreshRestrictedWarning();
+}
+
+// ─── Topic picker (FR-021: pilih topik dulu) ───
+function collectCurrentTopicDomains() {
+  const out = {};
+  ALL_TOPICS.forEach(t => {
+    const row = document.querySelector(`[data-topic-row="${t.id}"]`);
+    if (!row) return;                       // topik tidak dipilih
+    out[t.id] = Array.from(row.querySelectorAll('.chip')).map(c => c.dataset.domain);
+  });
+  return out;
+}
+
+function toggleTopicPick(topicId) {
+  commitAllPendingInputs();
+  const current = collectCurrentTopicDomains();
+  if (current[topicId] !== undefined) {
+    delete current[topicId];
+  } else {
+    current[topicId] = [];                  // topik baru dipilih = semua domain dulu
+  }
+  renderTopicRows(current);
+  refreshRestrictedWarning();
+}
+
+function removeTopicPick(topicId) {
+  commitAllPendingInputs();
+  const current = collectCurrentTopicDomains();
+  delete current[topicId];
+  renderTopicRows(current);
+}
+
+function commitAllPendingInputs() {
+  document.querySelectorAll('.chip-input').forEach(inp => {
+    if (inp.value.trim()) {
+      const topicId = inp.dataset.topic;
+      inp.value.split(',').forEach(part => addDomainToTopic(topicId, part));
+      inp.value = '';
+    }
+  });
+}
+
+function handleChipKey(e, topicId) {
+  if (e.key === 'Enter' || e.key === ',' || e.key === 'Tab') {
+    if (!e.target.value.trim()) return;
+    if (e.key !== 'Tab') e.preventDefault();
+    addDomainToTopic(topicId, e.target.value);
+    e.target.value = '';
+  }
+  if (e.key === 'Backspace' && !e.target.value) {
+    const wrap = e.target.closest('.chip-input-wrap');
+    const chips = wrap.querySelectorAll('.chip');
+    if (chips.length) {
+      removeChip({ currentTarget: chips[chips.length - 1].querySelector('.chip-remove'), preventDefault(){}, stopPropagation(){} }, topicId, chips[chips.length - 1].dataset.domain);
+    }
+  }
+}
+
+// Accept comma-separated paste / blur commit
+function commitPending(input, topicId) {
+  if (!input.value.trim()) return;
+  input.value.split(',').forEach(part => addDomainToTopic(topicId, part));
+  input.value = '';
+}
+
+function removeChip(event, topicId, domain) {
+  if (event && event.stopPropagation) event.stopPropagation();
+  const row = document.querySelector(`[data-topic-row="${topicId}"]`);
+  const chip = row.querySelector(`.chip[data-domain="${domain}"]`);
+  if (chip) chip.remove();
+  row.querySelector('.chip-input-wrap').classList.remove('invalid');
+  const errEl = row.querySelector('.field-error');
+  errEl.classList.remove('show'); errEl.textContent = '';
+  refreshTopicBadge(row);
+  refreshRestrictedWarning();
+}
+
+function refreshTopicBadge(row) {
+  const count = row.querySelectorAll('.chip').length;
+  const badge = row.querySelector('.topic-badge');
+  if (count > 0) {
+    badge.className = 'badge badge-brand topic-badge';
+    badge.textContent = `Terbatas (${count})`;
+  } else {
+    badge.className = 'badge badge-neutral topic-badge';
+    badge.textContent = 'Semua website';
+  }
+}
+
+// ═══ SC 6.1 — all-topics-restricted warning (non-blocking) ═══
+// Rule only — testable without DOM. Non-blocking by design (MUST NOT block save).
+function isAllTopicsRestricted(topicDomains) {
+  const counts = ALL_TOPICS
+    .filter(t => topicDomains[t.id] !== undefined)
+    .map(t => (topicDomains[t.id] || []).length);
+  return counts.length > 0 && counts.every(n => n > 0);
+}
+
+function refreshRestrictedWarning() {
+  const live = {};
+  ALL_TOPICS.forEach(t => {
+    const row = document.querySelector(`[data-topic-row="${t.id}"]`);
+    if (row) live[t.id] = Array.from(row.querySelectorAll('.chip')).map(c => c.dataset.domain);
+  });
+  document.getElementById('allRestrictedWarning').classList.toggle('show', isAllTopicsRestricted(live));
+}
+
+// ═══ SC 5.4 — normalizer test bench ═══
+function runNormalizer() {
+  const raw = document.getElementById('normInput').value;
+  const out = document.getElementById('normOutput');
+  if (!raw.trim()) { out.classList.remove('show'); return; }
+  const norm = normalizeDomain(raw);
+  out.classList.add('show');
+  out.innerHTML = norm
+    ? `${escapeHtml(raw)} <span class="norm-arrow">→</span> <b>${escapeHtml(norm)}</b> &nbsp;<span style="color:var(--tertiary-text)">(dipakai sebagai ?domain=${escapeHtml(norm)})</span>`
+    : `${escapeHtml(raw)} <span class="norm-arrow">→</span> <span class="norm-fail">'' (tidak bisa dipakai → fail-open: semua topik tampil)</span>`;
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function saveAccount() {
+  const name = document.getElementById('inputDisplayName').value.trim();
+  if (!name) { alert('Nama tampilan wajib diisi'); return; }
+
+  // commit any text still sitting in an input
+  document.querySelectorAll('.chip-input').forEach(inp => {
+    if (inp.value.trim()) { commitPending(inp, inp.dataset.topic); }
+  });
+
+  const topicDomains = collectCurrentTopicDomains();   // hanya topik yang dipilih
+  if (!Object.keys(topicDomains).length) {
+    alert('Pilih minimal satu topik untuk akun widget ini');
+    return;
+  }
+
+  // SC 6.1 / R-08: warn once, never block the save.
+  if (isAllTopicsRestricted(topicDomains) && !confirm(
+    'Semua topik dibatasi domain. Widget tidak akan menampilkan pilihan topik pada website di luar daftar ini, ' +
+    'dan pengunjung tidak bisa memulai chat dari form topik.\n\nSimpan tetap?')) {
+    return;
+  }
+
+  if (editingId) {
+    const a = accounts.find(x => x.id === editingId);
+    a.displayName = name;
+    a.topicDomains = topicDomains;
+  } else {
+    accounts.push({ id: 'a' + Date.now(), displayName: name, topicDomains });
+  }
+
+  closeModal();
+  renderTable();
+  renderPreviewAccounts();
+  updatePreview();
+}
+
+// ─── Widget Preview ───
+function toggleWidget() {
+  const w = document.getElementById('widgetWindow');
+  w.classList.toggle('show');
+  if (w.classList.contains('show')) updatePreview();
+}
+
+function updatePreview() {
+  const rawDomain = document.getElementById('previewDomain').value;
+  const normalized = normalizeDomain(rawDomain);
+
+  // FR-PATCH-016 / §1.1: GET /account-channel/topics bersifat COMPANY-scoped.
+  // Widget yang dibuka tidak memilih satu akun — API mengembalikan gabungan
+  // topik dari SEMUA akun widget aktif yang allowed di domain pengunjung.
+  // Topik yang sama (topicId) dari beberapa akun muncul SEKALI.
+  const label = document.getElementById('widgetDomainLabel');
+  label.textContent = 'Semua akun widget · ' + (normalized || '(tanpa domain)');
+
+  const visibleTopics = [];
+  const seenTopicIds = new Set();
+  let droppedPairs = 0;
+  const perAccount = [];
+
+  accounts.forEach(acc => {
+    const kept = [];
+    ALL_TOPICS.forEach(t => {
+      const domains = acc.topicDomains[t.id];
+      if (domains === undefined) return;              // topik tidak ada di akun ini
+      if (matchDomain(rawDomain, domains)) {
+        kept.push(t.id);
+        if (!seenTopicIds.has(t.id)) {
+          seenTopicIds.add(t.id);
+          visibleTopics.push({ topic: t, domains });
+        }
+      } else {
+        droppedPairs++;
+      }
+    });
+    perAccount.push({ name: acc.displayName, kept: kept.length });
+  });
+
+  const topicList = document.getElementById('topicList');
+  const noTopics = document.getElementById('noTopics');
+
+  if (visibleTopics.length === 0) {
+    topicList.innerHTML = '';
+    topicList.style.display = 'none';
+    noTopics.style.display = 'block';
+  } else {
+    topicList.style.display = 'block';
+    noTopics.style.display = 'none';
+    topicList.innerHTML = visibleTopics.map(({ topic }) =>
+      `<div class="topic-select-item">
+        <div class="dot"></div>
+        <div style="flex:1">
+          <div class="t-name">${escapeHtml(topic.name)}</div>
+          <div class="t-sub">${escapeHtml(topic.sub || '')}</div>
+        </div>
+      </div>`
+    ).join('');
+  }
+
+  // debug strip under the list
+  let debug = document.getElementById('previewDebug');
+  if (!debug) {
+    debug = document.createElement('div');
+    debug.id = 'previewDebug';
+    debug.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:11px;color:var(--secondary-text);line-height:1.6';
+    document.querySelector('.widget-win-body').appendChild(debug);
+  }
+  const dupNote = perAccount.reduce((s, a) => s + a.kept, 0) - visibleTopics.length;
+  debug.innerHTML =
+    `domain mentah: <b>${escapeHtml(rawDomain || '(kosong)')}</b><br>` +
+    `setelah normalizeDomain(): <b>${escapeHtml(normalized || "''")}</b><br>` +
+    `topik tampil: <b>${visibleTopics.length}</b> (gabungan ${accounts.length} akun` +
+    (dupNote > 0 ? `, ${dupNote} duplikat topicId digabung` : '') + `)<br>` +
+    perAccount.map(a => `· ${escapeHtml(a.name)}: ${a.kept} topik allowed`).join('<br>') +
+    (droppedPairs ? `<br>${droppedPairs} pasangan topik-akun disembunyikan karena domain` : '') +
+    (dupNote > 0
+      ? '<br><span style="color:var(--tertiary-text)">Catatan prototype: nama topik yang sama digabung. Di API, response membawa accountChannelId sehingga asal akun tetap terlacak.</span>'
+      : '') +
+    (visibleTopics.length === 0
+      ? '<br><span style="color:var(--warning-text)">⚠️ Tidak ada topik untuk domain ini — widget tanpa entry point (EC-004)</span>'
+      : '');
+}
+
+// ─── Preview tidak lagi memilih akun: topik = gabungan semua akun ───
+function renderPreviewAccounts() {
+  // Tidak ada selector akun di preview. Fungsi dipertahankan agar pemanggil
+  // lama (saveAccount/resetTopics) tetap aman.
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOPIC MASTER — base PRD v1.2 (FR-020..FR-024, FR-026, EC-006)
+// ═══════════════════════════════════════════════════════════════
+
+// ─── Tab switching ───
+function setTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(el => {
+    el.classList.toggle('active', el.dataset.tab === tab);
+  });
+  const map = {
+    settings: null,        // belum digambarkan di prototype ini
+    accounts: 'panelAccounts',
+    topics: 'panelTopics',
+  };
+  ['panelAccounts', 'panelTopics', 'panelTopicUsage'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+  if (tab === 'usage') return;             // panel usage diatur openTopicUsage()
+  const target = map[tab];
+  if (target) {
+    document.getElementById(target).style.display = '';
+    if (tab === 'topics') renderTopics();
+  } else if (tab === 'settings' || tab === 'form') {
+    // tab lain belum diimplementasi di prototype ini — tampilkan hint
+    document.getElementById('panelAccounts').style.display = 'none';
+    document.getElementById('panelTopics').style.display = 'none';
+    let hint = document.getElementById('tabHint');
+    if (!hint) {
+      hint = document.createElement('div');
+      hint.id = 'tabHint';
+      hint.className = 'card';
+      hint.innerHTML = '<div class="card-body" style="text-align:center;color:var(--secondary-text);font-size:13px">' +
+        'Tab ini di luar scope prototype domain filter.<br>Gunakan tab <b>Akun Widget</b> atau <b>Topik</b>.</div>';
+      document.querySelector('.content').appendChild(hint);
+    }
+    hint.style.display = '';
+    return;
+  }
+  const h = document.getElementById('tabHint');
+  if (h) h.style.display = 'none';
+}
+
+// ─── Usage helpers (dipakai tab Topik + impact panel) ───
+function getTopicUsage(topicId) {
+  return accounts
+    .filter(a => a.topicDomains[topicId] !== undefined)
+    .map(a => ({ id: a.id, name: a.displayName, domains: a.topicDomains[topicId] || [] }));
+}
+
+function getSubTopics(topicId) {
+  const t = ALL_TOPICS.find(x => x.id === topicId);
+  return t && Array.isArray(t.subTopics) ? t.subTopics : [];
+}
+
+// ─── Render topic master table ───
+let expandedTopics = new Set();
+
+function renderTopics() {
+  const q = (document.getElementById('topicSearch').value || '').trim().toLowerCase();
+  const tbody = document.getElementById('topicTable');
+
+  const rows = ALL_TOPICS.filter(t => {
+    if (!q) return true;
+    return t.name.toLowerCase().includes(q) ||
+           (t.sub || '').toLowerCase().includes(q) ||
+           getSubTopics(t.id).some(s => s.toLowerCase().includes(q));
+  });
+
+  document.getElementById('topicCount').textContent =
+    `${rows.length} topik` + (q ? ` (filter)` : '');
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--tertiary-text);padding:28px">Tidak ada topik yang cocok.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(t => {
+    const usage = getTopicUsage(t.id);
+    const subs = getSubTopics(t.id);
+    const open = expandedTopics.has(t.id);
+
+    const usageCell = usage.length === 0
+      ? '<span class="usage-count"><span class="none">Belum dipakai akun mana pun</span></span>'
+      : `<span class="usage-count"><b>${usage.length}</b> akun
+           <span class="usage-account">${usage.map(u => '· ' + escapeHtml(u.name)).join(' ')}</span></span>`;
+
+    const subCell = subs.length
+      ? `<div class="subtopic-list">${subs.map((s, i) =>
+          `<span class="subtopic-tag">${escapeHtml(s)}<span class="rm" onclick="removeSubTopic('${t.id}',${i})" title="Hapus sub topik">×</span></span>`
+        ).join('')}</div>`
+      : '<span style="color:var(--tertiary-text);font-size:12px">—</span>';
+
+    const mainRow = `<tr>
+      <td><button class="expand-btn ${open ? 'open' : ''}" onclick="toggleTopicDetail('${t.id}')" title="Detail pemakaian">${open ? '▾' : '▸'}</button></td>
+      <td>
+        <div class="topic-name-cell">
+          <span class="topic-dot ${usage.length ? '' : 'off'}"></span>
+          <div>
+            <div style="font-weight:500">${escapeHtml(t.name)}</div>
+            <div style="font-size:11.5px;color:var(--secondary-text)">${escapeHtml(t.sub || '')}</div>
+          </div>
+        </div>
+      </td>
+      <td>${subCell}</td>
+      <td>${usageCell}</td>
+      <td style="font-size:11.5px;color:var(--secondary-text);white-space:nowrap">${fmtDate(t.createdAt)}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="openTopicModal('${t.id}')">Edit</button>
+        <button class="btn btn-ghost btn-sm" onclick="openTopicUsage('${t.id}')" title="Analisa dampak">Dampak</button>
+      </td>
+    </tr>`;
+
+    if (!open) return mainRow;
+
+    const detail = usage.length
+      ? usage.map(u => `<div class="detail-account">
+           <div class="da-name">${escapeHtml(u.name)}</div>
+           <div>
+             ${u.domains.length
+               ? `<div class="da-domains">${u.domains.map(d => `<span class="chip-sm brand">${escapeHtml(d)}</span>`).join('')}</div>
+                  <div style="font-size:11px;color:var(--secondary-text);margin-top:3px">Dibatasi ke ${u.domains.length} domain (PRD v1.5 SC 1.1)</div>`
+               : `<span class="chip-sm">Semua website</span>`}
+           </div>
+         </div>`).join('')
+      : `<div style="font-size:12px;color:var(--secondary-text)">Topik ini ada di master tapi belum di-assign ke akun widget mana pun — tidak akan muncul di widget sampai ditambahkan ke akun.</div>`;
+
+    return mainRow + `<tr class="topic-detail-row"><td colspan="6">
+        <div class="topic-detail-box">
+          <h5>Dipakai di akun widget (${usage.length})</h5>
+          ${detail}
+        </div>
+      </td></tr>`;
+  }).join('');
+}
+
+function toggleTopicDetail(topicId) {
+  if (expandedTopics.has(topicId)) expandedTopics.delete(topicId);
+  else expandedTopics.add(topicId);
+  renderTopics();
+}
+
+function removeSubTopic(topicId, index) {
+  const t = ALL_TOPICS.find(x => x.id === topicId);
+  if (!t || !t.subTopics) return;
+  const removed = t.subTopics.splice(index, 1)[0];
+  t.updatedAt = new Date().toISOString();
+  persistTopics();
+  renderTopics();
+  renderTopicRowsCache();
+  console.info(`Sub topik "${removed}" dihapus dari "${t.name}" (EC-006: conversation lama tetap pakai tag historis)`);
+}
+
+function resetTopics() {
+  if (!confirm('Kembalikan daftar topik ke data contoh awal? Topik yang Anda buat akan dihapus.')) return;
+  ALL_TOPICS = SEED_TOPICS.map(t => ({ ...t, subTopics: [...t.subTopics] }));
+  persistTopics();
+  expandedTopics.clear();
+  document.getElementById('topicSearch').value = '';
+  renderTopics();
+  renderTable();
+  renderPreviewAccounts();
+  updatePreview();
+}
+
+// ─── Topic modal ───
+function openTopicModal(topicId) {
+  editingTopicId = topicId || null;
+  const t = topicId ? ALL_TOPICS.find(x => x.id === topicId) : null;
+  subTopicDraft = t ? [...getSubTopics(t.id)] : [];
+
+  document.getElementById('topicModalTitle').textContent = t ? 'Edit Topik' : 'Tambah Topik';
+  document.getElementById('inputTopicName').value = t ? t.name : '';
+  document.getElementById('topicNameError').classList.remove('show');
+  document.getElementById('subTopicError').classList.remove('show');
+
+  renderSubTopicChips();
+  renderTopicUsedWarning();
+  document.getElementById('topicModalOverlay').classList.add('show');
+  setTimeout(() => document.getElementById('inputTopicName').focus(), 50);
+}
+
+function closeTopicModal() {
+  document.getElementById('topicModalOverlay').classList.remove('show');
+}
+function closeTopicModalOutside(e) {
+  if (e.target === document.getElementById('topicModalOverlay')) closeTopicModal();
+}
+
+function renderSubTopicChips() {
+  const wrap = document.getElementById('subTopicWrap');
+  const input = document.getElementById('inputSubTopic');
+  wrap.querySelectorAll('.subtopic-tag').forEach(el => el.remove());
+  subTopicDraft.forEach((s, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'subtopic-tag';
+    chip.dataset.sub = s;
+    chip.innerHTML = `${escapeHtml(s)}<span class="rm" onclick="removeSubTopicDraft(${i})">×</span>`;
+    wrap.insertBefore(chip, input);
+  });
+}
+
+function removeSubTopicDraft(i) {
+  subTopicDraft.splice(i, 1);
+  renderSubTopicChips();
+}
+
+function handleSubTopicKey(e) {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    commitSubTopic();
+  }
+}
+
+// FR-023: 1-30 karakter, maks 20 sub topik, unik
+function commitSubTopic() {
+  const input = document.getElementById('inputSubTopic');
+  const errEl = document.getElementById('subTopicError');
+  const raw = input.value;
+  if (!raw.trim()) { input.value = ''; return; }
+
+  let error = null;
+  raw.split(',').map(s => s.trim()).filter(Boolean).forEach(val => {
+    if (val.length > 30) { error = 'Sub topik maksimal 30 karakter'; return; }
+    if (subTopicDraft.includes(val)) return;                 // duplikat diabaikan
+    if (subTopicDraft.length >= 20) { error = 'Maksimal 20 sub topik per topik'; return; }
+    subTopicDraft.push(val);
+  });
+
+  input.value = '';
+  renderSubTopicChips();
+  errEl.textContent = error || '';
+  errEl.classList.toggle('show', Boolean(error));
+}
+
+function renderTopicUsedWarning() {
+  const box = document.getElementById('topicUsedWarning');
+  if (!editingTopicId) { box.style.display = 'none'; return; }
+  const usage = getTopicUsage(editingTopicId);
+  if (!usage.length) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  document.getElementById('topicUsedAccounts').innerHTML = usage
+    .map(u => `<div style="margin-top:3px">• <b>${escapeHtml(u.name)}</b> — ${
+      u.domains.length ? u.domains.join(', ') : 'semua website'}</div>`)
+    .join('');
+}
+
+function updateTopicModalHints() {
+  const val = document.getElementById('inputTopicName').value;
+  const errEl = document.getElementById('topicNameError');
+  let err = null;
+  if (val.trim().length > 30) err = 'Nama topik maksimal 30 karakter';
+  errEl.textContent = err || '';
+  errEl.classList.toggle('show', Boolean(err));
+}
+
+// FR-021: nama topik wajib unik
+function saveTopic() {
+  const name = document.getElementById('inputTopicName').value.trim();
+  const nameErr = document.getElementById('topicNameError');
+  const subErr = document.getElementById('subTopicError');
+
+  const fail = (el, msg) => { el.textContent = msg; el.classList.add('show'); };
+
+  if (!name) return fail(nameErr, 'Nama topik wajib diisi');
+  if (name.length > 30) return fail(nameErr, 'Nama topik maksimal 30 karakter');
+
+  const dup = ALL_TOPICS.find(t => t.id !== editingTopicId &&
+                                  t.name.toLowerCase() === name.toLowerCase());
+  if (dup) return fail(nameErr, 'Nama topik sudah dipakai topik lain');
+
+  // commit sisa teks di input sub topik
+  commitSubTopic();
+  if (subTopicDraft.length > 20) return fail(subErr, 'Maksimal 20 sub topik per topik');
+
+  if (editingTopicId) {
+    const t = ALL_TOPICS.find(x => x.id === editingTopicId);
+    t.name = name;
+    t.subTopics = [...subTopicDraft];
+    t.updatedAt = new Date().toISOString();
+  } else {
+    ALL_TOPICS.push({
+      id: 't' + Date.now(),
+      name,
+      sub: 'Topik baru',
+      subTopics: [...subTopicDraft],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  persistTopics();
+  closeTopicModal();
+  renderTopics();
+  renderTopicRowsCache();      // supaya modal Akun Widget lihat topik baru
+  renderTable();
+  renderPreviewAccounts();
+  updatePreview();
+}
+
+// ─── Impact panel (EC-006) ───
+function openTopicUsage(topicId) {
+  const t = ALL_TOPICS.find(x => x.id === topicId);
+  if (!t) return;
+  const usage = getTopicUsage(topicId);
+  const body = document.getElementById('topicUsageBody');
+
+  const affected = usage.length
+    ? `<div class="impact-box danger">
+         <b>Perubahan topik ini berdampak ke ${usage.length} akun widget.</b>
+         <ul class="impact-list">
+           ${usage.map(u => `<li><b>${escapeHtml(u.name)}</b> — ${
+             u.domains.length ? `domain: ${u.domains.map(d => `<span class="chip-sm brand">${escapeHtml(d)}</span>`).join('')}` : 'semua domain'}
+             </li>`).join('')}
+         </ul>
+         <div style="margin-top:8px">Rename/hapus topik akan mengubah daftar topik yang dilihat pengunjung pada akun-akun tersebut.</div>
+       </div>`
+    : `<div class="impact-box">
+         <b>Topik ini belum dipakai akun widget mana pun.</b>
+         Perubahan tidak berdampak ke widget sampai topik di-assign ke sebuah akun widget.
+       </div>`;
+
+  body.innerHTML = `
+    ${affected}
+    <table>
+      <thead><tr><th>Aspek</th><th>Perilaku</th><th>Sumber</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="font-weight:500">Conversation yang sudah ada</td>
+          <td>Tag topik/sub topik <b>historis tetap</b>. Rename tidak mengubah conversation lama.</td>
+          <td class="src-cell"><code>EC-006</code></td>
+        </tr>
+        <tr>
+          <td style="font-weight:500">Conversation baru</td>
+          <td>Memakai konfigurasi terbaru saat conversation dibuat.</td>
+          <td class="src-cell"><code>FR-026 / EC-006</code></td>
+        </tr>
+        <tr>
+          <td style="font-weight:500">Domain restriction</td>
+          <td>Bila topik di-set domain pada sebuah akun widget, visitor di luar domain tidak melihatnya.</td>
+          <td class="src-cell"><code>SC 1.1 (v1.5)</code></td>
+        </tr>
+        <tr>
+          <td style="font-weight:500">Routing inbox</td>
+          <td>Aturan routing yang membaca tag topik tetap berlaku; hanya nilai tag-nya yang berubah untuk conversation baru.</td>
+          <td class="src-cell"><code>FR-027</code></td>
+        </tr>
+        <tr>
+          <td style="font-weight:500">Sub topik</td>
+          <td>Sub topik ${getSubTopics(topicId).length
+            ? `saat ini: ${getSubTopics(topicId).map(s => `<span class="chip-sm">${escapeHtml(s)}</span>`).join('')}`
+            : 'belum ada'}. Sub topik ikut aturan parent saat difilter domain.</td>
+          <td class="src-cell"><code>FR-023 / FR-024</code></td>
+        </tr>
+      </tbody>
+    </table>`;
+
+  ['panelAccounts', 'panelTopics'].forEach(id => document.getElementById(id).style.display = 'none');
+  document.getElementById('panelTopicUsage').style.display = '';
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.tab === 'topics'));
+}
+
+// render ulang daftar topik di modal Akun Widget (dipakai setelah topik berubah)
+function renderTopicRowsCache() {
+  const modalOpen = document.getElementById('modalOverlay').classList.contains('show');
+  if (!modalOpen) return;
+  const current = {};
+  ALL_TOPICS.forEach(t => {
+    const row = document.querySelector(`[data-topic-row="${t.id}"]`);
+    if (row) current[t.id] = Array.from(row.querySelectorAll('.chip')).map(c => c.dataset.domain);
+  });
+  renderTopicRows(current);
+}
+
+// ─── Init ───
+renderTable();
+renderPreviewAccounts();
+renderTopics();
+updatePreview();
+</script>
+</body>
+</html>

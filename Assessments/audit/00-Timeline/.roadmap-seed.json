@@ -3238,6 +3238,36 @@
           2
         ]
       }
+    },
+    "Q1 2027|0": {
+      "versions": [
+        {
+          "id": 67,
+          "name": "prod-2.9.0",
+          "color": "#ec4899"
+        }
+      ],
+      "scope": {
+        "type": "months",
+        "months": [
+          0
+        ]
+      }
+    },
+    "Q1 2027|1": {
+      "versions": [
+        {
+          "id": 103,
+          "name": "prod-2.9.1",
+          "color": "#a78bfa"
+        }
+      ],
+      "scope": {
+        "type": "months",
+        "months": [
+          1
+        ]
+      }
     }
   },
   "roadmap_assignees_v1": {
@@ -3356,6 +3386,11 @@
       {
         "slug": "mobile-app",
         "name": "Mobile App",
+        "tier": "primary"
+      },
+      {
+        "slug": "rbac",
+        "name": "RBAC",
         "tier": "primary"
       }
     ],
@@ -4857,87 +4892,6 @@
       "impact": "H",
       "effort": "M",
       "testing": "M"
-    },
-    "4894": {
-      "testing": "H",
-      "effort": "M",
-      "impact": "H"
-    },
-    "4916": {
-      "impact": "M",
-      "effort": "M",
-      "testing": "M"
-    },
-    "4918": {
-      "testing": "M",
-      "effort": "M",
-      "impact": "L"
-    },
-    "5045": {
-      "testing": "M",
-      "effort": "M",
-      "impact": "M"
-    },
-    "5086": {
-      "impact": "M",
-      "effort": "H",
-      "testing": "H"
-    },
-    "5110": {
-      "testing": "M",
-      "effort": "M",
-      "impact": "L"
-    },
-    "5195": {
-      "impact": "H",
-      "effort": "M",
-      "testing": "M"
-    },
-    "5234": {
-      "impact": "H",
-      "effort": "M",
-      "testing": "L"
-    },
-    "5237": {
-      "testing": "M",
-      "effort": "M",
-      "impact": "L"
-    },
-    "5247": {
-      "testing": "M",
-      "effort": "M",
-      "impact": "L"
-    },
-    "5254": {
-      "impact": "L",
-      "effort": "L",
-      "testing": "L"
-    },
-    "5259": {
-      "impact": "H",
-      "effort": "H",
-      "testing": "H"
-    },
-    "5280": {
-      "impact": "L",
-      "effort": "L",
-      "testing": "L"
-    },
-    "5291": {
-      "testing": "M",
-      "effort": "M",
-      "impact": "M"
-    },
-    "5321": {
-      "effort": "M"
-    },
-    "5323": {
-      "effort": "M"
-    },
-    "5329": {
-      "impact": "H",
-      "effort": "H",
-      "testing": "H"
     }
   },
   "roadmap_op_estimate_v1": {

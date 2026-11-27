@@ -1627,12 +1627,16 @@ function RoadmapPage() {
   // detail-panel category override (any WP, keyed by opId). LOCAL only — OP has no category field.
   // Empty string clears the override → wpCategoryOf falls back to suggestCategory.
   const saveWpCategory = async (opId, cat) => {
+    // posisi row SEBELUM re-group (viewport px) — rmFollowWp hanya scroll kalau row benar-benar pindah grup
+    let beforeTop = null;
+    try { const el = document.querySelector('[data-rmwp="' + opId + '"]'); if (el) beforeTop = el.getBoundingClientRect().top; } catch (_) {}
     setMsDocs((prev) => {
       const cur = prev[opId] || { area: '', docs: [], createdAt: Date.now() };
       const next = { ...prev, [opId]: { ...cur, category: cat || '' } };
       saveRoadmapIDB(next, 'roadmap_ms_docs_v1');
       return next;
     });
+    rmFollowWp(opId, beforeTop);
   };
   // ── Fase 4: category vocab CRUD (modal Kelola Kategori). LOCAL only — OP tidak punya field kategori. ──
   // Persist full merged vocab + tombstone list ke roadmap_cfg_v1 (read-modify-write, key lain utuh).
@@ -1823,12 +1827,15 @@ function RoadmapPage() {
   const bulkSetCategory = (slug) => {
     const ids = Array.from(estSelect);
     if (!ids.length || !slug) return;
+    let beforeTop = null;
+    try { const el = document.querySelector('[data-rmwp="' + ids[0] + '"]'); if (el) beforeTop = el.getBoundingClientRect().top; } catch (_) {}
     setMsDocs((prev) => {
       const next = { ...prev };
       ids.forEach((id) => { next[id] = { ...(next[id] || {}), category: slug }; });
       try { saveRoadmapIDB(next, "roadmap_ms_docs_v1"); } catch (_) {}
       return next;
     });
+    rmFollowWp(ids[0], beforeTop);
   };
   // refresh snapshot WP terestimasi dari IDB (dipanggil saat section diaktifkan). dipakai untuk sembunyikan
   // checkbox pada row yang sudah ada estimasi + tentukan default-check (hanya yang belum diestimasi).
@@ -1983,6 +1990,24 @@ function RoadmapPage() {
     if (scrollToId != null) {
       setTimeout(() => { try { const el = document.querySelector('[data-rmwp="' + scrollToId + '"]'); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (_) {} }, 30);
     }
+  }, []);
+  // Follow task setelah edit yang memindahkan row antar grup (mis. ganti kategori): flash highlight +
+  // scroll ke posisi barunya — TANPA focus-filter. beforeTop = posisi row sebelum re-group (viewport px);
+  // viewport hanya ikut kalau row benar-benar pindah / keluar layar — kalau tidak, dibiarkan.
+  const rmFollowWp = React.useCallback((id, beforeTop) => {
+    setRmHiRel({ ids: new Set([String(id)]), ts: Date.now() });
+    if (rmHiTimer.current) clearTimeout(rmHiTimer.current);
+    rmHiTimer.current = setTimeout(() => setRmHiRel(null), 2200);
+    setTimeout(() => {
+      try {
+        const el = document.querySelector('[data-rmwp="' + id + '"]');
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const moved = beforeTop == null || Math.abs(r.top - beforeTop) > 8;
+        const hidden = r.top < 110 || r.bottom > window.innerHeight - 20;
+        if (moved || hidden) el.scrollIntoView({ block: "center", behavior: "smooth" });
+      } catch (_) {}
+    }, 80);
   }, []);
   const rmClearFocus = React.useCallback(() => { setRmFocusRel(null); setRmHiRel(null); }, []);
   // banner fokus (sticky atas) — muncul saat mode fokus parent-child aktif. Klik / ESC untuk keluar.

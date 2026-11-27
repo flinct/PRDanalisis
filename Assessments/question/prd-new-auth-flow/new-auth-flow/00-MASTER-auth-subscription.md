@@ -148,7 +148,7 @@ flowchart TD
 ## 4. Keputusan PM terkunci (ringkas)
 
 - **Paket (LOCKED 2026-11-04):** Basic 199k (2 member) · Pro 699k (3) · Business 1.499k (5) · Custom (sales). _Naming lama Flow/Connect/Command deprecated._
-- **MUV** (kuota 300/500/1000, overage Rp 300/visitor arrears, counter dedup **per PLATFORM** — `platformId`, PM 2026-11-09 A-13 follow-up — lalu dijumlah lintas platform; Rule A; 2 akun WhatsApp tenant sama = 1; MENURUNKAN billed MUV vs per-channel) · **add-on channel** Rp 300k (Basic&Pro) · **add-on akun channel** Rp 25k (semua tier) · **span-time** 1/6/12 (6→bayar 5, 12→bayar 11). Broadcast Rp 100/pesan TETAP.
+- **MUV** (kuota 300/500/1000, overage Rp 300/visitor arrears, counter dedup **per PLATFORM** — `platformId`, PM 2026-11-09 A-13 follow-up — lalu dijumlah lintas platform; Rule A; 2 akun WhatsApp tenant sama = 1; MENURUNKAN billed MUV vs per-channel) · **add-on channel** Rp 300k (Basic&Pro) · **add-on akun channel** Rp 25k (semua tier) · **span-time** 1/6/12 (6→bayar 5, 12→bayar 10). Broadcast Rp 100/pesan TETAP.
 - **D-P2-1:** non-custom skip approval total. **D-P5-1:** expired/suspended → hanya OWNER bisa login; MEMBER force-logout + blok login. **D-P6:** custom REPLACE paket B2C.
 - **Keputusan PM 2026-11-06 (batch 2):** OQ-P4-3 LOCKED (paket sama = renewal; ganti paket = engine upgrade existing) · OQ-P4-4 LOCKED (timeout APIBayar, dengan TTL SatuInbox sebagai safety net) · OQ-P5-2 LOCKED (banner grace copy berbeda, "bayar dalam N hari") · OQ-P5-3 LOCKED (gate cache TTL 60s).
 - **Keputusan PM 2026-11-06 (batch 3):**

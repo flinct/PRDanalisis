@@ -1,0 +1,71 @@
+# Langganan & Harga
+
+> Pengaturan · dev · `langganan`
+
+Langganan, tagihan, dan add-on dikelola di halaman Langganan di dalam aplikasi. Dokumentasi ini sengaja tidak menjabarkan angka harga — angka berubah, dan dokumentasi yang memuat angka akan cepat usang.
+
+Audiens: Owner · Admin · Acuan: 2 berkas sumber · Ditulis 25 Nov 2026 · Belum diverifikasi dev-app
+## Apa itu Langganan
+
+Pengaturan paket, tagihan, dan add-on untuk organisasi Anda. Halaman ini menjelaskan cara kerjanya; angka harga selalu diambil dari halaman Langganan di aplikasi.
+
+## Kenapa harga tidak ada di dokumentasi
+
+Harga, paket, dan kuota adalah informasi komersial yang dikelola di satu tempat: halaman Langganan. Kalau angka yang sama ditulis di dua tempat, salah satunya pasti tertinggal saat harga berubah. Karena itu dokumentasi hanya menjelaskan **cara kerjanya**, dan tombol di bawah mengarahkan Anda ke halaman yang selalu terbaru.
+
+Harga dan paket tidak dijabarkan di dokumentasi.
+Lihat harga & paket]
+
+## Yang ada di halaman Langganan
+
+| Bagian | Isi |
+| --- | --- |
+| Paket aktif | Nama paket, periode tagihan, dan tanggal perpanjangan |
+| Add-on aktif | Channel atau fitur tambahan yang sedang berjalan, beserta jumlahnya |
+| Kuota | Pemakaian terhadap batas paket (mis. pelanggan unik bulanan) |
+| Riwayat tagihan | Daftar invoice dan status pembayarannya |
+| Metode pembayaran | Cara pembayaran yang tersimpan dan bisa diganti |
+| Perubahan paket | Naik/turun paket dengan perhitungan prorata |
+
+## Bagaimana perubahan paket dihitung
+
+Saat paket berubah di tengah periode, biaya dihitung secara **prorata**: sisa periode paket lama dan sisa periode paket baru diperhitungkan, bukan ditagih penuh dua kali. Konfirmasi selalu ditampilkan sebelum perubahan diterapkan.
+
+> **Naik vs turun paket** — Naik paket biasanya berlaku segera setelah pembayaran; turun paket berlaku pada periode berikutnya. Ini mencegah pemakaian fitur premium berlanjut setelah paketnya turun.
+
+## Add-on channel
+
+Beberapa channel dihitung sebagai add-on per akun per bulan. Menambah akun channel menambah baris tagihan; menghapusnya menghentikan tagihan berikutnya. Besaran biaya per channel tidak dijabarkan di sini — lihat halaman harga.
+
+## Kuota dan kelebihannya
+
+Sebagian paket membatasi pemakaian (mis. jumlah pelanggan unik per bulan). Bila pemakaian melewati batas, kelebihan dihitung menurut aturan paket Anda dan muncul sebagai baris tersendiri pada tagihan berikutnya. Pantau bagian Kuota agar tidak terkejut di akhir periode.
+
+## Bila pembayaran gagal
+- Invoice tetap bisa dibayar ulang dari daftar tagihan.
+- Selama belum dibayar, paket bisa memasuki masa tenggang sebelum fitur dibatasi.
+- Hubungi Admin organisasi Anda — hanya peran tertentu yang bisa mengubah metode pembayaran.
+
+## Catatan tentang halaman ini
+
+Dokumentasi ini tidak bisa menjawab pertanyaan seperti "berapa biaya untuk 5 nomor" secara pasti, karena jawabannya bergantung pada paket dan add-on yang aktif di organisasi Anda. Halaman Langganan menampilkan angka yang berlaku untuk akun Anda.
+
+## Pesan yang mungkin muncul
+
+| Pesan | Kapan muncul |
+| --- | --- |
+| Failed to process payment | Pembayaran tagihan gagal diproses |
+| We could not open the payment. Please try again later. | Halaman pembayaran tidak bisa dibuka |
+| Please enter a voucher code | Kode voucher dikosongkan padahal memilih voucher |
+| Voucher tidak valid | Kode voucher tidak dikenali |
+
+## Sumber data halaman ini
+
+Isi halaman ini disusun dari berkas berikut di repositori (bukan dari ingatan umum). Periksa berkasnya langsung bila Anda butuh detail lebih dalam.
+- `Feature List/satuinbox-feature-list.md`
+
+## Halaman terkait
+- [Organisasi & API Key](organisasi.md)
+- [Ringkasan Channel](channel-ringkasan.md)
+- [Analitik per Peran](analitik-role.md)
+- [Peran & Hak Akses](peran-akses.md)

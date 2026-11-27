@@ -3,8 +3,8 @@
 > **Artifact Type:** Change Intake Brief (Phase 0, GOVERNED — money path)
 > **Source Request:** User chat 2026-11-04 (12 butir) + folder `PRD/Auth/new-auth-flow/new-auth-flow`
 > **Artifact Path:** `Assessments/audit/subscription/subscription-muv-addon-spantime-change-intake-brief.md`
-> **Version:** `v1.0`
-> **Previous Version:** `none`
+> **Version:** `v1.3`
+> **Previous Version:** `v1.2` (arsip: `versions/subscription-muv-addon-spantime-change-intake-brief-v1.2.md`)
 > **Rules Applied:** `Rules/core/change-management.md`, `Rules/core/task-router.md`, `Rules/core/analysis-and-risk.md`, `Rules/profiles/satuinbox.yml`
 > **Supporting Context:** `Memory/global-memory.md`, impact review `2026-11-04-muv-addon-spantime-change-intake.md`
 > **Tanggal Intake:** 2026-11-04
@@ -16,6 +16,9 @@
 - Initial version. Lahir dari request subscription baru (MUV/add-on/span-time) yang **me-reverse** sebagian keputusan LOCK PM 2026-10-29.
 - **5 keputusan konflik + 2 turunan sudah di-LOCK PM (2026-11-04)** — lihat §7. Scope dikunci.
 - Routing: **PATCH + REWRITE sebagian** corpus `subscribtion-new/` + P4 + design-spec + canvas.
+- **v1.1 (2026-11-18):** revisi PM — skema span-time 12 bln: bayar 11 → **bayar 10** (hemat 2 bulan). Scope & keputusan lain tidak berubah.
+- **v1.2 (2026-11-19):** keputusan PM — (a) **MUV overage = Rp 200.000 / 1000 MUV** (sebelumnya Rp 300/visitor); (b) **kuota channel premium gratis per tier** (Basic 1 · Pro 2 · Business semua) menggantikan "WA Web + 1 semua tier" (FR-116/AC-16/A4 direvisi); pemilihan **opsional** (bisa ditunda ke halaman Langganan) dan **terkunci** setelah dipilih; (c) **WA API tidak ditawarkan di Basic (on hold)**; (d) halaman onboarding "Aktifkan Channel + Add-on" digabung menjadi satu halaman **Benefit & add-on**; (e) PPN = config global 0% (tidak ada perubahan PRD, hanya konfirmasi). Scope lain tidak berubah.
+- **v1.3 (2026-11-19):** keputusan PM — (a) **grace period 14 hari** setelah endDate (mengganti 10 hari di P5/BE dan "+7" di S3 A-8); (b) setelah grace habis owner **bisa login tapi dipaksa ke pilih/perpanjang paket**; (c) **layar Perpanjang paket** (CTA banner H-10 / masa tenggang / halaman terkunci) menjadi bagian flow; (d) banner **masa tenggang** (menutup OQ-P5-2). Scope lain tidak berubah. **Dampak BE:** `SUBSCRIPTION_GRACE_PERIOD_DAYS` (`subscription.constant.ts:70`, `:103`) dan jadwal expiry/reminder harus ikut 14 hari.
 
 ---
 
@@ -75,12 +78,14 @@
 
 ### 4.1 In Scope
 - Naming **Basic/Pro/Business** (+ Custom tetap) — ganti Flow/Connect/Command di corpus + canvas.
-- **MUV**: kuota free 300 / Basic 300 / Pro 500 / Business 1000; overage **Rp 300/visitor**; sumber **semua channel**; model **post-paid arrears** (invoice periode berikut).
+- **MUV**: kuota free 300 / Basic 300 / Pro 500 / Business 1000; overage **Rp 200/visitor**; sumber **semua channel**; model **post-paid arrears** (invoice periode berikut).
 - **Add-on channel** (buka jenis saluran: IG/WA API/FB/Email/Widget) **Rp 300k** — **Basic & Pro saja**.
 - **Add-on akun channel** (tambah >1 akun dalam 1 channel) **Rp 25k** — **semua tier**.
 - **Add-on member** (existing, per tier 99/149/199k) — dimasukkan ke flow add-on.
-- **Span-time** 1/6/12 bulan; 6 bln → bayar 5; 12 bln → bayar 11 (diskon prabayar).
-- **Flow add-on**: onboarding (pilih paket → tawarkan add-on → bayar) + in-app menu add-on (member & channel).
+- **Span-time** 1/6/12 bulan; 6 bln → bayar 5; 12 bln → bayar 10 (diskon prabayar; revisi PM 2026-11-18 — sebelumnya bayar 11).
+- **Flow add-on**: onboarding (pilih paket → halaman **Benefit & add-on** → bayar) + in-app menu add-on (member & channel).
+- **Kuota channel premium gratis (v1.2)**: Basic 1 · Pro 2 · Business semua; opsional; dipilih sekali, terkunci; peringatan saat klik bayar (S1 §11.2, FR-116/117/119).
+- **Grace 14 hari + banner masa tenggang + layar Perpanjang paket + lock pasca-grace (v1.3)**: P5-N13/N14, P4-N15, S3 FR-309/310.
 
 ### 4.2 Out of Scope
 - Harga base paket berubah — **TETAP 199/699/1.499k** (locked).
@@ -110,7 +115,7 @@
 
 ### Early Blast-Radius Notes
 - **Track B (MUV)** = subsistem counter unique-visitor semua channel + overage arrears billing = paling berat, money path.
-- **Track D (span-time)** = proration & renewal engine harus handle prabayar multi-bulan (5/11) + PPN atas net.
+- **Track D (span-time)** = proration & renewal engine harus handle prabayar multi-bulan (5/10) + PPN atas net.
 - Naming (A) = config/seed + canvas text, paling ringan.
 - Add-on (C) = quota type baru (channel/akun) + 2 surface flow (onboarding + in-app).
 
@@ -146,6 +151,12 @@ Keputusan konflik LOCK sudah ditutup PM (§7). Engine subscription data-driven �
 | OQ-10 | PPN atas harga penuh atau net (span-time prepay + add-on + MUV) | ASSUMED PPN atas net; MUV arrears taxable | No | Finance |
 | OQ-11 | Span-time prepay: upgrade/downgrade/cancel di tengah komitmen 6/12 bln | **OPEN** — proration & refund policy | **Yes** | PM |
 | OQ-12 | Business tier: add-on akun channel saja (channel sudah unlimited)? | ASSUMED ya | No | PM |
+| OQ-13 | Format MUV overage "Rp 200.000 / 1000 MUV": **linear per visitor** (Rp 200 × selisih) atau **per blok 1000 dibulatkan ke atas**? | **ASSUMED linear (Rp 200/visitor)** — PM konfirmasi sebelum Gate A | Yes (money) | PM |
+| OQ-14 | WA API di Basic: **ON HOLD** (tidak ditawarkan gratis maupun add-on). Kapan dibuka & dengan harga berapa? | **LOCKED sementara: hold (PM 2026-11-19)**; dibuka lewat config, tanpa ubah PRD struktur | No | PM |
+| OQ-15 | Kuota channel gratis opsional & terkunci: bila owner **tidak pernah memilih**, apakah kuota kedaluwarsa/hangus saat renewal, atau tetap tersedia selama paket aktif? | **ASSUMED tetap tersedia selama paket aktif** — PM konfirmasi | No | PM |
+| OQ-16 | **Perpanjangan menumpuk** di ujung masa aktif (endDate + durasi, sisa hari tidak hangus; saat expired dihitung dari hari ini) atau reset dari tanggal bayar? | **ASSUMED menumpuk** — PM konfirmasi | Yes (money) | PM |
+| OQ-17 | Hari yang terpakai di masa tenggang: **gratis (tidak ditagih)** dan tidak menambah masa aktif baru? | **ASSUMED gratis** — PM konfirmasi | Yes (money) | PM |
+| OQ-18 | Status pasca-grace: P5 menyebut **EXPIRED**, S3 menyebut **suspended** (state terpisah dari `expired` manual SuperAdmin). Disatukan jadi satu istilah? | **ASSUMED setara untuk gating** (non-ACTIVE → route-lock); penamaan final = Eng | No | PM + Eng |
 
 > **Catatan:** OQ-09 & OQ-11 masih blocking untuk track B & D (money). Track A (naming) & C (add-on member/akun flow) bisa jalan duluan.
 
@@ -180,3 +191,6 @@ Keputusan konflik LOCK sudah ditutup PM (§7). Engine subscription data-driven �
 | Date | Change | Author |
 |------|--------|--------|
 | 2026-11-04 | Initial brief; 7 keputusan konflik LOCK ditutup PM | Analyst |
+| 2026-11-19 | Revisi PM (v1.3): grace 14 hari; pasca-grace owner login tapi dipaksa pilih/perpanjang paket; layar Perpanjang paket; banner masa tenggang. PRD terdampak: P5 v0.2, S3 v0.2, P4 v0.4, induk v0.4, design-spec v1.4 / in-app v1.5, index v0.4, test-plan v0.4, matrix v0.3 | PM (Dany Christian) |
+| 2026-11-19 | Revisi PM: MUV overage Rp 200.000/1000 MUV; kuota channel premium gratis per tier (Basic 1 / Pro 2 / Business semua), opsional + terkunci + peringatan saat bayar; WA API Basic hold; Benefit & add-on jadi satu halaman; PPN tetap config 0%. PRD terdampak: S1 v0.4, PRD induk v0.3, S4 v0.3, S6 v0.3, P4 v0.3, design-spec v1.3 / in-app v1.4, index v0.3, test-plan v0.3 | PM (Dany Christian) |
+| 2026-11-18 | Revisi PM: span-time 12 bln bayar 11 → bayar 10 (hemat 2 bulan); FR-115 & turunan (S1/S6/P4/design-spec/test-plan/TRD) disesuaikan | PM (Dany Christian) |

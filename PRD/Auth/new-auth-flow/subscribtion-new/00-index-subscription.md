@@ -3,7 +3,7 @@
 > **Artifact Type:** Sub-PRD suite index + dependency map
 > **Owner:** PM: Dany Christian | **Eng Lead:** Naftal Yunior
 > **Path:** `PRD/Auth/new-auth-flow/subscribtion-new/00-index-subscription.md`
-> **Version:** `v0.2` | **Previous:** v0.1 | **Tanggal:** 2026-11-04 | **Status:** Draft (PRE-FREEZE)
+> **Version:** `v0.4` | **Previous:** v0.3 | **Tanggal:** 2026-11-19 | **Status:** Draft (PRE-FREEZE)
 > **PRD induk:** `PRD-subscription-redesign.md` (sumber FR lengkap; sub-PRD ini pecahannya per workstream).
 
 ---
@@ -13,7 +13,11 @@ Semua sub-PRD = **PRE-BRIEF** (bypass `change_intake_brief`/`reviewer_gates`/`re
 
 **Naming LOCKED (PM 2026-11-04):** Basic (199k) · Pro (699k) · Business (1.499k) · Custom (sales). Sebelumnya Flow/Connect/Command.
 
-**Perubahan 2026-11-04 (money path):** +MUV (kuota 300/500/1000, overage Rp 300/visitor post-paid arrears, sumber semua channel), +add-on channel (Rp 300k Basic&Pro) & akun channel (Rp 25k semua tier), +span-time 1/6/12 bln (6→bayar 5, 12→bayar 11). Broadcast Rp 100/pesan **TETAP** (entity terpisah). Brief: `Assessments/audit/subscription/subscription-muv-addon-spantime-change-intake-brief.md`.
+**Perubahan 2026-11-04 (money path):** +MUV (kuota 300/500/1000, overage Rp 200/visitor post-paid arrears, sumber semua channel), +add-on channel (Rp 300k Basic&Pro) & akun channel (Rp 25k semua tier), +span-time 1/6/12 bln (6→bayar 5, 12→bayar 10). Broadcast Rp 100/pesan **TETAP** (entity terpisah). Brief: `Assessments/audit/subscription/subscription-muv-addon-spantime-change-intake-brief.md`.
+
+**Perubahan 2026-11-19:** MUV overage → Rp 200.000 / 1000 MUV; kuota channel premium gratis per tier (Basic 1 / Pro 2 / Business semua), opsional + terkunci (S1 v0.4 FR-116/117/119); WA API Basic on hold; onboarding Benefit & add-on jadi satu halaman. Brief v1.2.
+
+**Perubahan 2026-11-19 (Brief v1.3):** grace period **14 hari** (config; S3 FR-309, A-8) menggantikan 10/+7; pasca-grace owner login tapi dipaksa pilih/perpanjang paket (P5-N14); layar **Perpanjang paket** (P4-N15, S3 FR-310); banner masa tenggang (P5-N13).
 
 **Design (in-app):** `design-spec-subscription-inapp.md` (v1.1, sinkron canvas 2026-10-30) — **6 screen pen ada**: Subscription Page overview `BMIQW` · Manage Paket grid `RHLV9` · Wallet & Top Up (modal popup) `XwnuQ` · Custom Provisioning `b7uvTJ` · Cancel `d7A0o` · Proration `wG7SQ`. **Hilang vs v1.0:** Upgrade/Downgrade (di-superseded grid `RHLV9`), Invoice & Billing, Dunning/Suspend — kandidat rebuild. Surface onboarding (pilih paket/bayar) ada di `../design-spec/auth-subscription-design-spec.md`.
 

@@ -1,0 +1,407 @@
+{
+ "checked_at": "2026-11-27",
+ "env": "https://dev-app.satuinbox.com (id locale)",
+ "account": "cekerayam01 (admin)",
+ "nav_modules": [
+  "/conversation",
+  "/ticketing",
+  "/broadcast/messages",
+  "/statistic",
+  "/contacts",
+  "/leads",
+  "/notification",
+  "/settings/organization/general"
+ ],
+ "settings_subnav": {
+  "organization": [
+   "general",
+   "roles",
+   "members",
+   "shift-hours",
+   "tags",
+   "change-password",
+   "active-sessions",
+   "change-email"
+  ],
+  "inbox": [
+   "team-inbox",
+   "assignments",
+   "macros",
+   "tickets",
+   "sla",
+   "csat"
+  ],
+  "channels": [
+   "widget",
+   "whatsapp-web",
+   "addon"
+  ],
+  "subscriptions": [
+   "overview",
+   "billing"
+  ],
+  "notification": [
+   "preferences"
+  ],
+  "developer": [
+   "webhook",
+   "shipping-credentials",
+   "sync-contact"
+  ]
+ },
+ "findings": {
+  "inbox_nav_labels": [
+   "Kotak Pesan Anda",
+   "Belum Ditugaskan",
+   "Semua",
+   "Spam",
+   "Berbintang",
+   "Folder Sampah"
+  ],
+  "inbox_missing_vs_doc": [
+   "Ditutup"
+  ],
+  "inbox_extra_vs_doc": [
+   "Folder Sampah (Trash)",
+   "Saluran",
+   "Kotak Masuk Tim"
+  ],
+  "api_key_location": "Settings > Organization > Umum (inline section 'Kunci API'), BUKAN halaman terpisah",
+  "tag_page_label": "Penanda",
+  "shift_page_label": "Jam Shift",
+  "ticket_list_has_sentiment_column": true,
+  "ticket_list_kpi_cards": [
+   "Semua tiket",
+   "Tiket Baru",
+   "Butuh respons",
+   "Sedang diproses",
+   "Lewat SLA",
+   "Selesai",
+   "Snoozed"
+  ],
+  "analytics_tabs": [
+   "Percakapan",
+   "Tiket",
+   "Ketanggapan",
+   "Performa Anggota",
+   "Siaran",
+   "Pengunjung unik per bulan",
+   "Laporan Offline"
+  ],
+  "contacts_has_sync": true,
+  "broadcast_tabs": [
+   "Pesan",
+   "Draft",
+   "Template",
+   "Messages",
+   "Ekspor",
+   "Bulk Broadcast"
+  ],
+  "webhook_split": [
+   "Webhook Ticket",
+   "Webhook Transkrip Livechat"
+  ],
+  "sla_page_note": "Halaman SLA memuat catatan eksplisit: 'SLA ini bersifat umum dan belum terintegrasi dengan alur kerja'"
+ },
+ "doc_corrections_needed": [
+  "chat-list: nav 'Ditutup' tidak ada; ada 'Folder Sampah', 'Saluran', 'Kotak Masuk Tim'",
+  "organisasi: API Key ada di Umum, bukan halaman API key tersendiri; label 'Tag' = 'Penanda'; 'Jam kerja' ada di Jam Shift",
+  "ticket-list: kolom 'Sentimen' tidak disebut dokumen",
+  "analitik-role: tab 'Tiket' tidak disebut; ada juga 'Laporan Offline' sebagai tab",
+  "sla-percakapan: halaman dev menyatakan SLA belum terintegrasi alur kerja"
+ ],
+ "batch2": {
+  "checked": [
+   "livechat-widget",
+   "wa-web",
+   "addon/channels",
+   "analitik-role",
+   "team-inbox"
+  ],
+  "widget": {
+   "tabs": [
+    "Penampilan",
+    "Form Widget",
+    "Akun Widget",
+    "Instalasi"
+   ],
+   "tabs_match_doc": true,
+   "panel_sections": [
+    "Pesan Selamat Datang",
+    "Pesan Ucapan",
+    "Pesan Perkenalan",
+    "Pesan Away Mode",
+    "Tema & Merek Widget",
+    "Preferensi Lainnya",
+    "Transkrip Email",
+    "Pratinjau"
+   ],
+   "save_button": "Simpan & Aktifkan",
+   "form_fields": [
+    "Form Default: Name(text), Email(email), Phone(text)",
+    "Form Kustom: Phone(number), Nama(text), Email(text)"
+   ],
+   "add_field_types": [
+    "Text",
+    "Number"
+   ],
+   "note": "Label 'Enable Widget Live Chat' TIDAK ditemukan sebagai teks di DOM panel Penampilan"
+  },
+  "wa_web": {
+   "page_stats": [
+    "Total accounts",
+    "Connected accounts",
+    "Disconnected accounts",
+    "Total outbound"
+   ],
+   "table_cols": [
+    "Phone Number",
+    "Nama Akun",
+    "Dibuat",
+    "Status koneksi",
+    "Total Outbound"
+   ],
+   "row_actions": [
+    "Hubungkan",
+    "Pindahkan ke akun grup"
+   ],
+   "add_dialog_fields": [
+    "Nama Akun",
+    "Phone Number (+62 prefix)"
+   ],
+   "add_dialog_missing_vs_doc": [
+    "Auto Move",
+    "nomor cadangan",
+    "slot Main/Backup",
+    "bulk 100 baris",
+    "Pairing Code pilihan"
+   ],
+   "outbound_quota_visible": "0 / 1000 per akun"
+  },
+  "analytics": {
+   "tabs_actual": [
+    "Percakapan",
+    "Tiket",
+    "Ketanggapan",
+    "Performa Anggota",
+    "Siaran",
+    "Pengunjung unik per bulan",
+    "Laporan Offline"
+   ],
+   "conversations_kpis": [
+    "Total percakapan",
+    "Percakapan yang ditutup",
+    "Percakapan yang terbuka",
+    "Percakapan Belum Ditugaskan",
+    "Percakapan yang sudah dibalas",
+    "Total balasan terkirim",
+    "Total tangkapan layar",
+    "Percakapan ditutup dengan tangkapan layar",
+    "Percakapan spam",
+    "Percakapan junk",
+    "Percakapan grup",
+    "Percakapan non-grup"
+   ]
+  },
+  "addon": {
+   "intro": "Setiap add-on memiliki harga bulanan tersendiri yang berlaku setelah saluran diaktifkan",
+   "sections": [
+    "Whatsapp API",
+    "Whatsapp Web",
+    "Email",
+    "Instagram",
+    "Facebook Messenger",
+    "Widget"
+   ],
+   "no_price_shown": true
+  },
+  "team_inbox": {
+   "table_cols": [
+    "Kotak Masuk Tim",
+    "Diarsipkan",
+    "Tim",
+    "Total Anggota",
+    "Kanal",
+    "Akun",
+    "Aksi"
+   ]
+  }
+ },
+ "batch4": {
+  "ticket-list": {
+   "columns_actual_22": [
+    "ID Tiket",
+    "Judul Tiket",
+    "Penanda",
+    "Klien",
+    "Saluran",
+    "Prioritas",
+    "Penanggung Jawab",
+    "Status",
+    "Sentimen",
+    "Kotak Masuk",
+    "Level",
+    "Waktu Balasan Pertama",
+    "Waktu Tunggu Pertama",
+    "Balasan Terakhir",
+    "Tanggal Dibuat",
+    "Tanggal Ditutup",
+    "Tanggal Diperbarui",
+    "Email Pelanggan",
+    "Telepon Pelanggan",
+    "Durasi",
+    "SLA",
+    "Deskripsi"
+   ],
+   "kpi_cards": [
+    "Semua tiket",
+    "Tiket Baru",
+    "Butuh respons",
+    "Sedang diproses",
+    "Lewat SLA",
+    "Selesai",
+    "Snoozed"
+   ],
+   "toolbar": [
+    "View: Semua Tiket",
+    "ID Tiket",
+    "Filter",
+    "Urutkan",
+    "Pengaturan tampilan",
+    "Balas massal",
+    "Ekspor"
+   ],
+   "extra_columns_not_in_doc": [
+    "Penanda",
+    "Level",
+    "Waktu Tunggu Pertama",
+    "Email Pelanggan",
+    "Telepon Pelanggan"
+   ]
+  },
+  "ticket-detail": {
+   "opens_as": "dialog/modal di atas halaman /ticketing (bukan halaman sendiri)",
+   "header_actions": [
+    "Snooze",
+    "Tutup"
+   ],
+   "composer": [
+    "Catatan internal",
+    "Kirim"
+   ],
+   "sidebar_sections": [
+    "Penerima Tugas Tiket (Kotak Masuk Tim, Penerima Tugas, Tambah)",
+    "SLA (FRT, Selesai, status per stage: Not Started/Active/Waiting/In Progress/Done)",
+    "Atribut Tiket (Jenis tiket, custom field mis. Metode Pembayaran)",
+    "Relasi (AWB)"
+   ],
+   "stage_rows": [
+    "Not Started • Submitted",
+    "Active Waiting",
+    "In Progress",
+    "Done"
+   ]
+  },
+  "broadcast": {
+   "tabs_urls": [
+    "/broadcast/messages",
+    "/broadcast/draft",
+    "/broadcast/templates",
+    "/broadcast/messages/create"
+   ],
+   "kpi": [
+    "Total siaran",
+    "Siaran berhasil dikirim",
+    "Siaran terjadwal",
+    "Total Tertunda",
+    "Siaran gagal dikirim",
+    "Nomor Tidak Valid"
+   ],
+   "table_cols": [
+    "Nama Broadcast",
+    "Dibuat pada",
+    "Dijadwalkan pada",
+    "Penerima",
+    "Pengirim",
+    "Progres",
+    "Alasan",
+    "Channel"
+   ],
+   "template_cols": [
+    "Nama template",
+    "Channel",
+    "Bahasa",
+    "Pesan",
+    "Status",
+    "Dibuat pada",
+    "Terakhir diubah"
+   ],
+   "template_filters": [
+    "All channels",
+    "All categories",
+    "All languages",
+    "All status"
+   ],
+   "template_action": "Edit (bukan hapus)"
+  }
+ },
+ "corrections_log": [
+  {
+   "batch": 3,
+   "claim": "Telegram bukan channel di halaman SLA",
+   "status": "SALAH - dikoreksi di batch 9",
+   "evidence": "/settings/inbox/sla menampilkan 7 kartu: Widget, WhatsApp API, WhatsApp Web, Instagram, Messenger, Telegram, Email",
+   "note": "Pencatatan batch 3 keliru; halaman SLA memang punya kartu Telegram."
+  }
+ ],
+ "batch9": {
+  "sla": {
+   "cards": [
+    "Widget",
+    "WhatsApp API",
+    "WhatsApp Web",
+    "Instagram",
+    "Messenger",
+    "Telegram",
+    "Email"
+   ],
+   "rows_per_card": [
+    "Waktu respon pertama",
+    "Waktu respon lead",
+    "Waktu penyelesaian",
+    "Pengingat"
+   ],
+   "policy": [
+    "Jeda SLA TTC saat 'menunggu pelanggan'",
+    "Hitung SLA saat agen dalam mode AUX"
+   ],
+   "banner": "SLA ini bersifat umum dan belum terintegrasi dengan alur kerja",
+   "button": "Simpan perubahan"
+  },
+  "wa-web": {
+   "stats": [
+    "Total accounts 26",
+    "Connected accounts 2",
+    "Disconnected accounts 24",
+    "Total outbound 0"
+   ],
+   "groups_tabs": [
+    "Account Groups",
+    "Reserved Account"
+   ],
+   "filters": [
+    "All Team",
+    "Semua Tanggal"
+   ],
+   "row_actions": [
+    "Hubungkan",
+    "Pindahkan ke akun grup"
+   ],
+   "outbound_cell": "0 / 1000"
+  },
+  "visit": {
+   "route_404": true,
+   "code_evidence": "tidak ada rute visit di app/[locale]; komponen VisitTableColumns/CreateVisitModal dirender di dalam LeadVisitHistory (detail lead)"
+  }
+ }
+}

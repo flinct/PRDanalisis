@@ -87,7 +87,7 @@ flowchart TD
 
     CAT --> SCHEMA["PackagePricing / PackageRulePrice schema: MUV type + addon channel (GAP verify)"]
     MONEY --> ENGINE["Billing engine: unique-visitor counter + overage billing (NEW)"]
-    MONEY --> PRORATE["Proration x span-time (5/11-month prepay) (NEW)"]
+    MONEY --> PRORATE["Proration x span-time (5/10-month prepay) (NEW)"]
     FLOW --> CANVAS["Canvas: add-on screens + MUV card (NEW)"]
 
     classDef gap fill:#fdd,stroke:#c00,color:#000;

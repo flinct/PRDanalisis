@@ -3,7 +3,9 @@
 > **Artifact Type:** Design Spec (visual/UX, screen-by-screen) — **untuk tim Design** — referensi canvas pen `auth.pen`
 > **Owner:** Design (PM: Dany Christian) — Engineering Lead: Naftal Yunior
 > **Artifact Path:** `PRD/Auth/new-auth-flow/subscribtion-new/design-spec-subscription-inapp.md`
-> **Version:** `v1.3` | **Previous:** v1.2 | **Tanggal:** 2026-11-04 | **Status:** Draft (PRE-FREEZE)
+> **Version:** `v1.5` | **Previous:** v1.4 | **Tanggal:** 2026-11-19 | **Status:** Draft (PRE-FREEZE)
+> **Perubahan v1.5 (2026-11-19):** §7 timeline: grace 14 hari (bukan +7); + §14 **Perpanjang paket**.
+> **Perubahan v1.4 (2026-11-19):** + §12.2 kartu **Channel aktif** di Langganan (pilih sisa kuota channel gratis → terkunci); MUV overage Rp 200.000/1000 MUV.
 > **Perubahan v1.2 (2026-11-04):** naming → Basic/Pro/Business (PM lock); + surface **Add-on management** (member/channel/akun) + **MUV usage** di overview. Lihat §3/§12.
 > **Design source (authoritative):** canvas pen `C:/Users/MyBook SAGA 12/Documents/auth.pen` — screen SUB·* diekstrak via pencil MCP. **v1.1 = disinkronkan ke state canvas aktual 2026-10-30** (lihat ⚠️ di bawah).
 
@@ -70,7 +72,7 @@ Shell desktop: 1440×1080, inner `Full` bg `#f1f5f9` padding [40,60] vertical ga
 |---|---|
 | Breadcrumb/Header | "Settings › Subscription" + judul **"Langganan"** |
 | Hero current-plan (3 zona) | **Paket aktif** Pro + badge "Aktif" (ok) + "Rp 699.000 / bulan · Perpanjang 12 Nov 2026" · **Wallet token** Rp 132.000.000 + chevron · CTA **"Manage paket"** (primary, gear) → ke `RHLV9` |
-| Usage cards (5) | **Member** 2/3 (67%) · **Channel terhubung** 3/4 (75%) · **Akun WhatsApp Web** 2/3 (67%) · **Broadcast bulan ini** 1.240 + pill "Rp 100 / pesan" · **MUV bulan ini** 420/500 + pill "overage Rp 300/visitor" (tier Pro) |
+| Usage cards (5) | **Member** 2/3 (67%) · **Channel terhubung** 3/4 (75%) · **Akun WhatsApp Web** 2/3 (67%) · **Broadcast bulan ini** 1.240 + pill "Rp 100 / pesan" · **MUV bulan ini** 420/500 + pill "overage Rp 200/visitor" (tier Pro) |
 | Channel Terhubung (kiri) | 7 channel row (WhatsApp API/Web, Widget, Messenger, Telegram, Instagram, Email) + CTA "Tambah channel" |
 | Pemakaian Broadcast (kanan) | WhatsApp Web Broadcast 29 pesan · WhatsApp API Broadcast 9 pesan + callout "Biaya broadcast dihitung per pesan yang berhasil terkirim." |
 | Lainnya (3 card) | **Invoice & tagihan** · **Add-on** · **Batalkan langganan** (danger) |
@@ -143,7 +145,7 @@ Shell desktop: 1440×1080, inner `Full` bg `#f1f5f9` padding [40,60] vertical ga
 | Elemen | Isi |
 |---|---|
 | Header | **"Tagihan jatuh tempo"** + "Invoice INV-… belum dibayar. Bayar sebelum masa tenggang habis agar akun tidak di-suspend." |
-| Timeline (4) | **Past due** H+0 (oranye) · fitur lewat jatuh tempo · Bayar sekarang · **Reminder** H-3/H-0 (biru) · email dunning · **Grace** +7 hari (amber) · fitur masih aktif · **Suspend** +14 hari (merah) · fitur terkunci (route-lock) · Bayar untuk buka _(terminate DI-HOLD — tidak ditampilkan)_ |
+| Timeline (4) | **Past due** H+0 (oranye) · fitur lewat jatuh tempo · Bayar sekarang · **Reminder** H-3/H-0 (biru) · email dunning · **Grace** 14 hari (amber) · fitur masih aktif + banner masa tenggang · **Suspend** +14 hari (merah) · fitur terkunci (route-lock), owner login lalu dipaksa pilih/perpanjang paket · Bayar untuk buka _(terminate DI-HOLD — tidak ditampilkan)_ |
 
 **Design notes (S3 FR-302/303):** timeline warna eskalasi (oranye→biru→amber→merah). Hanya tahap butuh aksi (Past due, Suspend) punya tombol. Suspend = route-lock reuse auth P5. Angka H-3/+7/+14 = ASSUMED (A-8). Suspend = state akhir aktif; terminate DI-HOLD.
 
@@ -210,7 +212,19 @@ Shell desktop: 1440×1080, inner `Full` bg `#f1f5f9` padding [40,60] vertical ga
 - **Member:** stepper (max 100), badge "Harga ikut paket aktif: <tier>" (context-aware: Basic 99k / Pro 149k / Business 199k).
 - **Channel (buka jenis):** daftar 5 jenis (IG/FB/Widget/WA API/Email) dengan checkbox; yang sudah aktif ditandai "sudah aktif"; buka = Rp 300k/jenis/bln recurring. Business NA.
 - **Akun channel:** stepper per jenis yang **sudah aktif**; Rp 25k/akun/bln; max WA Web/WA API/Email/FB/IG 10, Widget 20.
-- Canvas desktop: node `pjtSY` (sudah dibangun 2026-11-04).
+- Canvas desktop: node `pjtSY` (sudah dibangun 2026-11-04). **Catatan 2026-11-19:** jalur *onboarding* kini memakai halaman **Benefit & add-on** (S1 §11.2); `pjtSY` tetap acuan untuk **in-app** Add-on Management, perlu disegarkan agar konsisten (kartu collapsible + notice).
+
+### 12.2 Kartu "Channel aktif" di Langganan (BARU 2026-11-19 — pilih channel gratis belakangan)
+
+| Elemen | Isi |
+|---|---|
+| Kartu | **"Channel aktif"** — daftar 6 channel: bawaan paket (WA Web "Otomatis aktif", Pro: WA API "Benefit Paket Pro") · pilihan gratis ("Benefit pilihan · terkunci") · add-on ("Add-on") · belum aktif (nonaktif) |
+| Badge | **"N kuota gratis tersisa"** bila owner belum memakai seluruh kuota (Basic 1 / Pro 2) |
+| Pilih | Baris channel premium bisa dicentang sampai sisa kuota; peringatan amber "Setelah disimpan, channel yang dipilih sudah ditentukan dan **tidak bisa diubah**" |
+| Simpan | Tombol **"Simpan pilihan (n/N)"** (disabled bila 0) → toast "Channel gratis tersimpan dan tidak dapat diubah" → baris terkunci |
+| Kuota habis | Pesan "Semua kuota channel gratis sudah digunakan. Untuk menambah channel, gunakan add-on." |
+
+Sumber: S1 FR-116/117, AC-27. Business: kartu tampil tanpa pilihan (semua channel otomatis aktif).
 
 ## 13. MUV Usage (overview + detail)
 
@@ -218,12 +232,29 @@ Shell desktop: 1440×1080, inner `Full` bg `#f1f5f9` padding [40,60] vertical ga
 
 | Elemen | Isi |
 |---|---|
-| Card overview | "MUV bulan ini" value `X / kuota` + progress bar + pill "overage Rp 300/visitor" |
+| Card overview | "MUV bulan ini" value `X / kuota` + progress bar + pill "overage Rp 200/visitor" |
 | Kuota per tier | Basic 300 · Pro 500 · Business 1000 (free 300) |
-| Overage note | "Kelebihan MUV ditagih Rp 300/visitor pada **invoice periode berikutnya**" (post-paid arrears, S1 FR-111) |
+| Overage note | "Kelebihan MUV ditagih Rp 200/visitor pada **invoice periode berikutnya**" (post-paid arrears, S1 FR-111) |
 | Reset | tgl 1 00:00 WIB (align broadcast) |
 
 **Design notes:** MUV = entity **terpisah** dari broadcast (Rp 100/pesan). Overage arrears (bukan potong wallet). Counter dari semua channel (S1 FR-112).
+
+## 14. Perpanjang paket (BARU 2026-11-19 — canvas belum ada)
+
+> Entry: CTA banner H-10 / masa tenggang / halaman terkunci, dan tombol "Perpanjang / ganti paket" di Langganan. Sumber: P4-N15, S3 FR-310.
+
+| Elemen | Isi |
+|---|---|
+| Header | Breadcrumb "Langganan › Perpanjang paket" + judul **"Perpanjang paket"** |
+| Hero paket | Nama paket + badge status (**Aktif** / **Segera berakhir** / **Masa tenggang** merah / **Berakhir** merah) + harga/bln + keterangan sisa hari / tenggang tersisa / "dihitung dari hari ini" + tombol **"Ganti paket"** |
+| Pilih durasi | 3 radio: **1 bulan** · **6 bulan** (badge "Diskon 1 bulan", bayar 5) · **12 bulan** (badge "Diskon 2 bulan", bayar 10); tiap baris menampilkan **tanggal aktif sampai** + harga |
+| Add-on aktif | Kartu info bila ada add-on recurring (ikut diperpanjang, tanpa diskon durasi) |
+| Catatan | Aktif: "sisa N hari tidak hangus" · Grace: "dihitung dari tanggal berakhir tanpa jeda; hari tenggang tidak menambah masa aktif" · Expired: "dihitung dari hari ini" |
+| Ringkasan | Perpanjang [Paket] (N bln) − Diskon durasi + Add-on aktif (× N) [+ PPN config 0%] = Total; CTA **"Lanjut ke pembayaran"** → widget APIBayar |
+| Sukses | "Paket [X] berhasil diperpanjang N bulan. Masa aktif sekarang sampai [tanggal]." + baris "Masa aktif sampai" |
+
+**Design notes:** Custom tidak self-serve → toast "diperpanjang lewat CS" + ke Langganan. Never-subscribed tidak punya layar ini (→ D4). Bayar dibatalkan → sisa hari tidak berubah.
+
 
 ## 11. Gap tersisa (kandidat berikutnya)
 

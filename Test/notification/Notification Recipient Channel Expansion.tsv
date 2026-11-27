@@ -1,0 +1,1319 @@
+total cases =			82							
+DEV				STAGGING			PROD			
+Passed			0	Passed		0	Passed	0		
+Failed			0	Failed		0	Failed	0		
+Need to test			82	Need to test		0	Need to test	0		
+On test			0	On test		0	On test	0		
+No Status			0	No Status		82	No Status	82		
+Test ID	SIX-NOTIF-001									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Assigned member always receives notification (forced-on)		Pre-Condition	member_a is assigned to conv_X. All preference toggles are off.	DATE			
+Url			/conversation		Description	Verify the assigned member receives web and push notifications even when all preference toggles are off	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger an eligible event on conv_X (incoming message or update)		test type	POSITIVE				
+		2	Open the web notification list for member_a							
+		3	Check the push device of member_a		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Delivery record	A notification record for member_a appears in the web notification list		Need to Test	No Status	No Status
+		5				Forced-on rule	Web and mobile delivery happen even though all preference toggles are off (FR-010)		Need to Test	No Status	No Status
+		6				Push delivery	A push is sent to member_a device when an active push token exists		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-002									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			No delivery to unrelated company user		Pre-Condition	unrelated_1 is in the same tenant, not assigned, and not a scoped supervisor.	DATE			
+Url			/conversation		Description	Verify no notification is delivered to an unrelated user in the same tenant	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger an event on conv_X		test type	NEGATIVE				
+		2	Check the notification list and web socket of unrelated_1							
+		3	Check the delivery attempt log for unrelated_1		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Notification list	unrelated_1 has zero new notifications		Need to Test	No Status	No Status
+		5				Socket delivery	No socket notification event is emitted to unrelated_1		Need to Test	No Status	No Status
+		6				Delivery log	The delivery attempt log does not contain unrelated_1		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-003									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Cross-tenant leak check		Pre-Condition	An event is triggered on conv_X in tenant A. Tenant B has active users, some assigned to other objects.	DATE			
+Url			/conversation		Description	Verify zero notifications leak from tenant A to any tenant B user	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger an event on conv_X in tenant A		test type	NEGATIVE				
+		2	Check notification lists and devices of all tenant B users							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Cross-tenant leak	Zero notifications are delivered to any tenant B user (0 leak is a P0 requirement)		Need to Test	No Status	No Status
+		5				Delivery log	The delivery attempt log contains no tenant B recipient for this event		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-004									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Supervisor receives CONVERSATION_ENTERED_TEAM_INBOX		Pre-Condition	sup_teamA is supervisor of team A. conv_X is in state null/external_intake/unowned_queue.	DATE			
+Url			/conversation		Description	Verify the team supervisor receives the intake notification on first entry into team-inbox	ENV	DEV	STAGGING	PROD
+Steps		1	Assign conv_X to team-inbox A (first transition)		test type	POSITIVE				
+		2	Check the notification list of sup_teamA							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Supervisor intake	sup_teamA receives CONVERSATION_ENTERED_TEAM_INBOX even though he is not the actor		Need to Test	No Status	No Status
+		5				Skip-actor rule	Self-suppression applies only when the actor is the supervisor himself (EC-003 still holds)		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-005									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Supervisor receives TICKET_ASSIGNED		Pre-Condition	tkt_Y is in team-inbox A. sup_teamA is supervisor of team A.	DATE			
+Url			/ticket		Description	Verify supervisor path and assignee path each deliver one assignment notification	ENV	DEV	STAGGING	PROD
+Steps		1	Assign tkt_Y to member_a using another user		test type	POSITIVE				
+		2	Check notification lists of sup_teamA and member_a							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Supervisor path	sup_teamA receives TICKET_ASSIGNED via the supervisor path		Need to Test	No Status	No Status
+		5				Assignee path	member_a receives TICKET_ASSIGNED via the assignee path		Need to Test	No Status	No Status
+		6				Record count	Each user has exactly 1 notification record for the event		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-006									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Multi-team supervisor fan-out		Pre-Condition	sup_multi is supervisor in both team A and team B.	DATE			
+Url			/conversation		Description	Verify a multi-team supervisor receives exactly one notification per event, not one per team	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger an intake event in team A only		test type	POSITIVE				
+		2	Count notifications received by sup_multi							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Fan-out dedupe	sup_multi receives exactly 1 notification, not one per team membership		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-007									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			REOPENED does not notify supervisor		Pre-Condition	tkt_Y is closed. sup_teamA is supervisor of team A. member_a is the assignee.	DATE			
+Url			/ticket		Description	Verify the reopen event notifies only the assignee, never the supervisor	ENV	DEV	STAGGING	PROD
+Steps		1	Reopen tkt_Y		test type	NEGATIVE				
+		2	Check notification lists of member_a and sup_teamA							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Assignee notify	member_a receives TICKET_REOPENED		Need to Test	No Status	No Status
+		5				Supervisor exclusion	sup_teamA receives nothing for the reopen event		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-008									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Assignee is also supervisor (single notification)		Pre-Condition	sup_teamA is assigned as assignee of conv_X in his own team A.	DATE			
+Url			/conversation		Description	Verify a user who is both assignee and supervisor receives exactly one notification	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger the CONVERSATION_ASSIGNED event		test type	POSITIVE				
+		2	Count notifications for sup_teamA							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Dual-role dedupe	sup_teamA receives exactly 1 notification (dedupe by userId + eventId)		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-009									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Self-assign does not notify the actor		Pre-Condition	member_a is logged in and not yet assigned to conv_X.	DATE			
+Url			/conversation		Description	Verify the acting user does not receive a self-notification on self-assign	ENV	DEV	STAGGING	PROD
+Steps		1	member_a assigns himself to conv_X		test type	NEGATIVE				
+		2	Check the notification list of member_a							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Actor skip	member_a receives no self-notification (skip-actor rule is preserved)		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-010									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Standalone ticket without originating conversation		Pre-Condition	tkt_Z is created without an originating conversation.	DATE			
+Url			/ticket		Description	Verify supervisor intake defers gracefully and assignee notification stays normal for a standalone ticket	ENV	DEV	STAGGING	PROD
+Steps		1	Move tkt_Z into team-inbox A		test type	POSITIVE				
+		2	Check the supervisor intake notification							
+		3	Assign tkt_Z to member_a and check the assignee notification		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Supervisor intake defer	The supervisor intake notification defers (does not fire and does not raise an error)		Need to Test	No Status	No Status
+		5				Assignee path	The assignee notification is delivered normally when tkt_Z is assigned		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-011									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Event on a team without supervisor		Pre-Condition	The target team has no supervisor user.	DATE			
+Url			/conversation		Description	Verify only the assignee is notified and no error occurs when a team has no supervisor	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger an event on an item in the team		test type	POSITIVE				
+		2	Check assignee notifications and the service error log							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Assignee delivery	Only the assignee receives the notification		Need to Test	No Status	No Status
+		5				Stability	No error is raised when the team has no supervisor		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-012									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Actor is the supervisor who triggers intake		Pre-Condition	sup_teamA is supervisor of team A and performs the intake action himself.	DATE			
+Url			/conversation		Description	Verify the actor-supervisor gets no self-notification while other in-scope supervisors still do	ENV	DEV	STAGGING	PROD
+Steps		1	sup_teamA moves an item into team-inbox A himself		test type	NEGATIVE				
+		2	Check the notification list of sup_teamA							
+		3	Check other supervisors in team A scope		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Self-notification	sup_teamA receives no notification for his own intake action		Need to Test	No Status	No Status
+		5				Other supervisors	Other supervisors in team A scope still receive the intake notification		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-013									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Default preference on for new user		Pre-Condition	A user without any notification preference record exists.	DATE			
+Url			/api/v1/notification-preferences/me		Description	Verify preference defaults are webEnabled true and mobileEnabled true	ENV	DEV	STAGGING	PROD
+Steps		1	Send GET /api/v1/notification-preferences/me for that user		test type	POSITIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Default state	The response returns { webEnabled: true, mobileEnabled: true }		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-014									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Independent web and mobile toggles		Pre-Condition	A supervisor is logged in on dev-app.	DATE			
+Url			/settings/notification		Description	Verify web and mobile toggles persist independently	ENV	DEV	STAGGING	PROD
+Steps		1	Open Settings > Notification		test type	POSITIVE				
+		2	Set webEnabled=false while mobileEnabled stays on and save							
+		3	Read the preferences back via GET		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4	Set webEnabled=true and mobileEnabled=false in a separate test and save								
+		5				PATCH response	PATCH returns 200		Need to Test	No Status	No Status
+		6				Persistence	The saved state persists after reload		Need to Test	No Status	No Status
+		7				Independence	Each toggle changes independently without affecting the other		Need to Test	No Status	No Status
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-015									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Toggle UI visible only to Supervisor and Admin		Pre-Condition		DATE			
+Url			/settings/notification		Description	Verify channel toggles are visible only to Supervisor and Admin roles	ENV	DEV	STAGGING	PROD
+Steps		1	Login as Member and open Settings > Notification		test type	POSITIVE				
+		2	Repeat as Supervisor							
+		3	Repeat as Admin		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Member view	The Member role does not see any channel toggle		Need to Test	No Status	No Status
+		5				Supervisor and Admin view	Supervisor and Admin see 2 toggles, both default ON		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-016									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			PATCH preference by Member is rejected		Pre-Condition	member_a (role Member) holds a valid auth token.	DATE			
+Url			/api/v1/notification-preferences/me		Description	Verify a Member cannot change notification preferences via API	ENV	DEV	STAGGING	PROD
+Steps		1	Send PATCH /api/v1/notification-preferences/me as Member with webEnabled=false		test type	NEGATIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Status code	The request returns 403		Need to Test	No Status	No Status
+		5				No partial update	The server preference state is unchanged (no partial update)		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-017									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Member preference is ignored (forced-on)		Pre-Condition	member_a (role Member) has a preference record false/false seeded directly in the DB.	DATE			
+Url			/conversation		Description	Verify Member notifications are delivered regardless of stored preference	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger an assigned event for member_a		test type	NEGATIVE				
+		2	Check the web notification list and push device							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Forced-on	The notification is still delivered to member_a (preference is ignored for conversation_ticket)		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-018									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Toggles off do not remove list records		Pre-Condition	A supervisor sets both toggles off.	DATE			
+Url			/notification		Description	Verify toggles off stop real-time delivery but keep notification list records	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger an event for the supervisor		test type	POSITIVE				
+		2	Observe toast, socket, and push in real time							
+		3	Open the notification list		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Real-time off	No real-time delivery (toast, socket, push) is shown		Need to Test	No Status	No Status
+		5				List unaffected	The notification record still appears in the notification list when opened		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-019									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Both channels deliver when both on		Pre-Condition	A supervisor has both toggles on and an active push token.	DATE			
+Url			/notification		Description	Verify one event delivers on both web and mobile channels	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger one event for the supervisor		test type	POSITIVE				
+		2	Check the web notification and the push device							
+		3	Check the delivery log		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Dual delivery	1 event produces 1 web notification and 1 push delivery		Need to Test	No Status	No Status
+		5				Delivery log	Each channel is recorded separately in the delivery log		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-020									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Preference read failure falls back to default-on		Pre-Condition	A preference read error can be injected in the notification pipeline (mock/fault injection).	DATE			
+Url			/api/v1/notification-preferences/me		Description	Verify delivery continues with default-on when preference read fails	ENV	DEV	STAGGING	PROD
+Steps		1	Inject a preference read error		test type	NEGATIVE				
+		2	Trigger an eligible event							
+		3	Check the error log and delivery result		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Fallback	The system assumes webEnabled=true and mobileEnabled=true		Need to Test	No Status	No Status
+		5				Error log	The preference read error is logged		Need to Test	No Status	No Status
+		6				Delivery	Notification delivery continues normally		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-021									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			PATCH with invalid body returns 400		Pre-Condition		DATE			
+Url			/api/v1/notification-preferences/me		Description	Verify invalid PATCH body is rejected without partial update	ENV	DEV	STAGGING	PROD
+Steps		1	Send PATCH with webEnabled="not-boolean"		test type	NEGATIVE				
+		2	Read the preferences via GET to verify state							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Validation	The request returns 400 with error detail		Need to Test	No Status	No Status
+		5				No partial update	The server state is unchanged after the failed PATCH		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-022									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Dedupe by (userId, eventId)		Pre-Condition	The same notification event can be published twice with one eventId (consumer retry simulation).	DATE			
+Url			/notification		Description	Verify duplicate event delivery creates exactly one notification record per recipient	ENV	DEV	STAGGING	PROD
+Steps		1	Publish the same event twice with identical eventId		test type	POSITIVE				
+		2	Count notification records per recipient							
+		3	Check the service log		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Record count	Exactly 1 notification record exists per recipient		Need to Test	No Status	No Status
+		5				Dedupe log	The log shows notification.event.deduped on the skipped event		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-023									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Database-level dedupe unique index		Pre-Condition	The test has access to the notification collection in the BE test repo.	DATE			
+Url			notification-service		Description	Verify duplicate (userId, eventId) inserts are rejected by the DB unique index	ENV	DEV	STAGGING	PROD
+Steps		1	Run the unit/integration test that inserts duplicate rows directly into the collection		test type	POSITIVE				
+		2	Observe the insert result							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Unique index	The unique index rejects the duplicate insert (DB-level, not only app-level check)		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-024									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Different events are not coalesced		Pre-Condition		DATE			
+Url			/notification		Description	Verify two quick different events create two separate notifications	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger 2 different events (different eventId) in quick succession on conv_X		test type	POSITIVE				
+		2	Count notification records							
+		3	Inspect the push payload fields		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Separate records	2 separate notification records are created		Need to Test	No Status	No Status
+		5				No coalescing	The push payload has no collapseId or tag field (FR-017o)		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-025									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Queue crash mid-event redelivers safely		Pre-Condition	The consumer can be killed or forced to nack after processing starts.	DATE			
+Url			notification-service		Description	Verify redelivery after a consumer crash does not create duplicates	ENV	DEV	STAGGING	PROD
+Steps		1	Kill the consumer after the event is consumed but before ack		test type	NEGATIVE				
+		2	Let the broker redeliver the event							
+		3	Count notification records		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Redelivery safety	The redelivery does not create duplicate notifications (dedupe holds)		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-026									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Reopen and reassign in the same window		Pre-Condition	tkt_Y is closed, then reopened with a different assignee within a short window.	DATE			
+Url			/ticket		Description	Verify reopen and reassign produce two separate notifications without coalescing	ENV	DEV	STAGGING	PROD
+Steps		1	Reopen tkt_Y and reassign it to a different user in the same window		test type	POSITIVE				
+		2	Count notifications for both users							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Separate events	2 separate notifications are created (TICKET_REOPENED + TICKET_ASSIGNED)		Need to Test	No Status	No Status
+		5				No coalescing	The events are not merged into one notification		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-027									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Push transport is Expo Push API only		Pre-Condition	Code access to the notification-service push module and outbound request log.	DATE			
+Url			notification-service		Description	Verify the only push transport is the Expo Push API	ENV	DEV	STAGGING	PROD
+Steps		1	Review the push transport code for direct Firebase Admin, FCM, or APNs calls		test type	POSITIVE				
+		2	Inspect outbound request logs							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Single transport	The only push transport is POST https://exp.host/--/api/v2/push/send		Need to Test	No Status	No Status
+		5				No direct FCM or APNs	No direct Firebase Admin or APNs call exists in the code path		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-028									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			DeviceNotRegistered invalidates the token		Pre-Condition	One device token belongs to a device that uninstalled the app; the user has a second active token.	DATE			
+Url			notification-service		Description	Verify an unregistered device token is invalidated and stops receiving pushes	ENV	DEV	STAGGING	PROD
+Steps		1	Send a push that triggers DeviceNotRegistered for the stale token		test type	NEGATIVE				
+		2	Check the token status							
+		3	Send again and check the second token		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Token status	The stale token is marked status=invalid		Need to Test	No Status	No Status
+		5				Stop sending	No further push is sent to the invalid token		Need to Test	No Status	No Status
+		6				Other token unaffected	The user's other active token still receives pushes (EC-006 parallel)		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-029									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Weekly cleanup of invalid tokens older than 30 days		Pre-Condition	An invalid token older than 30 days exists (seeded in the dev DB).	DATE			
+Url			notification-service		Description	Verify the weekly cleanup job hard-deletes expired invalid tokens	ENV	DEV	STAGGING	PROD
+Steps		1	Seed an invalid token older than 30 days		test type	POSITIVE				
+		2	Trigger the weekly cleanup job							
+		3	Check the token row and the audit log		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Hard delete	The expired invalid token row is deleted		Need to Test	No Status	No Status
+		5				Audit	An audit entry token.cleanup is recorded		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-030									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Batching, chunking, and gzip		Pre-Condition	A payload builder unit test can fan out to 250 recipients and a request interceptor is available in dev.	DATE			
+Url			notification-service		Description	Verify push requests are chunked at 100 messages and gzip-compressed	ENV	DEV	STAGGING	PROD
+Steps		1	Run the payload builder unit test with fan-out 250		test type	POSITIVE				
+		2	Intercept the outgoing push request in dev							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Chunk size	Requests are split into chunks of <=100 messages (250 -> 3 chunks)		Need to Test	No Status	No Status
+		5				Compression	The request is gzip-compressed with a matching accept-encoding header		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-031									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Auth header and secret hygiene		Pre-Condition		DATE			
+Url			notification-service		Description	Verify the Expo access token is sent as a bearer header and never exposed	ENV	DEV	STAGGING	PROD
+Steps		1	Inspect an outgoing Expo push request		test type	POSITIVE				
+		2	Search logs and the repository for the access token value							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Auth header	The request carries Authorization: Bearer <EXPO_ACCESS_TOKEN>		Need to Test	No Status	No Status
+		5				Secret hygiene	The token comes from config/secret store and never appears in logs or repo		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-032									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Push ticket persisted per user, event, and token		Pre-Condition		DATE			
+Url			notification-service		Description	Verify each push message persists a ticket record per (recipientUserId, eventId, expoPushToken)	ENV	DEV	STAGGING	PROD
+Steps		1	Send one push event to a user with one registered token		test type	POSITIVE				
+		2	Inspect the push ticket collection							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Ticket record	Each sent message creates a persisted ticket record with status: ok and an id		Need to Test	No Status	No Status
+		5				Semantics	The log documents that accepted (ticket ok) is not the same as delivered		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-033									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Receipt reconciliation timing and batch		Pre-Condition	A push has been sent and the receipt job can run in dev.	DATE			
+Url			notification-service		Description	Verify getReceipts runs no earlier than 15 minutes after send with <=1000 ids	ENV	DEV	STAGGING	PROD
+Steps		1	Send a push and record the send time		test type	POSITIVE				
+		2	Wait for the receipt reconciliation job (at least 15 minutes after send)							
+		3	Inspect the getReceipts call and ticket status		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Timing	getReceipts is called no earlier than 15 minutes after send		Need to Test	No Status	No Status
+		5				Batch size	Each receipts request contains <=1000 ids		Need to Test	No Status	No Status
+		6				Status update	Ticket status becomes delivery_confirmed or delivery_failed		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-034									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Receipt expiry after 24h becomes unresolved		Pre-Condition	A ticket without receipt older than 24h exists (time seeded in dev).	DATE			
+Url			notification-service		Description	Verify tickets without receipts within 24h resolve to unresolved and count as unknown	ENV	DEV	STAGGING	PROD
+Steps		1	Seed a ticket older than 24h without receipt		test type	POSITIVE				
+		2	Run the reconciliation job							
+		3	Check the ticket status and KPI counting		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Unresolved status	Ticket status becomes unresolved		Need to Test	No Status	No Status
+		5				KPI treatment	Unresolved is counted as unknown, not failure, in the >=95% delivery KPI		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-035									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Payload above 4096 bytes truncates deterministically		Pre-Condition	A unit test can build a push body with a long entity name and long localized copy.	DATE			
+Url			notification-service		Description	Verify oversized push bodies are truncated deterministically and still sent	ENV	DEV	STAGGING	PROD
+Steps		1	Build a push body longer than 4096 bytes		test type	POSITIVE				
+		2	Send or inspect the built payload							
+		3	Repeat the build with identical input		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Truncation	The body is truncated with a deterministic ellipsis and the push is still sent		Need to Test	No Status	No Status
+		5				Determinism	Identical input is always cut at the same point		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-036									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Rate cap 600/s with backoff on 429 and 5xx		Pre-Condition	A burst load can be generated in dev, or Expo can be mocked to return 429.	DATE			
+Url			notification-service		Description	Verify batches are requeued with exponential backoff and never dropped	ENV	DEV	STAGGING	PROD
+Steps		1	Send a burst of push batches above the rate cap (or mock a 429 response)		test type	NEGATIVE				
+		2	Observe the requeue behavior							
+		3	Count the retries		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Backoff	The batch is requeued with exponential backoff and jitter		Need to Test	No Status	No Status
+		5				No drop	No push message is dropped		Need to Test	No Status	No Status
+		6				Retry cap	Transient errors are retried at most 3 times (EH-004)		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-037									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Push message fields without chat content		Pre-Condition		DATE			
+Url			notification-service		Description	Verify push message fields are complete and the body excludes chat message content	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger a conversation_ticket push		test type	POSITIVE				
+		2	Inspect the push message fields							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Fields	The message has title, body (entity display ID + actor name only), priority 'high', ttl, channelId (Android), sound (iOS)		Need to Test	No Status	No Status
+		5				Data payload	data contains notificationId, category, entityType, entityId, entityDisplayId		Need to Test	No Status	No Status
+		6				Privacy	The body does not contain chat message content		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-038									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			No collapseId or tag in v0		Pre-Condition		DATE			
+Url			notification-service		Description	Verify collapse fields are never set on push messages in v0	ENV	DEV	STAGGING	PROD
+Steps		1	Inspect any outgoing Expo push message in v0		test type	POSITIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				No collapse fields	collapseId and tag fields are never set in v0		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-039									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Delivery attempt log per token		Pre-Condition		DATE			
+Url			notification-service		Description	Verify the delivery attempt log records full attempt detail per token with 90-day TTL	ENV	DEV	STAGGING	PROD
+Steps		1	Send a push to a registered token		test type	POSITIVE				
+		2	Inspect the delivery attempt log entry							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Log fields	The log contains eventId, userId, channel, result, errorCode, ticketId, receiptStatus per token		Need to Test	No Status	No Status
+		5				Retention	The delivery attempt log TTL is 90 days		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-040									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			people-service RPC down falls back to assignee-only		Pre-Condition	The people-service RPC can be mocked down in dev.	DATE			
+Url			notification-service		Description	Verify delivery degrades to assignee-only with an observability alert when RPC is down	ENV	DEV	STAGGING	PROD
+Steps		1	Mock or kill the people-service RPC		test type	NEGATIVE				
+		2	Trigger an event that has a supervisor path							
+		3	Check assignee delivery and the observability alert		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Assignee fallback	The assignee still receives the notification		Need to Test	No Status	No Status
+		5				Supervisor skip	The supervisor branch is skipped		Need to Test	No Status	No Status
+		6				Alert	An observability alert fires for the RPC failure		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-041									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			MessageTooBig does not retry		Pre-Condition	A push message can exceed the provider size limit (or the error can be simulated).	DATE			
+Url			notification-service		Description	Verify MessageTooBig fails deterministically without retry and alerts engineering	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger a MessageTooBig error from the push provider		test type	NEGATIVE				
+		2	Observe the retry behavior and alerts							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				No retry	The message is not retried (deterministic error)		Need to Test	No Status	No Status
+		5				Alert	An engineering alert fires		Need to Test	No Status	No Status
+		6				Isolation	Other push messages are not affected		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-042									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			MessageRateExceeded backs off per token		Pre-Condition		DATE			
+Url			notification-service		Description	Verify rate-exceeded errors suppress only the affected token	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger MessageRateExceeded for one token		test type	NEGATIVE				
+		2	Observe push behavior for that token and the user's other tokens							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Per-token suppression	Push to that token is suppressed during the backoff window		Need to Test	No Status	No Status
+		5				Isolation	The user's other tokens are not affected		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-043									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Credential errors page DevOps without invalidating token		Pre-Condition		DATE			
+Url			notification-service		Description	Verify credential-class errors alert DevOps and never mark tokens invalid	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger a credential class error (e.g. MismatchSenderId)		test type	NEGATIVE				
+		2	Check the token status and alerts							
+		3	Check web notification delivery		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Token preserved	The token is NOT marked invalid on credential errors		Need to Test	No Status	No Status
+		5				Alert	A DevOps alert fires		Need to Test	No Status	No Status
+		6				Web unaffected	Web notifications are not affected		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-044									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			UNAUTHORIZED fails fast		Pre-Condition		DATE			
+Url			notification-service		Description	Verify unauthenticated push sends fail fast without retry	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger an UNAUTHORIZED response from the push provider		test type	NEGATIVE				
+		2	Observe the retry behavior and alerts							
+		3	Check channel availability		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Fail fast	Unauthenticated sends are not retried		Need to Test	No Status	No Status
+		5				Alert	An immediate alert fires		Need to Test	No Status	No Status
+		6				Channel state	The mobile channel is down while web keeps working		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-045									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Multi-device fan-out per token		Pre-Condition	member_a has 2 registered devices (Android + iOS).	DATE			
+Url			/notification		Description	Verify every active device token receives the push with one ticket per token	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger a push event for member_a		test type	POSITIVE				
+		2	Check both devices							
+		3	Inspect the push ticket records		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				All devices	The push appears on all registered devices		Need to Test	No Status	No Status
+		5				Ticket 1:1	One ticket record exists per token (1 message per token)		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-046									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			No registered token skips mobile cleanly		Pre-Condition	member_a has no registered push token.	DATE			
+Url			/notification		Description	Verify mobile delivery is skipped without error and web delivery is normal	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger an event for member_a		test type	POSITIVE				
+		2	Check the error log and web delivery							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				No error	The mobile channel is skipped without error		Need to Test	No Status	No Status
+		5				Web delivery	The web notification is delivered normally		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-047									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Logout and login moves token ownership		Pre-Condition	A device is registered to user A, then user B logs in on the same device.	DATE			
+Url			/api/v1/mobile-device-tokens/register		Description	Verify re-registering a token under another user upserts ownership	ENV	DEV	STAGGING	PROD
+Steps		1	Register the device token as user A		test type	POSITIVE				
+		2	Log out and log in as user B on the same device and re-register							
+		3	Trigger push events for both users		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Token ownership	The token row userId is updated to user B		Need to Test	No Status	No Status
+		5				Old user	User A no longer receives push on that device		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-048									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Claim semantics block duplicate pushes		Pre-Condition	claimDevices() in expo-push.service.ts reserves each device before the provider request; key (messageId|eventId, sha256(token), userId, companyId), TTL 30 days; failed claim skips as DUPLICATE.	DATE			
+Url			notification-service		Description	Verify the device claim mechanism delivers exactly one push per device per message	ENV	DEV	STAGGING	PROD
+Steps		1	Send 1 event and observe push per device		test type	POSITIVE				
+		2	Force redelivery of the same event (retry / RabbitMQ redeliver)							
+		3	Count pushes per device and check the claim retention		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Exactly-once per device	Exactly 1 push per device per (message, event); the claim blocks duplicates and multi-device stays 1 per device		Need to Test	No Status	No Status
+		5				Retention note	Claim retention is 30 days vs delivery log 90 days; documented difference, not a defect		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-049									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Inbound-message recipients are active participants only		Pre-Condition	conv_X has 2 active participants (member_a, member_b). unrelated_1 is not a participant. Team A has a supervisor.	DATE			
+Url			/conversation		Description	Verify inbound-message notifications go only to active participants	ENV	DEV	STAGGING	PROD
+Steps		1	Send an inbound message to conv_X		test type	POSITIVE				
+		2	Check notifications for member_a, member_b, unrelated_1, and the team A supervisor							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Participant-only	Notification goes only to member_a and member_b; not to supervisor or team members (producer-side resolver is final and never broadens) (provisional - pending TRD confirmation)		Need to Test	No Status	No Status
+		5				Self-suppression	The sender (if a user) is not notified (provisional - pending TRD confirmation)		Need to Test	No Status	No Status
+		6				Unassigned conversation	An unassigned conversation produces zero recipients by design (provisional - pending TRD confirmation)		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-050									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Inbound-message web branch is sound-only		Pre-Condition	member_a is online on web in conv_X.	DATE			
+Url			/conversation		Description	Verify the web branch sends only a sound event and creates no notification record	ENV	DEV	STAGGING	PROD
+Steps		1	Send an inbound message while member_a is online		test type	POSITIVE				
+		2	Watch websocket events for user:{userId}							
+		3	Open the notification list and bell		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Sound event only	Only a sound websocket event is sent to user:{userId} with a payload without message content (inert on replay) (provisional - pending TRD confirmation)		Need to Test	No Status	No Status
+		5				No record	No new record appears in the notification list or bell (asymmetric by design vs mobile) (provisional - pending TRD confirmation)		Need to Test	No Status	No Status
+		6				Chat visible	The message still appears in the chat via the existing socket (provisional - pending TRD confirmation)		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-051									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Inbound-message mobile branch creates record and push with preview		Pre-Condition	member_a has a registered push device.	DATE			
+Url			/notification		Description	Verify the mobile branch creates a notification record and a push with message preview	ENV	DEV	STAGGING	PROD
+Steps		1	Send an inbound message while member_a has a registered device		test type	POSITIVE				
+		2	Open the push on the device							
+		3	Inspect the push title and body		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Record and push	A notification record is created (openable in app) and a push is sent (provisional - pending TRD confirmation)		Need to Test	No Status	No Status
+		5				Preview fields	title = sender name, body = message text preview (max 300 code points, whitespace collapsed); email channel uses subject; media-only uses copy from messageType (provisional - pending TRD confirmation)		Need to Test	No Status	No Status
+		6				PRD gap note	Behavior conflicts with PRD section 11 (body must not contain message content) per product decision 2026-09-21; record as PRD gap for PM decision (B-06), not an auto-defect (provisional - pending TRD confirmation)		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-052									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Inbound-message flag off suppresses the class		Pre-Condition	The test companyId is removed from notification.inboundMessageAlertCompanyIds and the service is restarted.	DATE			
+Url			/conversation		Description	Verify the inbound-message class is fully suppressed when its flag is off	ENV	DEV	STAGGING	PROD
+Steps		1	Remove companyId from notification.inboundMessageAlertCompanyIds and restart the service		test type	NEGATIVE				
+		2	Send an inbound message							
+		3	Check the observability log and delivery channels		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Envelope rejection	The envelope is rejected with reason feature_disabled, recorded in observability log notification.inbound_message.outcome (provisional - pending TRD confirmation)		Need to Test	No Status	No Status
+		5				No delivery	No push, sound, or notification record is produced (provisional - pending TRD confirmation)		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-053									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Event payload carries entityType and entityId		Pre-Condition		DATE			
+Url			notification-service		Description	Verify every conversation_ticket notification payload carries deep-link fields	ENV	DEV	STAGGING	PROD
+Steps		1	Inspect the RabbitMQ envelope and push data for a conversation_ticket notification		test type	POSITIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Deep-link fields	entityType and entityId are always present for deep-linking		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-054									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Web toast click routes and marks read		Pre-Condition		DATE			
+Url			/conversation		Description	Verify clicking a toast routes to the entity and marks the notification read	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger an event and wait for the toast		test type	POSITIVE				
+		2	Click the toast							
+		3	Check the route and unread state		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Routing	The app routes to the correct conversation or ticket entity		Need to Test	No Status	No Status
+		5				Mark read	The related notification becomes read		Need to Test	No Status	No Status
+		6				Auto-dismiss	Auto-dismiss still follows the existing toast behavior		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-055									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Notification card click routes and marks read		Pre-Condition		DATE			
+Url			/notification		Description	Verify clicking a notification card routes to the entity and clears unread	ENV	DEV	STAGGING	PROD
+Steps		1	Open the notification center		test type	POSITIVE				
+		2	Click a conversation_ticket notification card							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Routing	The app routes to the correct entity		Need to Test	No Status	No Status
+		5				Unread cleared	The unread state is cleared		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-056									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Mobile push tap deep-links to the entity		Pre-Condition	A test device (Android and iOS) receives a push with entity data.	DATE			
+Url			mobile-app		Description	Verify tapping a mobile push opens the correct entity view	ENV	DEV	STAGGING	PROD
+Steps		1	Tap the push notification on Android		test type	POSITIVE				
+		2	Tap the push notification on iOS							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Deep link	The app opens the correct entity view on both platforms		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-057									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Opening a notification marks it read		Pre-Condition		DATE			
+Url			/notification		Description	Verify mark-read is consistent across web toast, web card, and mobile tap	ENV	DEV	STAGGING	PROD
+Steps		1	Open a notification via web toast click		test type	POSITIVE				
+		2	Repeat via the web notification card							
+		3	Repeat via mobile push tap		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Consistent mark read	Opening a notification marks it read in all three paths (web toast, web card, mobile tap)		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-058									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			company_wide tap-through does not error		Pre-Condition		DATE			
+Url			/notification		Description	Verify company_wide notifications do not require routing and do not error on click	ENV	DEV	STAGGING	PROD
+Steps		1	Click a company_wide notification if it is clickable		test type	POSITIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				No hard route	Routing to an entity is not required for company_wide		Need to Test	No Status	No Status
+		5				No error	Clicking the notification does not raise an error		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-059									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Six distinct event types		Pre-Condition		DATE			
+Url			notification-service		Description	Verify the emitted event enum matches FR-018 exactly	ENV	DEV	STAGGING	PROD
+Steps		1	Inspect emitted events for each transition (conversation/ticket x entered/assigned/reopened)		test type	POSITIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Event enum	The emitted event types match the FR-018 enum exactly (6 distinct types)		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-060									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			ENTERED_TEAM_INBOX fires only on first transition		Pre-Condition		DATE			
+Url			/conversation		Description	Verify the intake event fires only on the first transition into team_inbox_scoped	ENV	DEV	STAGGING	PROD
+Steps		1	Move an item from null/external_intake/unowned_queue to team_inbox_scoped		test type	POSITIVE				
+		2	Repeat a similar operation without a state change							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				First transition fires	The event fires on the first transition into team_inbox_scoped		Need to Test	No Status	No Status
+		5				No repeat	Repeating the operation without a state change does not fire the event		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-061									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			No false fire on rehydrate, reconnect, retry, or same-team reassign		Pre-Condition		DATE			
+Url			notification-service		Description	Verify non-transition operations never fire ENTERED_TEAM_INBOX	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger a read-model rehydrate		test type	NEGATIVE				
+		2	Trigger a socket reconnect							
+		3	Trigger a consumer retry without state change		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4	Reassign within the same team								
+		5	Move the item to another team after it has been in a team inbox before								
+		6				No false fire	None of these operations fire *_ENTERED_TEAM_INBOX		Need to Test	No Status	No Status
+		7				EC-009 rule	The event fires for a new team only on first entry into any team inbox		Need to Test	No Status	No Status
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-062									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Category field on every event		Pre-Condition		DATE			
+Url			notification-service		Description	Verify all notification events carry the category field	ENV	DEV	STAGGING	PROD
+Steps		1	Inspect notification events for the category field		test type	POSITIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Category field	Every notification event carries category = conversation_ticket or company_wide		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-063									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Existing assign helpers are reused		Pre-Condition		DATE			
+Url			notification-service		Description	Verify assign notification helpers are reused with extended payload only	ENV	DEV	STAGGING	PROD
+Steps		1	Review the assign notification code path		test type	POSITIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Helper reuse	emitAssignNotifications / emitTicketAssignNotifications are still used, not replaced		Need to Test	No Status	No Status
+		5				Payload extension	The helpers only extend the payload with the new fields		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-064									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			conversation_ticket socket targets user room only		Pre-Condition		DATE			
+Url			api-gateway		Description	Verify socket emits for conversation_ticket go only to user:{userId}	ENV	DEV	STAGGING	PROD
+Steps		1	Monitor api-gateway socket emits during a conversation_ticket event		test type	POSITIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Room target	The socket emit targets only the room user:{userId}		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-065									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			No company room fallback broadcast		Pre-Condition	Another user in the same tenant listens on the company socket room.	DATE			
+Url			api-gateway		Description	Verify no company-wide broadcast fallback exists for conversation_ticket	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger a conversation_ticket event		test type	NEGATIVE				
+		2	Observe the listening user's socket traffic							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				No company broadcast	No emit to company:{companyId} is made for conversation_ticket events		Need to Test	No Status	No Status
+		5				Listener silence	The other user in the tenant receives nothing		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-066									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Team move after first entry does not fire		Pre-Condition		DATE			
+Url			/conversation		Description	Verify moving items across team inboxes fires only on first entry	ENV	DEV	STAGGING	PROD
+Steps		1	Move an item from team-inbox A to team-inbox B after it has already been in a team inbox		test type	POSITIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				First-entry rule	The event fires only for the first entry into any team inbox; later team moves do not fire it		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-067									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Conversation-originated ticket resolves teamInboxId		Pre-Condition	tkt_Y originates from conv_X.	DATE			
+Url			/ticket		Description	Verify tkt_Y resolves teamInboxId from its parent conversation	ENV	DEV	STAGGING	PROD
+Steps		1	Move tkt_Y into a team inbox		test type	POSITIVE				
+		2	Inspect the resolved teamInboxId and the supervisor notification							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				teamInboxId resolution	tkt_Y resolves teamInboxId from the parent conversation		Need to Test	No Status	No Status
+		5				Supervisor intake	The supervisor intake notification is delivered		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-068									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Token register validates format		Pre-Condition		DATE			
+Url			/api/v1/mobile-device-tokens/register		Description	Verify token registration accepts only valid Expo push token format	ENV	DEV	STAGGING	PROD
+Steps		1	POST /api/v1/mobile-device-tokens/register with token ExponentPushToken[abc-123]		test type	NEGATIVE				
+		2	Register the same token again							
+		3	POST with a raw FCM token		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4	POST with an arbitrary string and with a token longer than 512 chars								
+		5				Valid token	The valid token returns 200 and upserts status: active		Need to Test	No Status	No Status
+		6				Upsert	Registering the same token again does not create a duplicate row (upsert by expoPushToken)		Need to Test	No Status	No Status
+		7				Invalid formats	Raw FCM token, arbitrary string, and >512 char token all return 400		Need to Test	No Status	No Status
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-069									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Token unregister revokes		Pre-Condition		DATE			
+Url			/api/v1/mobile-device-tokens/unregister		Description	Verify unregister revokes the token and returns 404 for unknown tokens	ENV	DEV	STAGGING	PROD
+Steps		1	POST unregister for a registered token		test type	POSITIVE				
+		2	Check the token status							
+		3	Unregister a token that does not exist		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Revoked	The token status becomes revoked		Need to Test	No Status	No Status
+		5				Error cases	Unregistering a missing token returns 404; other errors return 400/500 per scenario		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-070									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Preference API requires auth		Pre-Condition		DATE			
+Url			/api/v1/notification-preferences/me		Description	Verify GET and PATCH preference endpoints return 401 without auth	ENV	DEV	STAGGING	PROD
+Steps		1	Call GET /notification-preferences/me without an auth header		test type	NEGATIVE				
+		2	Call PATCH /notification-preferences/me without an auth header							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				GET 401	GET returns 401 without auth		Need to Test	No Status	No Status
+		5				PATCH 401	PATCH returns 401 without auth		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-071									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Test-push QA hook is rate-limited		Pre-Condition	Endpoint @Post('test-push') exists in api-gateway with SendTestMobilePushDto and TEST_PUSH_RATE_LIMIT; route and role gate confirmed with Eng.	DATE			
+Url			/test-push		Description	Verify the test-push hook sends through the standard ticket and receipt pipeline with rate limiting	ENV	DEV	STAGGING	PROD
+Steps		1	Call test-push with a valid registered token and check the device		test type	POSITIVE				
+		2	Call repeatedly past the rate limit							
+		3	Call without auth		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4	Call with an invalid token								
+		5				Pipeline parity	The test push is sent and enters the same ticket-to-receipt pipeline (not a separate untracked path)		Need to Test	No Status	No Status
+		6				Rate limit	Repeated calls past the limit return 429 / rate-limit		Need to Test	No Status	No Status
+		7				Auth and validation	Calls without auth return 401; invalid token returns 400		Need to Test	No Status	No Status
+		8				Scope note	This accelerates B-01 verification but does not replace TC-4xx real-event scenarios		Need to Test	No Status	No Status
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-072									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Five company_wide categories unchanged		Pre-Condition		DATE			
+Url			/notification		Description	Verify company_wide delivery behavior is unchanged for all 5 categories	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger billing, wallet, subscription, plan-changed, and system-announcement events (or seed equivalents)		test type	POSITIVE				
+		2	Compare delivery behavior with the existing test suite and UI							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Unchanged delivery	Delivery matches the existing behavior for all 5 company_wide categories		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-073									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			company_wide socket delivery preserved		Pre-Condition	A supervisor with webEnabled=false receives a company-wide event.	DATE			
+Url			/notification		Description	Verify the preference gate does not block company_wide socket delivery	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger a company-wide event for the supervisor		test type	POSITIVE				
+		2	Observe the socket delivery							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Preference gate scope	The event is still received (the preference gate applies only to conversation_ticket - Q8 lock)		Need to Test	No Status	No Status
+		5				Existing broadcast	The existing company:{companyId} broadcast is preserved		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-074									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Existing assign, reopen, and close flows regression		Pre-Condition		DATE			
+Url			/conversation		Description	Verify existing conversation and ticket flows work with the flag off and on	ENV	DEV	STAGGING	PROD
+Steps		1	Run assign, reopen, and close flows with companyId NOT in notification.recipientTargetingV2CompanyIds (baseline)		test type	POSITIVE				
+		2	Repeat with the companyId registered in the flag							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Baseline	Existing flows behave unchanged while the flag is off		Need to Test	No Status	No Status
+		5				Flag on	Flows still behave correctly with the flag enabled		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-075									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Flag off restores the full legacy baseline		Pre-Condition	The test companyId is removed from notification.recipientTargetingV2CompanyIds and the service is restarted (flag = env change + restart; schedule with Eng).	DATE			
+Url			/conversation		Description	Verify flag-off reverts to the legacy broadcast path with no data corruption	ENV	DEV	STAGGING	PROD
+Steps		1	Remove the companyId from the flag and restart the service		test type	POSITIVE				
+		2	Trigger conversation and ticket events							
+		3	Check preference and token data integrity		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Legacy path	Behavior reverts to the legacy broadcast path (flag service logs confirm every envelope stays on the legacy path)		Need to Test	No Status	No Status
+		5				No errors	No error occurs during legacy processing		Need to Test	No Status	No Status
+		6				Data integrity	Preference and token data are not corrupted		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-076									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Notification list and unread count regression		Pre-Condition		DATE			
+Url			/notification		Description	Verify the notification list, filters, and unread count have no regression	ENV	DEV	STAGGING	PROD
+Steps		1	Open the notification list		test type	POSITIVE				
+		2	Check the filters, categories, and unread count							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				List intact	The notification list and category visual distinction (section 9) are unchanged		Need to Test	No Status	No Status
+		5				Unread count	The unread count shows no regression		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-077									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Web notification latency p95 <= 3s		Pre-Condition		DATE			
+Url			dev-app.satuinbox.com		Description	Verify p95 latency from event to visible notification stays within 3 seconds	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger events under normal load in dev		test type	POSITIVE				
+		2	Measure the time from event to notification shown on the web client							
+		3	For mobile, measure up to Expo ticket acceptance		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Web latency	p95 latency from event to visible notification is <=3s on web		Need to Test	No Status	No Status
+		5				Supervisor intake	Supervisor intake notification arrives <=3s for >=99% of cases (KR section 19)		Need to Test	No Status	No Status
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-078									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Recipient resolution RPC p95 <= 200ms		Pre-Condition		DATE			
+Url			people-service		Description	Verify recipient resolution RPC latency stays within 200ms p95	ENV	DEV	STAGGING	PROD
+Steps		1	Measure people-service RPC latency via trace or metric during events		test type	POSITIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				RPC latency	Recipient resolution RPC p95 is <=200ms		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-079									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Payload cap under longest copy		Pre-Condition		DATE			
+Url			notification-service		Description	Verify the longest realistic copy case stays within the 4096 byte cap	ENV	DEV	STAGGING	PROD
+Steps		1	Build the longest realistic copy case and send a push		test type	POSITIVE				
+		2	Check the payload size							
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Size cap	The longest copy case stays <=4096 bytes (unit + 1 live push with long copy)		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-080									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Burst fan-out paced without loss		Pre-Condition	Default is Version B: controlled burst of 200-500 recipients in one event in dev. Version A (full load test) only on PM override.	DATE			
+Url			notification-service		Description	Verify burst fan-out is paced and chunked with no push loss (Version B)	ENV	DEV	STAGGING	PROD
+Steps		1	Trigger one event with 200-500 recipients (Version B)		test type	POSITIVE				
+		2	Measure queue pacing and chunking <=100							
+		3	Observe backoff on 429/5xx and the total delivered count		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Pacing and chunking	Queue pacing and <=100 chunking work under burst		Need to Test	No Status	No Status
+		5				No loss	Pushes may be late but are not dropped		Need to Test	No Status	No Status
+		6				Verdict scope	Version B yields PASS (partial) at the measured burst level; full throughput claims only for Version A		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-081									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			Security scoping and secret hygiene		Pre-Condition		DATE			
+Url			notification-service		Description	Verify logs are secret-clean, APIs are gated, and scoping holds	ENV	DEV	STAGGING	PROD
+Steps		1	Search logs for EXPO_ACCESS_TOKEN or plain Expo push token values		test type	POSITIVE				
+		2	Verify preference API auth and role gating							
+		3	Run the cross-tenant check TC-103		Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				Secret hygiene	Logs contain no EXPO_ACCESS_TOKEN or plain push token		Need to Test	No Status	No Status
+		5				API gating	The preference API is authenticated and role-gated (covered by TC-204/703)		Need to Test	No Status	No Status
+		6				Scoping	The cross-tenant check TC-103 passes with 0 leak		Need to Test	No Status	No Status
+		7									
+		8									
+		9									
+										
+										
+										
+Test ID	SIX-NOTIF-082									
+Create at			17/11/2026		created by	Hermes Agent	Tester			
+Scenario			90-day retention TTL indexes		Pre-Condition		DATE			
+Url			notification-service		Description	Verify TTL indexes enforce 90-day retention on delivery and ticket collections	ENV	DEV	STAGGING	PROD
+Steps		1	Check TTL indexes on the delivery log and push ticket/receipt collections in dev		test type	POSITIVE				
+		2								
+		3			Status Response	Expected Result	Actual Result	Status	Status	Status
+		4				TTL index	A TTL index is set on timestamp with 90 days retention		Need to Test	No Status	No Status
+		5									
+		6									
+		7									
+		8									
+		9									
+										
+										
+										

@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QA Browser — Multiproject Workspace (Prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style id="theme-vars">
+  :root {
+    --app-bg: #080c14;
+    --sidebar-bg: #06090f;
+    --elevated-bg: #0f172a;
+    --deep-bg: #0a0f1a;
+    --border-1: #1e293b;
+    --border-2: #0f172a;
+    --text-1: #e2e8f0;
+    --text-2: #94a3b8;
+    --text-3: #64748b;
+    --text-4: #475569;
+    --text-5: #334155;
+    --sec-brd: #8b5cf6;
+    --sec-brd-bg: #13072a;
+    --sec-brd-bd: #3b1f6e;
+    --sec-prd: #3b82f6;
+    --sec-prd-bg: #06101e;
+    --sec-prd-bd: #1e3a5f;
+    --sec-test: #10b981;
+    --sec-test-bg: #021510;
+    --sec-test-bd: #064e3b;
+    --accent: #22d3ee;
+  }
+</style>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--app-bg);
+    font-family: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+    color: var(--text-1);
+    font-size: 13px;
+    overflow: hidden;
+  }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--sidebar-bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border-1); border-radius: 3px; }
+
+  /* ── Shell ─────────────────────────────────────────────── */
+  #shell { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  #topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 16px; background: var(--elevated-bg);
+    border-bottom: 1px solid var(--border-1); flex-shrink: 0; gap: 10px;
+  }
+  .logo { font-size: 14px; font-weight: 700; color: var(--text-1); letter-spacing: .5px; white-space: nowrap; margin-right: 6px; }
+  .logo span { color: var(--text-2); }
+  .nav-pill {
+    display: flex; align-items: center; gap: 6px; padding: 6px 10px; flex-shrink: 0;
+    cursor: pointer; border-radius: 6px; font-size: 12px; white-space: nowrap;
+    color: var(--text-3); background: transparent; user-select: none;
+    transition: background .1s, color .1s; border: none; font-family: inherit;
+  }
+  .nav-pill:hover { color: var(--text-1); background: rgba(255,255,255,.05); }
+  .nav-pill.active { font-weight: 600; color: var(--text-1); background: rgba(255,255,255,.1); }
+  .nav-pill.disabled { opacity: .35; cursor: not-allowed; }
+
+  /* tier-2 sub-nav (dashboard / settings) */
+  #subnav {
+    display: flex; gap: 4px; align-items: center; padding: 6px 20px;
+    background: var(--app-bg); border-bottom: 1px solid var(--border-1); flex-shrink: 0;
+  }
+  .sub-pill {
+    cursor: pointer; padding: 6px 12px; border-radius: 6px; font-size: 12px;
+    white-space: nowrap; color: var(--text-3); background: transparent; user-select: none;
+    transition: background .1s, color .1s;
+  }
+  .sub-pill:hover { color: var(--text-1); }
+  .sub-pill.active { font-weight: 600; color: var(--text-1); background: var(--elevated-bg); }
+  .sub-pill.disabled { opacity: .35; cursor: not-allowed; }
+
+  /* workspace switcher */
+  #wsSwitch {
+    display: flex; align-items: center; gap: 8px; padding: 5px 10px;
+    border: 1px solid var(--border-1); border-radius: 6px; cursor: pointer;
+    background: var(--deep-bg); user-select: none; position: relative; white-space: nowrap;
+  }
+  #wsSwitch:hover { border-color: var(--text-4); }
+  #wsSwitch .ws-dot { width: 8px; height: 8px; border-radius: 2px; }
+  #wsSwitch .ws-label { font-size: 12px; font-weight: 600; color: var(--text-1); }
+  #wsSwitch .ws-caret { color: var(--text-3); font-size: 10px; }
+  #wsMenu {
+    position: absolute; top: calc(100% + 6px); left: 0; width: 340px; z-index: 60;
+    background: var(--elevated-bg); border: 1px solid var(--border-1); border-radius: 10px;
+    padding: 6px; display: none;
+  }
+  #wsMenu.open { display: block; }
+  .ws-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+    border-radius: 8px; cursor: pointer; border: 1px solid transparent;
+  }
+  .ws-row:hover { background: var(--deep-bg); border-color: var(--border-1); }
+  .ws-row.current { background: var(--deep-bg); border-color: var(--border-1); }
+  .ws-row .meta { flex: 1; min-width: 0; }
+  .ws-row .name { font-size: 12px; font-weight: 600; color: var(--text-1); }
+  .ws-row .path { font-size: 10px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ws-add {
+    display: flex; align-items: center; gap: 8px; padding: 9px 10px; margin-top: 4px;
+    border-top: 1px solid var(--border-1); color: var(--accent); font-size: 12px; cursor: pointer; border-radius: 0 0 8px 8px;
+  }
+  .ws-add:hover { background: var(--deep-bg); }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; border-radius: 999px;
+    font-size: 10px; font-weight: 600; padding: 3px 9px; white-space: nowrap;
+  }
+  .chip.dim { background: var(--border-2); color: var(--text-3); border: 1px solid var(--border-1); }
+  .chip.green { background: #0d2a22; color: #34d399; }
+  .chip.amber { background: #2a2311; color: #fbbf24; }
+  .chip.violet { background: #1f1a33; color: #a78bfa; }
+  .chip.blue { background: #0b2447; color: #60a5fa; }
+  .chip.cyan { background: #083344; color: #22d3ee; }
+  .chip.red { background: #2a1215; color: #f87171; }
+
+  .btn {
+    font-family: inherit; font-size: 11px; background: transparent;
+    border: 1px solid var(--border-1); color: var(--text-2); border-radius: 6px;
+    padding: 5px 12px; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--text-4); color: var(--text-1); }
+  .btn.primary { border-color: #2f7d8f; color: var(--accent); }
+  .btn.primary:hover { background: rgba(34,211,238,.08); }
+  .btn.danger { border-color: #7f1d1d; color: #f87171; }
+
+  /* ── Body / sidebar ─────────────────────────────────────── */
+  #bodyWrap { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+  #sidebar {
+    width: 248px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2px;
+    padding: 8px 0; background: var(--sidebar-bg); border-right: 1px solid var(--border-1);
+    overflow-y: auto;
+  }
+  #sidebar.hidden { display: none; }
+  .sb-caption { font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-4); padding: 8px 16px 4px; }
+  .sb-group {
+    margin: 2px 8px; border-radius: 10px; border: 1px solid var(--border-1);
+    background: var(--deep-bg); overflow: hidden;
+  }
+  .sb-group.active { background: var(--sec-bg, var(--deep-bg)); border-color: var(--sec-bd, var(--border-1)); }
+  .sb-head {
+    display: flex; align-items: center; gap: 8px; padding: 9px 12px; cursor: pointer; user-select: none;
+  }
+  .sb-head .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--sec-color, var(--text-3)); }
+  .sb-head .t { flex: 1; font-size: 12px; font-weight: 600; color: var(--text-1); }
+  .sb-group.active .sb-head .t { color: var(--sec-color, var(--text-1)); }
+  .sb-head .n { font-size: 11px; color: var(--text-3); }
+  .sb-files { padding: 0 8px 8px; display: flex; flex-direction: column; gap: 5px; }
+  .sb-file {
+    padding: 8px 12px; border-radius: 8px; background: rgba(15,23,42,.6);
+    border: 1px solid var(--border-1); font-size: 11px; color: var(--text-2);
+    cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .sb-file:hover { color: var(--text-1); border-color: var(--text-4); }
+  .sb-file.sel { color: var(--text-1); border-color: var(--sec-bd, var(--border-1)); background: var(--sec-bg, var(--deep-bg)); }
+  .sb-empty { padding: 6px 12px 10px; font-size: 10px; color: var(--text-3); font-style: italic; }
+  .sb-note {
+    margin: 8px 12px; padding: 10px 12px; border-radius: 8px; font-size: 10px;
+    color: var(--text-3); border: 1px dashed var(--border-1); line-height: 1.6;
+  }
+
+  /* ── Main ──────────────────────────────────────────────── */
+  #main { flex: 1; overflow-y: auto; padding: 20px 24px 110px; }
+  .crumb { font-size: 11px; color: var(--text-3); margin-bottom: 6px; }
+  .crumb b { color: var(--text-2); font-weight: 400; }
+  .crumb .sep { color: var(--text-5); margin: 0 6px; }
+  h1.title { font-size: 22px; font-weight: 700; letter-spacing: -.3px; color: var(--text-1); }
+  .subtitle { font-size: 12px; color: var(--text-3); margin: 6px 0 18px; line-height: 1.7; }
+  .url { color: var(--accent); }
+
+  .callout {
+    border: 1px solid #1d3344; border-left: 3px solid var(--accent);
+    background: rgba(34,211,238,.045); border-radius: 10px; padding: 13px 16px;
+    font-size: 12px; color: var(--text-2); line-height: 1.7; margin-bottom: 18px;
+  }
+  .callout b { color: var(--text-1); font-weight: 600; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .card {
+    background: var(--elevated-bg); border: 1px solid var(--border-1);
+    border-radius: 12px; padding: 16px;
+  }
+  .card .k { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); margin-bottom: 8px; }
+  .card .v { font-size: 13px; color: var(--text-1); line-height: 1.6; }
+  .card .v.path { font-size: 11px; }
+  .card .v.big { font-size: 24px; font-weight: 700; }
+  .card .v.small { font-size: 11px; }
+  .card .v small { color: var(--text-3); font-size: 11px; }
+
+  .panel { background: var(--elevated-bg); border: 1px solid var(--border-1); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  .panel h2 { font-size: 15px; font-weight: 600; color: var(--text-1); margin-bottom: 4px; }
+  .panel .hint { font-size: 11px; color: var(--text-3); margin-bottom: 14px; line-height: 1.6; }
+  .flag-row {
+    display: flex; align-items: center; gap: 12px; padding: 9px 0;
+    border-bottom: 1px solid var(--border-2); font-size: 12px;
+  }
+  .flag-row:last-child { border-bottom: none; }
+  .flag-row:hover { background: rgba(59,130,246,.04); }
+  .flag-row .fl-name { width: 150px; color: var(--text-2); }
+  .flag-row .fl-desc { flex: 1; color: var(--text-3); font-size: 11px; }
+  .flag-badge { min-width: 42px; display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+
+  table.grid { width: 100%; border-collapse: collapse; font-size: 11px; }
+  table.grid th {
+    text-align: left; padding: 8px 10px; color: var(--text-3); font-weight: 600;
+    border-bottom: 1px solid var(--border-1); font-size: 10px; text-transform: uppercase; letter-spacing: .8px;
+  }
+  table.grid td { padding: 9px 10px; border-bottom: 1px solid var(--border-2); color: var(--text-2); }
+  table.grid tr:hover td { background: rgba(59,130,246,.05); }
+  table.grid td.mono { font-size: 10px; color: var(--text-3); }
+
+  pre.yaml {
+    background: var(--deep-bg); border: 1px solid var(--border-1); border-radius: 8px;
+    padding: 14px; overflow-x: auto; font-size: 11px; line-height: 1.65; color: var(--text-2);
+  }
+  pre.yaml .y-key { color: #60a5fa; }
+  pre.yaml .y-str { color: #34d399; }
+  pre.yaml .y-cmt { color: var(--text-4); }
+
+  /* file explorer (workspace) — gaya mengikuti file explorer existing */
+  .ft-filter { padding: 6px 8px; border-bottom: 1px solid var(--border-1); }
+  .ft-filter input {
+    width: 100%; background: var(--elevated-bg); border: 1px solid var(--border-1);
+    border-radius: 4px; padding: 4px 8px; font-size: 11px; color: var(--text-2);
+    outline: none; font-family: inherit;
+  }
+  .ft-sec-head {
+    display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+    cursor: pointer; border-bottom: 1px solid var(--border-2); user-select: none;
+  }
+  .ft-sec-head:hover { background: rgba(255,255,255,.03); }
+  .ft-dot { width: 3px; height: 3px; border-radius: 50%; flex-shrink: 0; }
+  .ft-sec-label { flex: 1; font-size: 10px; font-weight: 600; color: var(--sec-color, var(--text-2)); text-transform: uppercase; letter-spacing: .5px; }
+  .ft-sec-count { font-size: 10px; color: var(--text-3); }
+  .ft-new { font-size: 13px; line-height: 1; background: none; border: none; color: var(--text-4); cursor: pointer; padding: 0 2px; }
+  .ft-new:hover { color: var(--text-1); }
+  .ft-tree { padding: 2px 0 6px; }
+  .ft-row {
+    display: flex; align-items: center; gap: 5px; padding: 3px 10px;
+    font-size: 11px; color: var(--text-2); cursor: pointer; white-space: nowrap;
+  }
+  .ft-row:hover { background: rgba(59,130,246,.08); color: var(--text-1); }
+  .ft-row.sel { background: rgba(255,255,255,.08); color: var(--text-1); }
+  .ft-chev { width: 11px; font-size: 10px; color: var(--text-3); flex-shrink: 0; }
+  .ft-ico { font-size: 10px; flex-shrink: 0; opacity: .8; }
+  .ft-name { overflow: hidden; text-overflow: ellipsis; }
+
+  /* doc preview */
+  .doc { max-width: 780px; }
+  .doc h2 { font-size: 16px; margin: 18px 0 8px; color: var(--text-1); }
+  .doc p { font-size: 12px; color: var(--text-2); line-height: 1.8; margin: 8px 0; }
+  .doc .meta-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 18px; }
+
+  /* state banners */
+  .state-box {
+    border: 1px dashed var(--border-1); border-radius: 10px; padding: 26px;
+    text-align: center; color: var(--text-3); font-size: 12px; line-height: 1.8;
+  }
+  .state-box .big-ico { font-size: 22px; display: block; margin-bottom: 8px; opacity: .6; }
+  .spinner {
+    width: 18px; height: 18px; border: 2px solid var(--border-1); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin .7s linear infinite; margin: 0 auto 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* roadmap mock */
+  .rm-grid { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .rm-grid th { padding: 8px; color: var(--text-3); border-bottom: 1px solid var(--border-1); text-transform: uppercase; font-size: 10px; letter-spacing: .8px; }
+  .rm-grid td { padding: 8px; border-bottom: 1px solid var(--border-2); color: var(--text-2); vertical-align: top; }
+  .rm-bar { height: 16px; border-radius: 4px; display: flex; align-items: center; padding: 0 8px; font-size: 9px; font-weight: 600; color: #06121b; }
+  .rm-cell { min-width: 110px; }
+
+  /* ── Wizard modal ──────────────────────────────────────── */
+  #overlay {
+    position: fixed; inset: 0; background: rgba(3,6,12,.72); z-index: 100;
+    display: none; align-items: flex-start; justify-content: center; padding-top: 6vh;
+  }
+  #overlay.open { display: flex; }
+  #wizard {
+    width: 620px; max-height: 86vh; overflow-y: auto; background: var(--elevated-bg);
+    border: 1px solid var(--border-1); border-radius: 12px; padding: 22px;
+  }
+  #wizard h2 { font-size: 16px; margin-bottom: 4px; }
+  #wizard .hint { font-size: 11px; color: var(--text-3); line-height: 1.7; margin-bottom: 18px; }
+  .field { margin-bottom: 15px; }
+  .field label { display: block; font-size: 11px; color: var(--text-2); margin-bottom: 6px; font-weight: 600; }
+  .field input[type=text] {
+    width: 100%; background: #111a29; border: 1px solid var(--border-1); border-radius: 8px;
+    color: var(--text-1); font-family: inherit; font-size: 12px; padding: 9px 12px;
+  }
+  .field input[type=text]:focus { outline: none; border-color: var(--accent); }
+  .field input.invalid { border-color: #f87171; }
+  .field .err { display: none; font-size: 10px; color: #f87171; margin-top: 5px; }
+  .field .err.show { display: block; }
+  .field .ok { display: none; font-size: 10px; color: #34d399; margin-top: 5px; }
+  .field .ok.show { display: block; }
+  .detect-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .detect-chip {
+    display: flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 8px;
+    border: 1px solid var(--border-1); background: var(--deep-bg); cursor: pointer; font-size: 11px; color: var(--text-2);
+  }
+  .detect-chip.on { border-color: var(--accent); color: var(--text-1); background: rgba(34,211,238,.07); }
+  .detect-chip input { accent-color: var(--accent); }
+  .switch {
+    width: 34px; height: 18px; border-radius: 999px; background: var(--border-1);
+    position: relative; cursor: pointer; flex-shrink: 0; transition: background .15s;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--text-3); transition: all .15s;
+  }
+  .switch.on { background: rgba(34,211,238,.35); }
+  .switch.on::after { left: 18px; background: var(--accent); }
+  .wz-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+  /* ── Tweaks bar ────────────────────────────────────────── */
+  #tweaks {
+    position: fixed; right: 14px; bottom: 14px; z-index: 90; width: 250px;
+    background: var(--elevated-bg); border: 1px solid var(--border-1); border-radius: 10px;
+    font-size: 11px;
+  }
+  #tweaks .tw-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px; cursor: pointer; color: var(--text-2); font-weight: 600;
+  }
+  #tweaks .tw-body { padding: 4px 12px 12px; display: none; }
+  #tweaks.open .tw-body { display: block; }
+  .tw-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; color: var(--text-3); }
+  .tw-row select {
+    background: var(--deep-bg); color: var(--text-1); border: 1px solid var(--border-1);
+    border-radius: 6px; font-family: inherit; font-size: 11px; padding: 4px 8px;
+  }
+  .proto-tag {
+    position: fixed; left: 14px; bottom: 14px; z-index: 90;
+    font-size: 9px; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--text-4); border: 1px solid var(--border-1); border-radius: 999px; padding: 4px 10px;
+    background: var(--deep-bg);
+  }
+</style>
+</head>
+<body>
+<div id="shell">
+  <!-- ── Top Nav (tier-1) ── -->
+  <div id="topbar">
+    <div style="display:flex;align-items:center;gap:4px;min-width:0;">
+      <div class="logo">◈ <span>QA Browser</span></div>
+      <div id="wsSwitch" onclick="toggleWsMenu(event)">
+        <span class="ws-dot" id="wsDot"></span>
+        <span class="ws-label" id="wsLabel">SatuInbox</span>
+        <span class="ws-caret">▾</span>
+        <div id="wsMenu" onclick="event.stopPropagation()"></div>
+      </div>
+      <div style="width:10px"></div>
+      <div id="navPills" style="display:flex;align-items:center;gap:2px;flex-shrink:1;min-width:0;overflow-x:auto;overflow-y:hidden;"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;padding-left:14px;border-left:1px solid var(--border-1);">
+      <div style="font-size:11px;color:var(--text-2);font-weight:600;white-space:nowrap;">Dany Christian</div>
+      <span id="roleChip" style="font-size:10px;color:#93c5fd;white-space:nowrap;">admin</span>
+      <button class="nav-pill" id="settingsPill" style="padding:6px 10px;" onclick="nav('settings','workspaces')"><span style="font-size:14px">⚙</span><span style="font-size:12px">Settings</span></button>
+      <button class="btn" onclick="toast('Logout tidak aktif di prototype')">↩ Logout</button>
+    </div>
+  </div>
+
+  <!-- ── Tier-2 sub-nav (Dashboard / Settings) ── -->
+  <div id="subnav"></div>
+
+  <div id="bodyWrap">
+    <div id="sidebar">
+      <div class="sb-caption" id="sbCaption">Workspace sections</div>
+      <div id="sbGroups"></div>
+      <div class="sb-note" id="sbNote"></div>
+    </div>
+    <div id="main"></div>
+  </div>
+</div>
+
+<!-- ── Add Workspace wizard ── -->
+<div id="overlay">
+  <div id="wizard">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;"><h2>＋ Tambah Workspace</h2><button class="btn" onclick="closeWizard()" title="Tutup">✕</button></div>
+    <div class="hint">
+      Daftarkan folder dokumen proyek apa pun sebagai workspace baru. Path harus berada di dalam
+      <b>allow_roots</b> yang dikonfigurasi admin (konsep dari Assessment Report — Lampiran A).
+      Folder level-1 yang terdeteksi otomatis diusulkan sebagai section.
+    </div>
+
+    <div class="field">
+      <label>Nama workspace</label>
+      <input type="text" id="wzName" placeholder="mis. Lincah, Crikket, Proyek X" />
+      <div class="err" id="wzNameErr">Nama wajib diisi.</div>
+    </div>
+
+    <div class="field">
+      <label>Root path (folder dokumen)</label>
+      <input type="text" id="wzPath" placeholder="D:/projects/lincah-docs" oninput="wzValidatePath()" />
+      <div class="err" id="wzPathErr">Path di luar allow_roots — hanya C:/Users/MyBook SAGA 12/Desktop/PRDanalisis dan D:/projects yang diizinkan.</div>
+      <div class="ok" id="wzPathOk">✓ Path valid — pemindaian folder simulasi selesai.</div>
+    </div>
+
+    <div class="field">
+      <label>Section terdeteksi (auto-detect folder level-1) — centang yang dipakai</label>
+      <div class="detect-row" id="wzDetect">
+        <div class="sb-empty" style="padding:4px 0">Isi root path dulu untuk memindai folder…</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Feature flags (modul per workspace)</label>
+      <div id="wzFlags"></div>
+    </div>
+
+    <div class="wz-foot">
+      <button class="btn" onclick="closeWizard()">Batal</button>
+      <button class="btn primary" onclick="saveWorkspace()">Simpan Workspace</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Tweaks panel ── -->
+<div id="tweaks">
+  <div class="tw-head" onclick="document.getElementById('tweaks').classList.toggle('open')">
+    <span>⚙ Tweaks — demo state</span><span style="color:var(--text-4)">▾</span>
+  </div>
+  <div class="tw-body">
+    <div class="tw-row">
+      <span>Role user</span>
+      <select id="twRole" onchange="setRole(this.value)">
+        <option value="admin">admin</option>
+        <option value="viewer">viewer</option>
+      </select>
+    </div>
+    <div class="tw-row">
+      <span>Workspace</span>
+      <select id="twWs" onchange="setWorkspace(this.value)"></select>
+    </div>
+    <div class="tw-row" style="flex-direction:column;align-items:flex-start;gap:2px;">
+      <span>URL path saat ini</span>
+      <span id="twUrl" class="url" style="font-size:10px;word-break:break-all;">#/dashboard/overview</span>
+    </div>
+    <div class="tw-row">
+      <span>Wizard tambah workspace</span>
+      <button class="btn" onclick="openWizard()">Buka</button>
+    </div>
+    <div class="tw-row">
+      <span>Reset demo</span>
+      <button class="btn" onclick="resetDemo()">Reset</button>
+    </div>
+  </div>
+</div>
+<div class="proto-tag">Prototype · QA Browser Multiproject · 2026-11-27</div>
+<div id="toast" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--elevated-bg);border:1px solid var(--border-1);color:var(--text-1);font-size:11px;padding:9px 16px;border-radius:8px;display:none;z-index:200"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   NAV MODEL + URL ROUTING (struktur sesuai request user):
+     #/dashboard/overview | #/dashboard/roadmap | #/dashboard/tracker
+     #/workspace[/<Section>[/<file>]]
+     #/memory
+     #/settings/workspaces | #/settings/users | #/settings/modules
+   Workspace scope: suffix ?ws=<id> (default = satuinbox)
+   ═══════════════════════════════════════════════════════════ */
+const SECTION_COLORS = {
+  brd:      { c: "#8b5cf6", bg: "#13072a", bd: "#3b1f6e" },
+  prd:      { c: "#3b82f6", bg: "#06101e", bd: "#1e3a5f" },
+  test:     { c: "#10b981", bg: "#021510", bd: "#064e3b" },
+  assessment:{ c: "#34d399", bg: "#051c14", bd: "#14532d" },
+  feature:  { c: "#fbbf24", bg: "#1a1200", bd: "#92400e" },
+  incident: { c: "#f87171", bg: "#200d0d", bd: "#7f1d1d" },
+  summary:  { c: "#38bdf8", bg: "#081a24", bd: "#0c4a6e" },
+  release:  { c: "#fb923c", bg: "#1f1207", bd: "#9a3412" },
+  uat:      { c: "#c084fc", bg: "#190c24", bd: "#6b21a8" },
+  presentation:{ c: "#f59e0b", bg: "#1a1200", bd: "#92400e" },
+  gdocs:    { c: "#34d399", bg: "#0a1a0a", bd: "#166534" },
+  docs:     { c: "#22d3ee", bg: "#08222b", bd: "#155e75" },
+};
+
+const FEATURE_DEFS = [
+  { key: "bigpic",     label: "Big Picture",  desc: "Peta fitur & status develop (khusus SatuInbox)", soOnly: true },
+  { key: "roadmap",    label: "Roadmap",      desc: "Timeline roadmap per versi (terikat OpenProject)", soOnly: true },
+  { key: "tracker",    label: "Tracker V2",   desc: "Tracker project terhubung OpenProject (Dashboard → Tracker)", soOnly: true },
+  { key: "planner",    label: "Planner",      desc: "Perencanaan workload tim", soOnly: true },
+  { key: "cost",       label: "Cost",         desc: "Dashboard biaya per versi", soOnly: true },
+  { key: "opIntegration", label: "OpenProject", desc: "Sinkronisasi work package / roadmap OP", soOnly: true },
+  { key: "gdocsMirror", label: "GDocs Mirror", desc: "Auto-mirror md → Google Docs" },
+  { key: "prdAuthors", label: "PRD Authors",  desc: "Klasifikasi author PRD (yusril/dany)" },
+  { key: "memory",     label: "Memory",       desc: "Browser Rules/Memory repo" },
+];
+
+/* top-level nav: Dashboard (sub: overview/roadmap/tracker), Workspace, Memory.
+   Settings (admin) punya sub-page sendiri di dalamnya. */
+const NAV_ITEMS = [
+  { id: "dashboard",  label: "Dashboard",   icon: "◈" },
+  { id: "bigpic",     label: "Big Picture", icon: "◉", feature: "bigpic" },
+  { id: "workspace",  label: "Workspace",   icon: "⊞" },
+  { id: "monitoring", label: "Monitoring",  icon: "◎" },
+  { id: "memory",     label: "Memory",      icon: "⚡" },
+];
+const DASH_SUBS = [
+  { id: "overview", label: "Overview", feature: null },
+  { id: "roadmap",  label: "Roadmap",  feature: "roadmap" },
+  { id: "tracker",  label: "Tracker",  feature: "tracker" },
+];
+const SETTINGS_SUBS = [
+  { id: "workspaces", label: "Workspace Registry" },
+  { id: "users",      label: "Users & Access" },
+  { id: "modules",    label: "Modul" },
+];
+
+const DEFAULT_WORKSPACES = {
+  satuinbox: {
+    id: "satuinbox", label: "SatuInbox", color: "#3b82f6",
+    rootPath: "C:/Users/MyBook SAGA 12/Desktop/PRDanalisis",
+    sections: [
+      { key: "brd", name: "BRD", files: ["Business Requirement — Inbox.md"] },
+      { key: "assessment", name: "Assessments", files: ["2026-11-26-csat-skip-on-close-assessment.md", "audit/01-audit-master-register.md", "cross-domain/qa-browser-generalization/qa-browser-generalization-qa-assessment.md"] },
+      { key: "prd", name: "PRD", open: true, files: ["Conversationv2/9. Room Chat.md", "ticketv2/1. Ticket Detail.md", "Whatsapp web v2/2. Add Account.md"] },
+      { key: "test", name: "Testcase", files: ["conversation/Conversation.tsv", "AUTH.tsv", "whatsapp-web/WhatsApp Web Outbound Anti-Ban Guard.tsv"] },
+      { key: "feature", name: "Feature List", files: ["feature-master-list.md"] },
+      { key: "incident", name: "Incident Report", files: [] },
+      { key: "summary", name: "Summary", files: ["2026-11-27-qa-browser-generalization-multiuser-plan.md"] },
+      { key: "release", name: "Release Notes", files: ["2.8.4-tech.md"] },
+      { key: "uat", name: "UAT", files: [] },
+      { key: "presentation", name: "Presentation", files: [] },
+      { key: "gdocs", name: "Google Docs", files: ["(mirror PRD/BRD/Assessments)"] },
+    ],
+    features: { bigpic: true, roadmap: true, tracker: true, planner: true, cost: true, opIntegration: true, gdocsMirror: true, prdAuthors: true, memory: true },
+    integrations: { openproject: { projectId: 7 }, gdocs: { srcDirs: "PRD, BRD, Assessments" } },
+    users: [{ name: "Dany Christian", role: "admin" }, { name: "Aprizal Sanjaya", role: "viewer" }],
+  },
+  lincah: {
+    id: "lincah", label: "Lincah", color: "#22d3ee",
+    rootPath: "D:/projects/lincah-docs",
+    sections: [
+      { key: "prd", name: "PRD", files: ["ticketing-requirement.md", "widget-flow.md"] },
+      { key: "test", name: "Testcase", files: ["regression.tsv"] },
+      { key: "docs", name: "Docs", files: ["meeting-notes.md"] },
+    ],
+    features: { bigpic: false, roadmap: false, tracker: false, planner: false, cost: false, opIntegration: false, gdocsMirror: false, prdAuthors: false, memory: false },
+    integrations: {},
+    users: [{ name: "Dany Christian", role: "admin" }],
+  },
+};
+
+let S = {
+  role: "admin",
+  user: { name: "Dany Christian" },
+  activeWs: "satuinbox",
+  area: "dashboard",      // dashboard | workspace | memory | settings
+  page: "overview",       // sub id per area
+  openFile: null,         // { section, file }
+  loading: false,
+  workspaces: structuredClone(DEFAULT_WORKSPACES),
+};
+
+let sideSearch = "";
+const expandedDirs = new Set(["PRD|Conversationv2"]);
+
+const $ = (id) => document.getElementById(id);
+const ws = () => S.workspaces[S.activeWs];
+
+/* ── URL routing ─────────────────────────────────────────── */
+function hashFor(area, page, opts = {}) {
+  const wsId = opts.ws || S.activeWs;
+  let h;
+  if (area === "workspace") {
+    h = "#/workspace";
+    if (S.openFile) h += "/" + encodeURIComponent(S.openFile.section) + "/" + encodeURIComponent(S.openFile.file);
+  } else if (area === "memory" || area === "bigpic" || area === "monitoring") {
+    h = "#/" + area;
+  } else {
+    h = "#/" + area + "/" + page;
+  }
+  if (wsId !== "satuinbox") h += "?ws=" + wsId;
+  return h;
+}
+function setHash(h) {
+  if (location.hash === h) { renderAll(); return; }
+  try { history.pushState(null, "", h); renderAll(); }
+  catch { location.hash = h; /* hashchange → onRoute → render */ }
+}
+function nav(area, page, opts = {}) {
+  S.area = area;
+  S.page = page || (area === "dashboard" ? "overview" : area === "settings" ? "workspaces" : "");
+  if (area !== "workspace") S.openFile = null;
+  setHash(hashFor(area, S.page, opts));
+}
+function applyHash() {
+  const raw = location.hash.replace(/^#\/?/, "");
+  if (!raw) return false;
+  const [pathPart, queryPart] = raw.split("?");
+  const segs = pathPart.split("/").filter(Boolean).map(decodeURIComponent);
+  const q = new URLSearchParams(queryPart || "");
+  const wsId = q.get("ws");
+  if (wsId && S.workspaces[wsId]) S.activeWs = wsId;
+  const [area, p1, p2] = segs;
+  if (area === "dashboard" && DASH_SUBS.some(s => s.id === p1)) {
+    S.area = "dashboard"; S.page = p1; S.openFile = null; return true;
+  }
+  if (area === "workspace") {
+    S.area = "workspace"; S.page = "";
+    if (p1) {
+      const sec = ws().sections.find(s => s.name === p1);
+      S.openFile = { section: p1, file: p2 || (sec && sec.files[0]) || "" };
+      if (sec) sec.open = true;
+      if (S.openFile.file) expandAncestors(p1, S.openFile.file);
+    } else S.openFile = null;
+    return true;
+  }
+  if (area === "memory" || area === "bigpic" || area === "monitoring") { S.area = area; S.page = ""; S.openFile = null; return true; }
+  if (area === "settings" && SETTINGS_SUBS.some(s => s.id === p1)) {
+    if (S.role !== "admin") { S.area = "workspace"; S.page = ""; S.openFile = null; return true; }
+    S.area = "settings"; S.page = p1; S.openFile = null; return true;
+  }
+  return false;
+}
+function onRoute() {
+  if (!applyHash()) return;
+  const item = DASH_SUBS.find(s => s.id === S.page);
+  if (S.area === "dashboard" && item && item.feature && !ws().features[item.feature]) {
+    S.page = "overview";
+    setHash(hashFor("dashboard", "overview"));
+    return;
+  }
+  renderAll();
+}
+window.addEventListener("hashchange", onRoute);
+window.addEventListener("popstate", onRoute);
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER
+   ═══════════════════════════════════════════════════════════ */
+function renderNav() {
+  $("navPills").innerHTML = NAV_ITEMS.map(n => {
+    const enabled = !n.feature || ws().features[n.feature];
+    return `
+    <div class="nav-pill ${S.area === n.id ? "active" : ""} ${enabled ? "" : "disabled"}"
+      title="${enabled ? n.label : n.label + " — terkunci (feature flag workspace)"}"
+      onclick="${enabled ? `nav('${n.id}')` : `toast('${n.label} terkunci untuk workspace ${ws().label}')`}">
+      <span style="font-size:14px">${n.icon}</span><span>${n.label}</span>${enabled ? "" : ` <span style="font-size:9px">🔒</span>`}
+    </div>`;}).join("");
+  $("settingsPill").style.display = S.role === "admin" ? "flex" : "none";
+  $("settingsPill").classList.toggle("active", S.area === "settings");
+  $("roleChip").textContent = S.role;
+  $("roleChip").style.color = S.role === "admin" ? "#93c5fd" : "#fbbf24";
+
+  // tier-2 sub-nav: dashboard (overview/roadmap/tracker) atau settings (sub-page)
+  const sub = $("subnav");
+  if (S.area === "dashboard") {
+    sub.style.display = "flex";
+    sub.innerHTML = DASH_SUBS.map(s => {
+      const enabled = !s.feature || ws().features[s.feature];
+      return `<div class="sub-pill ${S.page === s.id ? "active" : ""} ${enabled ? "" : "disabled"}"
+        title="${enabled ? s.label : s.label + " — terkunci (feature flag workspace)"}"
+        onclick="${enabled ? `nav('dashboard','${s.id}')` : `toast('${s.label} terkunci untuk workspace ${ws().label} — butuh flag ${s.feature}')`}">
+        ${s.label}${enabled ? "" : ` <span style="font-size:9px">🔒</span>`}
+      </div>`;
+    }).join("");
+  } else if (S.area === "settings") {
+    sub.style.display = "flex";
+    sub.innerHTML = SETTINGS_SUBS.map(s => `
+      <div class="sub-pill ${S.page === s.id ? "active" : ""}" onclick="nav('settings','${s.id}')">${s.label}</div>`).join("");
+  } else {
+    sub.style.display = "none";
+    sub.innerHTML = "";
+  }
+}
+
+function renderWsSwitch() {
+  const w = ws();
+  $("wsDot").style.background = w.color;
+  $("wsLabel").textContent = w.label;
+  $("wsMenu").innerHTML = Object.values(S.workspaces).map(x => `
+    <div class="ws-row ${x.id === S.activeWs ? "current" : ""}" onclick="setWorkspace('${x.id}');toggleWsMenu()">
+      <span class="ws-dot" style="width:10px;height:10px;border-radius:3px;background:${x.color}"></span>
+      <div class="meta">
+        <div class="name">${x.label} ${x.id === S.activeWs ? `<span class="chip cyan" style="margin-left:4px">aktif</span>` : ""}</div>
+        <div class="path">${x.rootPath}</div>
+      </div>
+      <span class="chip dim">${x.sections.length} section</span>
+      <span class="chip dim">${Object.values(x.features).filter(Boolean).length} modul</span>
+    </div>`).join("") +
+    `<div class="ws-add" onclick="toggleWsMenu();openWizard()">＋ Tambah Workspace…</div>`;
+  $("twWs").innerHTML = Object.values(S.workspaces).map(x =>
+    `<option value="${x.id}" ${x.id === S.activeWs ? "selected" : ""}>${x.label}</option>`).join("");
+}
+
+function buildTree(paths) {
+  const root = { dirs: new Map(), files: [] };
+  for (const p of paths) {
+    const parts = p.split("/");
+    let node = root;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const d = parts[i];
+      if (!node.dirs.has(d)) node.dirs.set(d, { dirs: new Map(), files: [] });
+      node = node.dirs.get(d);
+    }
+    node.files.push({ name: parts[parts.length - 1], path: p });
+  }
+  return root;
+}
+function treeRows(node, depth, section, prefix) {
+  let out = "";
+  for (const [d, sub] of node.dirs) {
+    const dp = prefix ? prefix + "/" + d : d;
+    const open = expandedDirs.has(section + "|" + dp);
+    out += `<div class="ft-row" style="padding-left:${10 + depth * 14}px" onclick="toggleDir('${section}','${dp}')">
+      <span class="ft-chev">${open ? "\u25be" : "\u25b8"}</span><span class="ft-ico">${open ? "\ud83d\udcc2" : "\ud83d\udcc1"}</span><span class="ft-name">${d}</span></div>`;
+    if (open) out += treeRows(sub, depth + 1, section, dp);
+  }
+  for (const f of node.files) {
+    if (sideSearch && !f.path.toLowerCase().includes(sideSearch.toLowerCase())) continue;
+    const sel = S.openFile && S.openFile.file === f.path;
+    out += `<div class="ft-row ${sel ? "sel" : ""}" style="padding-left:${10 + depth * 14 + 12}px" onclick="openDoc('${section}','${f.path.replace(/'/g, "\'")}')">
+      <span class="ft-ico">\ud83d\udcc4</span><span class="ft-name">${f.name}</span></div>`;
+  }
+  return out;
+}
+function toggleDir(section, dp) {
+  const k = section + "|" + dp;
+  expandedDirs.has(k) ? expandedDirs.delete(k) : expandedDirs.add(k);
+  renderSidebar();
+}
+function renderSidebar() {
+  const w = ws();
+  const sb = $("sidebar");
+  if (S.area !== "workspace") { sb.classList.add("hidden"); return; }
+  sb.classList.remove("hidden");
+  // File explorer existing: filter + accordion section (dot + label UPPERCASE + count + tombol new) + tree folder/file.
+  // UI & interaksi TIDAK berubah di design multiproject — hanya sumber data (root + sections) yang per-workspace.
+  $("sbCaption").style.display = "none";
+  $("sbNote").style.display = "none";
+  $("sbGroups").innerHTML = `
+    <div class="ft-filter"><input id="ftSearch" placeholder="filter files..." value="${sideSearch}" oninput="sideSearch=this.value;renderSidebar();const el=document.getElementById('ftSearch');el.focus();el.setSelectionRange(el.value.length,el.value.length)" /></div>
+    ${w.sections.map(sec => {
+      const col = SECTION_COLORS[sec.key] || SECTION_COLORS.docs;
+      return `<div>
+        <div class="ft-sec-head" style="--sec-color:${col.c}" onclick="toggleSection('${sec.name}')">
+          <span class="ft-dot" style="background:${col.c}"></span>
+          <span class="ft-sec-label">${sec.name}</span>
+          <span class="ft-sec-count">${sec.files.length}</span>
+          <button class="ft-new" onclick="event.stopPropagation();toast('New folder / TSV — fitur existing, tidak berubah')" title="New folder / TSV">+</button>
+        </div>
+        ${sec.open ? `<div class="ft-tree">${treeRows(buildTree(sec.files), 0, sec.name, "")}</div>` : ""}
+      </div>`;
+    }).join("")}
+    <div class="sb-note">${S.role === "admin"
+      ? `Section & tree berasal dari <b>registry workspace</b> — bentuk dan perilaku file explorer sama persis seperti sekarang, hanya root + daftar section yang per-workspace.`
+      : `Mode viewer: dokumen read-only. Mutasi ditolak server (fase C multi-user).`}</div>`;
+}
+
+/* ── Dashboard pages ─────────────────────────────────────── */
+function dashOverview() {
+  const w = ws();
+  const docCount = w.sections.reduce((a, s) => a + s.files.length, 0);
+  return `
+    <div class="crumb"><b>${w.label}</b><span class="sep">/</span>Dashboard<span class="sep">/</span>Overview</div>
+    <h1 class="title">Overview</h1>
+    <div class="subtitle">Ringkasan workspace aktif. Setiap halaman punya URL sendiri yang bisa di-bookmark / share per workspace (suffix <span class="url">?ws=</span>).</div>
+    <div class="cards">
+      <div class="card"><div class="k">Workspace</div><div class="v big">${w.label}</div><div class="v path" style="color:var(--text-3);margin-top:6px">${w.rootPath.replace(/\//g, "/<wbr>")}</div></div>
+      <div class="card"><div class="k">Dokumen</div><div class="v big">${docCount}</div></div>
+      <div class="card"><div class="k">Sections</div><div class="v big">${w.sections.length}</div></div>
+      <div class="card"><div class="k">Modul aktif</div><div class="v big">${Object.values(w.features).filter(Boolean).length} <small>/ ${FEATURE_DEFS.length}</small></div></div>
+    </div>
+    <div class="callout">
+      <b>Struktur nav baru:</b> Dashboard berisi sub-halaman <b>Overview / Roadmap / Tracker</b> — masing-masing dengan URL sendiri
+      (<span class="url">#/dashboard/overview</span>, <span class="url">#/dashboard/roadmap</span>, <span class="url">#/dashboard/tracker</span>).
+      <b>Workspace</b>, <b>Memory</b>, dan <b>Settings</b> (sub-page di dalamnya) adalah top-level tersendiri.
+      Modul yang keluar dari nav umum (Planner, Cost) dan yang dihapus (New Request, Tracker V1) dicatat di
+      <b>Settings → Modul</b>.
+    </div>
+    <div class="panel">
+      <h2>Dokumen terbaru</h2>
+      <div class="hint">Lintas section di workspace ini.</div>
+      ${w.sections.filter(s => s.files.length).slice(0, 4).map(s => {
+        const col = SECTION_COLORS[s.key] || SECTION_COLORS.docs;
+        return `<div class="flag-row">
+          <div class="fl-name" style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:2px;background:${col.c};display:inline-block"></span>${s.name}</div>
+          <div class="fl-desc">${s.files[s.files.length - 1]}</div>
+          <button class="btn" onclick="openDoc('${s.name}','${s.files[s.files.length - 1].replace(/'/g, "\\'")}')">Buka</button>
+        </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function dashRoadmap() {
+  const w = ws();
+  return `
+    <div class="crumb"><b>${w.label}</b><span class="sep">/</span>Dashboard<span class="sep">/</span>Roadmap</div>
+    <h1 class="title">Roadmap</h1>
+    <div class="subtitle">Mock timeline per versi — modul existing (ui-roadmap) dipertahankan apa adanya, kini ter-scope per workspace dengan URL <span class="url">#/dashboard/roadmap</span>.</div>
+    <div class="callout"><b>Terikat integrasi:</b> roadmap workspace ini memakai OpenProject (${JSON.stringify(w.integrations.openproject || {})}). Workspace tanpa flag <b>roadmap</b> tidak melihat halaman ini.</div>
+    <div class="panel">
+      <h2>Timeline Q1–Q4 2026</h2>
+      <div class="hint">Ilustrasi struktur — data real tetap dari modul roadmap existing.</div>
+      <table class="rm-grid">
+        <tr><th style="width:220px">Item</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th></tr>
+        <tr><td>Conversation V2 — Snooze & Hold</td><td class="rm-cell"><div class="rm-bar" style="background:#34d399;width:100%">done</div></td><td></td><td></td><td></td></tr>
+        <tr><td>Ticket — Related & Merge</td><td class="rm-cell"><div class="rm-bar" style="background:#22d3ee;width:100%">build</div></td><td class="rm-cell"><div class="rm-bar" style="background:#22d3ee;width:100%">cont.</div></td><td></td><td></td></tr>
+        <tr><td>WA Web — Anti Spam</td><td></td><td class="rm-cell"><div class="rm-bar" style="background:#fbbf24;width:100%">plan</div></td><td class="rm-cell"><div class="rm-bar" style="background:#fbbf24;width:100%">plan</div></td><td></td></tr>
+        <tr><td>Auth — Subscription gating P5</td><td></td><td></td><td class="rm-cell"><div class="rm-bar" style="background:#a78bfa;width:100%">draft</div></td><td class="rm-cell"><div class="rm-bar" style="background:#a78bfa;width:100%">draft</div></td></tr>
+      </table>
+    </div>`;
+}
+
+function dashTracker() {
+  const w = ws();
+  return `
+    <div class="crumb"><b>${w.label}</b><span class="sep">/</span>Dashboard<span class="sep">/</span>Tracker</div>
+    <h1 class="title">Tracker <span class="chip green">V2</span></h1>
+    <div class="subtitle">Tracker project terhubung OpenProject (modul <span style="color:#60a5fa">ui-tracker-v2.js</span>) — satu-satunya tracker. URL: <span class="url">#/dashboard/tracker</span>. Tracker V1 (spreadsheet) deprecated — lihat Settings → Modul.</div>
+    <div class="cards">
+      <div class="card"><div class="k">Source</div><div class="v small">OpenProject ${JSON.stringify(w.integrations.openproject || {})}</div></div>
+      <div class="card"><div class="k">Versi aktif</div><div class="v big">2</div><div class="v small" style="color:var(--text-3)">v2.8.4 · v2.9.0</div></div>
+      <div class="card"><div class="k">Work packages</div><div class="v big">128</div></div>
+      <div class="card"><div class="k">Selesai</div><div class="v big">71%</div></div>
+    </div>
+    <div class="panel">
+      <h2>Status per versi</h2>
+      <div class="hint">Mock — konten real dari TrackerPage (fitur terakhir: multi-select version + present/operator version split).</div>
+      <table class="grid">
+        <tr><th>Versi</th><th>Progress</th><th>Owner</th><th>Status</th></tr>
+        <tr><td>v2.8.4</td><td><div class="rm-bar" style="background:#34d399;width:78%">78%</div></td><td>Naftal Yunior</td><td><span class="chip green">on track</span></td></tr>
+        <tr><td>v2.9.0</td><td><div class="rm-bar" style="background:#22d3ee;width:34%">34%</div></td><td>Agung D</td><td><span class="chip amber">in progress</span></td></tr>
+      </table>
+    </div>`;
+}
+
+/* ── Memory page ─────────────────────────────────────────── */
+function memoryPage() {
+  const w = ws();
+  if (!w.features.memory) return lockedPage("Memory", "memory");
+  return `
+    <div class="crumb"><b>${w.label}</b><span class="sep">/</span>Memory</div>
+    <h1 class="title">Memory</h1>
+    <div class="subtitle">Browser Rules & Memory repo (modul ui-memory existing). URL: <span class="url">#/memory</span>.</div>
+    <div class="panel">
+      <h2>File memory</h2>
+      <div class="hint">Sumber: <span style="color:var(--text-2)">${w.rootPath}/Memory</span> — hanya untuk workspace dengan flag <b>memory</b>.</div>
+      ${["global-memory.md", "Codex-be.md", "Codex-fe.md", "reference-index.md"].map(f => `
+        <div class="flag-row">
+          <div class="fl-name">⚡ ${f}</div>
+          <div class="fl-desc">canonical product context</div>
+          <button class="btn" onclick="toast('Viewer memory — modul existing ui-memory')">Buka</button>
+        </div>`).join("")}
+    </div>`;
+}
+
+/* ── Settings pages (di dalam Settings) ──────────────────── */
+function settingsWorkspaces() {
+  const rows = Object.values(S.workspaces).map(x => `
+    <tr>
+      <td><b style="color:var(--text-1)">${x.label}</b></td>
+      <td class="mono">${x.rootPath}</td>
+      <td>${x.sections.length}</td>
+      <td>${Object.entries(x.features).filter(([,v])=>v).map(([k])=>`<span class="chip dim" style="margin:1px" title="${k}">${k}</span>`).join("") || "—"}</td>
+      <td>${(x.users || []).length}</td>
+      <td><button class="btn" onclick="toast('Edit registry via Settings — di prototype cukup lewat wizard')">Edit</button></td>
+    </tr>`).join("");
+  const yaml = `<span class="y-key">version</span>: 1
+<span class="y-key">default_workspace</span>: <span class="y-str">satuinbox</span>
+<span class="y-key">allow_roots</span>:
+  - <span class="y-str">"C:/Users/MyBook SAGA 12/Desktop/PRDanalisis"</span>
+  - <span class="y-str">"D:/projects"</span>
+<span class="y-key">workspaces</span>:
+` + Object.values(S.workspaces).map(x => `  <span class="y-key">${x.id}</span>:
+    <span class="y-key">label</span>: <span class="y-str">"${x.label}"</span>
+    <span class="y-key">rootPath</span>: <span class="y-str">"${x.rootPath}"</span>
+    <span class="y-key">sections</span>: <span class="y-str">[${x.sections.map(s => s.name).join(", ")}]</span>
+    <span class="y-key">features</span>: <span class="y-str">${(() => { const a = Object.entries(x.features).filter(([, v]) => v).map(([k]) => k + ": true").join(", "); return a ? "{ " + a + " }" : "{}"; })()}</span>`).join("\n");
+
+  return `
+    <div class="crumb">Settings<span class="sep">/</span><b>Workspace Registry</b></div>
+    <h1 class="title">Workspace Registry</h1>
+    <div class="subtitle">Satu file konfigurasi (Setup/workspaces.yaml) mendefinisikan semua project. Endpoint lama QA Browser tetap hidup sebagai alias ke <b>default_workspace</b> — nol regresi. URL: <span class="url">#/settings/workspaces</span>.</div>
+    <div class="panel">
+      <h2>Terdaftar</h2>
+      <div class="hint">Admin dapat menambah lewat wizard (＋ Tambah Workspace) atau edit registry langsung.</div>
+      <table class="grid">
+        <tr><th>Workspace</th><th>Root path</th><th>Sections</th><th>Features</th><th>Users</th><th></th></tr>
+        ${rows}
+      </table>
+      <div style="margin-top:14px"><button class="btn primary" onclick="openWizard()">＋ Tambah Workspace</button></div>
+    </div>
+    <div class="panel">
+      <h2>Preview workspaces.yaml</h2>
+      <div class="hint">Hasil generate dari state di atas — inilah bentuk registry yang dibaca server.</div>
+      <pre class="yaml">${yaml}</pre>
+    </div>`;
+}
+
+function settingsUsers() {
+  const rows = [];
+  for (const x of Object.values(S.workspaces)) {
+    for (const u of (x.users || [])) {
+      rows.push(`<tr><td>${u.name}</td><td>${x.label}</td><td><span class="chip ${u.role === "admin" ? "blue" : "amber"}">${u.role}</span></td>
+        <td><button class="btn" onclick="toast('Edit ACL — enforcement server-side di fase C')">Edit</button></td></tr>`);
+    }
+  }
+  return `
+    <div class="crumb">Settings<span class="sep">/</span><b>Users & Access</b></div>
+    <h1 class="title">Users & Access</h1>
+    <div class="subtitle">ACL per <b>user × workspace × role</b> (fase C multi-user). Enforcement server: session token, mutation 401/403 tanpa sesi, updatedBy dari sesi. URL: <span class="url">#/settings/users</span>.</div>
+    <div class="panel">
+      <h2>Matrix akses</h2>
+      <div class="hint">User hanya melihat workspace yang di-grant.</div>
+      <table class="grid">
+        <tr><th>User</th><th>Workspace</th><th>Role</th><th></th></tr>
+        ${rows}
+      </table>
+    </div>
+    <div class="panel">
+      <h2>Keamanan (rencana fase C)</h2>
+      <div class="hint">Kondisi sekarang: login plaintext, tanpa token/sesi, semua mutation terbuka — lihat Assessment Report §3.3.</div>
+      ${[
+        ["Session token server-side (SQLite, bisa revoke)", "fase C"],
+        ["Hash password scrypt + rotasi kredensial", "fase C"],
+        ["Mutasi butuh auth (401/403)", "fase C"],
+        ["Optimistic lock edit bersamaan (409)", "fase C"],
+        ["Login rate-limit / lockout", "fase C"],
+      ].map(([t, s]) => `<div class="flag-row"><div class="fl-name">🔐</div><div class="fl-desc">${t}</div><div class="flag-badge"><span class="chip amber">${s}</span></div></div>`).join("")}
+    </div>`;
+}
+
+function settingsModules() {
+  const w = ws();
+  const rows = FEATURE_DEFS.map(f => `
+    <div class="flag-row">
+      <div class="fl-name">${f.label}</div>
+      <div class="fl-desc">${f.desc}</div>
+      <div class="flag-badge">
+        ${f.soOnly ? `<span class="chip dim">khusus SatuInbox</span>` : ""}
+        ${w.features[f.key] ? `<span class="chip green">on</span>` : `<span class="chip dim">off</span>`}
+      </div>
+    </div>`).join("");
+  return `
+    <div class="crumb">Settings<span class="sep">/</span><b>Modul</b></div>
+    <h1 class="title">Modul</h1>
+    <div class="subtitle">Semua modul QA Browser dalam satu tempat — yang aktif di nav, yang dikunci feature flag, dan yang deprecated. URL: <span class="url">#/settings/modules</span>.</div>
+    <div class="panel">
+      <h2>Modul per workspace — ${w.label}</h2>
+      <div class="hint">Flag menentukan modul muncul di nav/sub-nav workspace ini.</div>
+      ${rows}
+    </div>
+    <div class="panel">
+      <h2>Modul dihapus / dipindah</h2>
+      <div class="hint">Keputusan 2026-11-27 — Tracker V1 & New Request <b>dihapus</b>; Big Picture & Monitoring <b>tetap di top-nav</b>. Detail eksekusi di Assessment Report (Lampiran B).</div>
+      <div class="flag-row">
+        <div class="fl-name">Tracker V1</div>
+        <div class="fl-desc">ui-tracker.js — tracker spreadsheet/Google-Sheets, digantikan Tracker V2 (Dashboard → Tracker). Dihapus dari app (keputusan 2026-11-27): nav + render branch + sidebar sheet-tabs dibersihkan, modul diarsipkan jadi .deprecated-20261127.</div>
+        <div class="flag-badge"><span class="chip red">dihapus</span></div>
+      </div>
+      <div class="flag-row">
+        <div class="fl-name">New Request</div>
+        <div class="fl-desc">ui-new-request.js + editor BlockNote — dihapus dari app (keputusan 2026-11-27): nav + render branch dibersihkan, modul diarsipkan. Data lama (app_state.new_request_blocks) + endpoint /api/new-request masih tersimpan (cleanup tahap lanjut).</div>
+        <div class="flag-badge"><span class="chip red">dihapus</span></div>
+      </div>
+      <div class="flag-row">
+        <div class="fl-name">Planner / Cost</div>
+        <div class="fl-desc">Sub-halaman Dashboard lama (Planner, Cost) — di luar 3 sub baru (Overview/Roadmap/Tracker), diakses dari Settings.</div>
+        <div class="flag-badge"><span class="chip amber">dipindah</span></div>
+      </div>
+    </div>`;
+}
+
+function lockedPage(label, flagKey) {
+  return `
+    <div class="crumb"><b>${ws().label}</b><span class="sep">/</span>${label}</div>
+    <h1 class="title">${label}</h1>
+    <div class="state-box" style="margin-top:24px">
+      <span class="big-ico">🔒</span>
+      <b>${label}</b> dinonaktifkan untuk workspace <b>${ws().label}</b> oleh feature flag <b>${flagKey}</b>.<br/>
+      Modul ini tersedia di workspace dengan flag tersebut (mis. SatuInbox).
+    </div>`;
+}
+
+function renderMain() {
+  const m = $("main");
+  const w = ws();
+
+  if (S.loading) {
+    m.innerHTML = `<div class="state-box" style="margin-top:12vh"><div class="spinner"></div>Memuat workspace <b>${w.label}</b>…</div>`;
+    return;
+  }
+
+  if (S.area === "workspace") {
+    if (S.openFile) {
+      m.innerHTML = `
+        <div class="crumb"><b>${w.label}</b><span class="sep">/</span><b>${S.openFile.section}</b><span class="sep">/</span>${S.openFile.file}</div>
+        <h1 class="title">${S.openFile.file.split("/").pop()} <span class="chip dim" style="vertical-align:middle">fitur existing</span></h1>
+        <div class="subtitle"><span style="color:var(--text-2)">${w.rootPath}/${S.openFile.section}/${S.openFile.file}</span> · URL: <span class="url">${location.hash}</span></div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;">
+          <button class="btn" onclick="toast('Edit — viewer/editor existing, perilaku tidak berubah')">✎ Edit</button>
+          <button class="btn primary" onclick="toast('Simpan — atomic save existing, perilaku tidak berubah')">Simpan</button>
+          <button class="btn" onclick="closeDoc()">← Kembali</button>
+        </div>
+        <div class="doc">
+          <div class="meta-chips">
+            <span class="chip blue">workspace: ${w.label}</span>
+            <span class="chip dim">section: ${S.openFile.section}</span>
+            <span class="chip green">UI viewer tidak berubah</span>
+          </div>
+          <p>Konten dokumen dirender oleh viewer/editor markdown existing (baca + edit + simpan + SSE update) — di design multiproject <b>tidak ada perubahan</b> pada file explorer maupun viewer-nya.</p>
+          <h2>Konten (mock)</h2>
+          <p>Yang berubah hanya sumber data: root folder + daftar section kini dibaca dari <span style="color:#60a5fa">registry workspace</span>, sehingga workspace lain punya tree dokumen sendiri dengan bentuk explorer yang sama persis.</p>
+          <p style="color:var(--text-4)">— sisa konten dokumen —</p>
+        </div>`;
+      return;
+    }
+    m.innerHTML = `
+      <div class="state-box" style="margin-top:15vh">
+        <span class="big-ico">\ud83d\udcc2</span>
+        File explorer workspace <b>${w.label}</b> — pilih file dari panel kiri.<br/>
+        <span style="color:var(--text-4)">UI & perilaku file explorer <b>tidak berubah</b> dalam design multiproject — hanya root + sections yang per-workspace (registry).</span>
+      </div>`;
+    return;
+  }
+
+  if (S.area === "dashboard") {
+    if (S.page === "roadmap") { m.innerHTML = dashRoadmap(); return; }
+    if (S.page === "tracker") { m.innerHTML = dashTracker(); return; }
+    m.innerHTML = dashOverview();
+    return;
+  }
+
+  if (S.area === "memory") { m.innerHTML = memoryPage(); return; }
+
+  if (S.area === "bigpic" || S.area === "monitoring") {
+    const label = S.area === "bigpic" ? "Big Picture" : "Monitoring";
+    const note = S.area === "bigpic"
+      ? "Modul existing BigPictureView — tetap di top-nav (keputusan 2026-11-27), ter-scope per workspace (feature flag bigpic)."
+      : "Modul existing MonitoringModule — tetap di top-nav (keputusan 2026-11-27), modul generik untuk semua workspace.";
+    m.innerHTML = `
+      <div class="crumb"><b>${w.label}</b><span class="sep">/</span>${label}</div>
+      <h1 class="title">${label}</h1>
+      <div class="state-box" style="margin-top:24px">
+        <span class="big-ico">◈</span>
+        ${note}<br/>Konten modul di luar scope prototype multiproject — perilaku sama seperti app existing.<br/>
+        URL: <span class="url">#/${S.area}</span>
+      </div>`;
+    return;
+  }
+
+  if (S.area === "settings") {
+    if (S.page === "users") { m.innerHTML = settingsUsers(); return; }
+    if (S.page === "modules") { m.innerHTML = settingsModules(); return; }
+    m.innerHTML = settingsWorkspaces();
+    return;
+  }
+}
+
+function renderAll() {
+  renderNav(); renderWsSwitch(); renderSidebar(); renderMain();
+  $("twUrl").textContent = location.hash || "#/dashboard/overview";
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ACTIONS
+   ═══════════════════════════════════════════════════════════ */
+function toggleWsMenu(e) {
+  if (e) e.stopPropagation();
+  $("wsMenu").classList.toggle("open");
+}
+document.addEventListener("click", () => $("wsMenu").classList.remove("open"));
+
+function setWorkspace(id) {
+  if (!S.workspaces[id]) return;
+  S.activeWs = id;
+  S.openFile = null;
+  const item = DASH_SUBS.find(s => s.id === S.page);
+  if (S.area === "dashboard" && item && item.feature && !ws().features[item.feature]) S.page = "overview";
+  try { history.replaceState(null, "", hashFor(S.area, S.page)); } catch {}
+  S.loading = true;
+  renderAll();
+  setTimeout(() => { S.loading = false; renderAll(); }, 350);
+}
+
+function toggleSection(name) {
+  const sec = ws().sections.find(s => s.name === name);
+  if (sec) sec.open = !sec.open;
+  renderSidebar();
+}
+function expandAncestors(section, file) {
+  const parts = file.split("/");
+  let p = "";
+  for (let i = 0; i < parts.length - 1; i++) {
+    p = p ? p + "/" + parts[i] : parts[i];
+    expandedDirs.add(section + "|" + p);
+  }
+}
+function openDoc(section, file) {
+  S.openFile = { section, file };
+  expandAncestors(section, file);
+  S.area = "workspace";
+  S.page = "";
+  const sec = ws().sections.find(s => s.name === section);
+  if (sec) sec.open = true;
+  setHash(hashFor("workspace"));
+}
+function closeDoc() {
+  S.openFile = null;
+  setHash(hashFor("workspace"));
+}
+
+function setRole(r) {
+  S.role = r;
+  if (r !== "admin" && S.area === "settings") { S.area = "workspace"; S.page = ""; S.openFile = null; }
+  renderAll();
+  toast(r === "admin" ? "Role: admin — Settings terlihat" : "Role: viewer — Settings disembunyikan, mutasi akan ditolak server (fase C)");
+}
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), 2600);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   WIZARD
+   ═══════════════════════════════════════════════════════════ */
+const ALLOW_ROOTS = ["C:/Users/MyBook SAGA 12/Desktop/PRDanalisis", "D:/projects"];
+const FAKE_SCAN = {
+  "D:/projects/lincah-docs": ["PRD", "Test", "Docs", "Release notes", "node_modules"],
+  "D:/projects/crikket-docs": ["Spec", "Test", "Meeting", ".git"],
+  "D:/projects": ["PRD", "Docs", "Test"],
+};
+let wzFlagsState = {};
+let wzDetectState = {};
+
+function openWizard() {
+  $("overlay").classList.add("open");
+  $("wzName").value = ""; $("wzPath").value = "";
+  $("wzNameErr").classList.remove("show"); $("wzPathErr").classList.remove("show"); $("wzPathOk").classList.remove("show");
+  $("wzPath").classList.remove("invalid");
+  wzFlagsState = Object.fromEntries(FEATURE_DEFS.map(f => [f.key, false]));
+  wzDetectState = {};
+  renderWzFlags(); renderWzDetect(null);
+}
+function closeWizard() { $("overlay").classList.remove("open"); }
+
+function wzValidatePath() {
+  const p = $("wzPath").value.trim().replace(/\\/g, "/");
+  const ok = p.length > 0 && ALLOW_ROOTS.some(root => p.toLowerCase().startsWith(root.toLowerCase()));
+  $("wzPath").classList.toggle("invalid", p.length > 0 && !ok);
+  $("wzPathErr").classList.toggle("show", p.length > 0 && !ok);
+  $("wzPathOk").classList.toggle("show", ok);
+  if (ok) {
+    const key = Object.keys(FAKE_SCAN).find(k => p.toLowerCase().startsWith(k.toLowerCase()));
+    renderWzDetect(FAKE_SCAN[key] || ["PRD", "Test", "Docs"]);
+  } else {
+    renderWzDetect(null);
+  }
+}
+
+function renderWzDetect(dirs) {
+  const el = $("wzDetect");
+  if (!dirs) { el.innerHTML = `<div class="sb-empty" style="padding:4px 0">Isi root path dulu untuk memindai folder…</div>`; return; }
+  const hidden = ["node_modules", ".git"];
+  el.innerHTML = dirs.map(d => {
+    const skip = hidden.includes(d) || d.startsWith(".");
+    if (!(d in wzDetectState)) wzDetectState[d] = !skip;
+    return `<label class="detect-chip ${wzDetectState[d] ? "on" : ""}">
+      <input type="checkbox" ${wzDetectState[d] ? "checked" : ""} ${skip ? "disabled" : ""}
+        onchange="wzDetectState['${d}']=this.checked;this.closest('.detect-chip').classList.toggle('on',this.checked)" />
+      ${d}${skip ? ` <span class="chip dim" style="margin-left:2px">di-skip otomatis</span>` : ""}
+    </label>`;
+  }).join("");
+}
+
+function renderWzFlags() {
+  $("wzFlags").innerHTML = FEATURE_DEFS.map(f => `
+    <div class="flag-row">
+      <div class="fl-name">${f.label}</div>
+      <div class="fl-desc">${f.desc}</div>
+      ${f.soOnly ? `<span class="chip dim" title="Generalisasi modul ini di luar scope — saat ini hanya SatuInbox">khusus SatuInbox</span><div class="switch" style="opacity:.35;cursor:not-allowed" title="Tidak dapat diaktifkan untuk workspace non-SatuInbox"></div>` : `<span class="chip ${wzFlagsState[f.key] ? "green" : "dim"}">${wzFlagsState[f.key] ? "on" : "off"}</span><div class="switch ${wzFlagsState[f.key] ? "on" : ""}" onclick="wzFlagsState['${f.key}']=!wzFlagsState['${f.key}'];renderWzFlags()"></div>`}
+    </div>`).join("");
+}
+
+function saveWorkspace() {
+  const name = $("wzName").value.trim();
+  const path = $("wzPath").value.trim().replace(/\\/g, "/");
+  let bad = false;
+  $("wzNameErr").classList.toggle("show", !name); if (!name) bad = true;
+  const pathOk = path.length > 0 && ALLOW_ROOTS.some(root => path.toLowerCase().startsWith(root.toLowerCase()));
+  if (!pathOk) { $("wzPathErr").classList.add("show"); $("wzPath").classList.add("invalid"); bad = true; }
+  if (bad) return;
+
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "ws-" + Date.now();
+  const palette = ["#f472b6", "#a78bfa", "#34d399", "#fbbf24", "#f87171"];
+  const sections = Object.entries(wzDetectState)
+    .filter(([, on]) => on)
+    .map(([d]) => {
+      const keyMap = { prd: "prd", test: "test", "release notes": "release", docs: "docs" };
+      return { key: keyMap[d.toLowerCase()] || "docs", name: d, files: [] };
+    });
+  S.workspaces[id] = {
+    id, label: name, color: palette[Object.keys(S.workspaces).length % palette.length],
+    rootPath: path,
+    sections: sections.length ? sections : [{ key: "docs", name: "Docs", files: [] }],
+    features: { ...wzFlagsState },
+    integrations: {},
+    users: [{ name: "Dany Christian", role: "admin" }],
+  };
+  closeWizard();
+  setWorkspace(id);
+  toast(`Workspace "${name}" terdaftar — muncul di switcher & registry`);
+}
+
+function resetDemo() {
+  S = {
+    role: "admin", user: { name: "Dany Christian" }, activeWs: "satuinbox",
+    area: "dashboard", page: "overview", openFile: null, loading: false,
+    workspaces: structuredClone(DEFAULT_WORKSPACES),
+  };
+  $("twRole").value = "admin";
+  try { history.replaceState(null, "", "#/dashboard/overview"); } catch { location.hash = "#/dashboard/overview"; }
+  renderAll();
+  toast("Demo di-reset");
+}
+
+/* ── init: route dari URL ─────────────────────────────────── */
+renderAll();
+if (!applyHash()) {
+  try { history.replaceState(null, "", hashFor("dashboard", "overview")); } catch {}
+  renderAll();
+} else {
+  onRoute();
+}
+// compat: hash demo lama (#wizard=demo / #menu) masih dikenali
+(function legacyHash() {
+  const h = location.hash;
+  if (/wizard/.test(h)) {
+    setTimeout(() => {
+      openWizard();
+      if (/demo/.test(h)) {
+        $("wzName").value = "Crikket";
+        $("wzPath").value = "D:/projects/crikket-docs";
+        wzValidatePath();
+      }
+    }, 100);
+  }
+  if (/menu/.test(h)) setTimeout(() => $("wsMenu").classList.add("open"), 100);
+})();
+</script>
+</body>
+</html>

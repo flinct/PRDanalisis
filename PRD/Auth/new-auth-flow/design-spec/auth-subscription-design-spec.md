@@ -4,8 +4,11 @@
 > **Owner:** Design (PM: Dany Christian) — Engineering Lead: Naftal Yunior
 > **Source Input:** User (chat, 2026-10-29): "buat PRD khusus untuk tim design (design spec), 1 file, referensi dari pen, taruh di new-auth-flow."
 > **Artifact Path:** `PRD/Auth/new-auth-flow/design-spec/auth-subscription-design-spec.md`
-> **Version:** `v1.2` | **Previous:** v1.1 | **Tanggal:** 2026-11-04 | **Status:** Draft
+> **Version:** `v1.5` | **Previous:** v1.4 | **Tanggal:** 2026-11-19 | **Status:** Draft
 > **Perubahan v1.1 (2026-11-04):** naming → Basic/Pro/Business (PM lock); D4 + **span-time picker** (1/6/12 bln) + **step Add-on offer** (setelah pilih paket, sebelum bayar) + **MUV disclosure**. Lihat §5.4.
+> **Perubahan v1.3 (2026-11-19):** step "Aktifkan Channel" + "Add-on offer" digabung → satu halaman **Benefit & add-on** (§5.4/§5.5 SUPERSEDED); kuota channel gratis per tier (Basic 1 / Pro 2 / Business semua), opsional + terkunci + peringatan; MUV overage Rp 200.000/1000 MUV. **Canvas `I7PVC`/`pjtSY` belum diubah — perlu desain ulang.**
+> **Perubahan v1.4 (2026-11-19):** + §7.1b banner **masa tenggang** (grace 14 hari), §7.2 D7 dikaitkan pasca-grace + CTA Perpanjang, A-8 direvisi, + layar Perpanjang paket (lihat in-app §14). **Canvas D6b/D7-revisi/Perpanjang belum didesain.**
+> **Perubahan v1.5 (2026-11-25, PM):** banner H-10 (§7.1) + masa tenggang (§7.1b) dikunci **GLOBAL + non-dismissible** — tampil di semua halaman workspace (termasuk Langganan/Billing), tanpa tombol close.
 > **Design source (authoritative):** canvas pen `C:/Users/MyBook SAGA 12/Documents/auth.pen` — 87 top-level frame, diekstrak via pencil MCP (teks per screen, bukan render).
 > **Assessment base (requirement context, bukan design):** `register-flow-new-design.md`, `register-flow-security-deepdive.md`, `auth-flow-redesign-change-intake.md`, `auth-subscription-flow-deep-review-assessment.md`, `landing-pricing-to-register-preselect-flow.md`, `owner-ceiling-permission-rule-assessment.md`, `auth-subscription-new-flow-phase-review.md`.
 > **PRD teks (terpisah, Lite v0.1 PRE-BRIEF):** `PRD/Auth/new-auth-flow/P1..P7` — dokumen ini **melengkapi** mereka dengan lapisan visual/UX, bukan menggantikan requirement.
@@ -203,7 +206,7 @@ Klik "Lihat detail fitur / Lihat detail paket ›" → halaman detail: header pa
 - **Ticket & Sales:** Ticketing, Contacts, Leads/sales pipeline
 - **Analitik & Organisasi:** Statistik responsiveness, Roles & permission, Shift hours, Tags
 - **Developer:** Webhook & API, Sync contact
-- **Usage & Billing:** **MUV (Monthly Unique Visitor)** kuota per tier — Basic 300 / Pro 500 / Business 1000 · overage Rp 300/visitor (post-paid arrears)
+- **Usage & Billing:** **MUV (Monthly Unique Visitor)** kuota per tier — Basic 300 / Pro 500 / Business 1000 · overage Rp 200/visitor (post-paid arrears)
 
 > **MUV row (BARU 2026-11-05):** quota card + baris di feature matrix wajib tampilkan kuota MUV per tier + aturan overage. Canvas `E71t6` **belum** punya baris MUV → perlu tambah. Sumber: S1 FR-111/112.
 
@@ -215,18 +218,18 @@ Aksi: "Pilih paket ini" + "‹ Kembali".
 
 | Tier | Harga | Tagline | Benefit kunci | Add-on member |
 |---|---|---|---|---|
-| **Basic** | Rp 199.000/bln | "Keep every conversation moving" | 2 member · maks 2 channel (1 WA Web + 1 premium pilih) · **MUV 300/bln** · full Omnichannel · free Ticketing & Sales · full Statistic & Export · Broadcast WA Web Rp100/broadcast | Rp 99.000/member/bln |
-| **Pro** (Rekomendasi) | Rp 699.000/bln | "Every channel, one connected team" | semua Basic + WA Business API · +1 member gratis (total 3) · +2 channel (total 4) · +2 akun WA Web (total 3) · **MUV 500/bln** · Broadcast WA API tanpa upscale fee | Rp 149.000/member/bln |
+| **Basic** | Rp 199.000/bln | "Keep every conversation moving" | 2 member · maks 2 channel (1 WA Web + **1 premium gratis, pilih opsional**) · **MUV 300/bln** · full Omnichannel · free Ticketing & Sales · full Statistic & Export · Broadcast WA Web Rp100/broadcast | Rp 99.000/member/bln |
+| **Pro** (Rekomendasi) | Rp 699.000/bln | "Every channel, one connected team" | semua Basic + WA Business API · +1 member gratis (total 3) · +2 channel premium gratis pilihan (total 4) · +2 akun WA Web (total 3) · **MUV 500/bln** · Broadcast WA API tanpa upscale fee | Rp 149.000/member/bln |
 | **Business** 👑 | Rp 1.499.000/bln | "One command center for every conversation" | semua Pro + full semua channel · +2 member gratis (total 5) · **MUV 1000/bln** · full OPEN API & webhook · premium screenshot | Rp 199.000/member/bln |
 | **Custom** | Hubungi Sales | "Built around your business" | volume besar/non-standar · quota custom (termasuk **MUV custom**) · negosiasi harga & kontrak · provisioning manual via sales | — |
 
-> **Kuota MUV (BARU 2026-11-05) di benefit kunci tiap tier.** Semua tier berbagi aturan overage **Rp 300/visitor** di atas kuota (post-paid arrears, S1 FR-111). MUV = metrik terpisah dari broadcast (Rp 100/pesan). Canvas `WRIND` **belum** cantumkan MUV di benefit card → perlu tambah.
+> **Kuota MUV (BARU 2026-11-05) di benefit kunci tiap tier.** Semua tier berbagi aturan overage **Rp 200/visitor** di atas kuota (post-paid arrears, S1 FR-111). MUV = metrik terpisah dari broadcast (Rp 100/pesan). Canvas `WRIND` **belum** cantumkan MUV di benefit card → perlu tambah.
 
 ---
 
 ### 5.4 Span-time picker + Add-on offer (BARU 2026-11-04)
 
-**Span-time (di D4):** toggle durasi **1 / 6 / 12 bulan**. 6 bln = bayar 5; 12 bln = bayar 11 (diskon prabayar). Harga card update + badge "hemat 1 bulan" untuk 6/12. (S1 FR-115, P4-N11.)
+**Span-time (di D4):** toggle durasi **1 / 6 / 12 bulan**. 6 bln = bayar 5; 12 bln = bayar 10 (diskon prabayar; revisi PM 2026-11-18). Harga card update + badge "hemat 1 bulan" untuk 6 bln, "hemat 2 bulan" untuk 12 bln. (S1 FR-115, P4-N11.)
 
 **Step Add-on offer (setelah pilih paket, sebelum D5):** screen "Tambahkan Add-on?" dengan 3 grup:
 - **Member** (99/149/199k per tier) — stepper.
@@ -234,9 +237,11 @@ Aksi: "Pilih paket ini" + "‹ Kembali".
 - **Akun channel** (tambah >1 akun dalam 1 channel) Rp 25k — **semua tier**.
 CTA: "Lewati" / "Lanjut ke pembayaran dengan add-on". (P4-N10, S1 FR-107/113/114.)
 
-**MUV disclosure (D4/D5):** tampilkan kuota MUV tier (Basic 300 / Pro 500 / Business 1000) + note overage Rp 300/visitor (post-paid arrears). Informasi saja, bukan charge saat subscribe. (P4-N12, S1 FR-111/112.)
+**MUV disclosure (D4/D5):** tampilkan kuota MUV tier (Basic 300 / Pro 500 / Business 1000) + note overage Rp 200/visitor (post-paid arrears). Informasi saja, bukan charge saat subscribe. (P4-N12, S1 FR-111/112.)
 
-> Canvas `auth.pen`: screen Aktifkan Channel (`I7PVC`), Add-on (`pjtSY`), span-time picker + MUV di Pilih Paket (`o7S14N`) = **SUDAH ADA (verified 2026-11-05)**. Detail node di §5.5. _(Catatan lama "belum ada" sudah tidak berlaku.)_
+> _(Catatan historis — SUPERSEDED 2026-11-19, lihat banner di §5.4)_ Canvas `auth.pen`: screen Aktifkan Channel (`I7PVC`), Add-on (`pjtSY`), span-time picker + MUV di Pilih Paket (`o7S14N`) = **SUDAH ADA (verified 2026-11-05)**. Detail node di §5.5. _(Catatan lama "belum ada" sudah tidak berlaku.)_
+
+> ⚠️ **§5.4 "Step Add-on offer" + §5.5 SUPERSEDED (2026-11-19):** dua layar digabung menjadi satu halaman **Benefit & add-on** — lihat P4 §3.2 + S1 §11.2. Teks di bawah dipertahankan sebagai histori; **jangan dipakai untuk desain baru.** Elemen baru: kartu paket "Pilih channel aktif Anda" (n/N dipilih, opsional), 3 add-on collapsible (+/−) dengan notice "perubahan hilang jika ditutup", kotak peringatan amber di atas tombol bayar (2 kasus), tombol "Lanjutkan".
 
 ### 5.5 Aktifkan Channel + Add-on (BARU 2026-11-04, canvas desktop ada)
 
@@ -266,17 +271,30 @@ Canvas menampilkan: **Metode pembayaran** (Virtual Account / QRIS / Kartu kredit
 
 ## 7. Subscription lifecycle gating
 
+> **Ringkasan perilaku banner terpusat:** `banner-subscription-expiry.md` (perilaku tampil D6/D6b: global + non-dismissible, PM 2026-11-25) — dokumen ini tetap sumber kanonik desain visual.
+
 ### 7.1 `D6 · Banner Akan Habis (H-10)` (`jYwdr` / `N2kwlN`)
 
-Konteks: **dalam app** (layar Conversation normal, fitur tetap jalan). Banner `--warn` di atas: "**Paket [Pro] berakhir 10 hari lagi** — Perpanjang sekarang agar semua fitur tetap aktif." + CTA "Perpanjang paket" → D5.
+Konteks: **dalam app** (contoh di canvas: layar Conversation normal, fitur tetap jalan). Banner `--warn` di atas: "**Paket [Pro] berakhir 10 hari lagi** — Perpanjang sekarang agar semua fitur tetap aktif." + CTA "Perpanjang paket" → D5.
 
-> Trigger: `now ≥ endDate − 10 hari` (pre-expiry), BUKAN grace period setelah endDate. Fitur **tidak** terkunci.
+> **Aturan tampil (PM 2026-11-25, LOCKED):** banner **GLOBAL** — tampil di **semua halaman workspace, termasuk Langganan/Billing** (konsisten) — dan **non-dismissible** (tanpa tombol close, tidak bisa ditutup user). Persist selama trigger terpenuhi; hilang otomatis setelah bayar atau trigger lewat.
+
+> Trigger: `endDate − 10 hari ≤ now ≤ endDate` (pre-expiry). Setelah `endDate` = **masa tenggang** (§7.1b), BUKAN banner ini. Fitur **tidak** terkunci. CTA "Perpanjang paket" → layar **Perpanjang** (P4-N15), bukan langsung D5.
+
+### 7.1b `D6b · Banner Masa Tenggang` (BARU 2026-11-19 — canvas belum ada)
+
+Konteks: **dalam app** (Conversation + Langganan), fitur tetap jalan. Banner varian **peringatan keras** (latar merah muda, ikon + tombol merah; struktur sama dengan D6): "**Paket [Pro] sudah berakhir — masa tenggang tersisa N hari**" + "Bayar sebelum [tanggal] agar akses fitur tidak terkunci." + CTA **"Perpanjang paket"** → layar Perpanjang.
+
+> **Aturan tampil (PM 2026-11-25, LOCKED):** sama dengan D6 — **GLOBAL di semua halaman workspace (termasuk Langganan/Billing)** + **non-dismissible** (tanpa tombol close). Berlaku identik untuk kedua banner (H-10 & masa tenggang).
+
+> Trigger: `endDate < now ≤ endDate + 14 hari` (grace = 14 hari, config). `endDate` + 14 hari berakhir → D7. Sumber: P5-N13, S3 FR-309.
 
 ### 7.2 `D7 · Subscription Habis (Lock)` (`UJb05` / `ZTPoO`)
 
 Full-screen lock: heading "Paket kamu sudah berakhir" + copy "Semua fitur SatuInbox terkunci. Lanjutkan paket [Pro] atau pilih paket baru lalu bayar untuk membuka kembali akses penuh." + indikator "Conversation · Broadcast · Ticket — terkunci" + CTA "Pilih paket lain" → D4/D5.
 
 > **Design note (assessment §15, P5):** expired = **route-locked** (hanya `/subscription` + logout yang boleh), login ulang **tetap bisa** (bukan force-logout). "Locked" = route-level, bukan per-tombol. Lihat Appendix A-5.
+> **Revisi 2026-11-19 (P5-N14):** D7 = kondisi **setelah grace 14 hari habis**. Owner **login berhasil** lalu dipaksa ke halaman `/subscription` mode terkunci: banner "**Masa tenggang berakhir — paket kamu sudah berakhir.**" + CTA **"Perpanjang paket"** (→ layar Perpanjang, hitung dari hari ini) dan tombol **"Pilih paket lain"** (→ D4). Berlaku juga untuk sesi berjalan pada navigasi berikutnya.
 
 ---
 
@@ -384,7 +402,7 @@ Layout email: 600px safe-width, logo SatuInbox, CTA button, fallback link teks, 
 | **A-5** | "Locked" (expired) = route vs feature-level | **Route-level** (hanya `/subscription` + logout). Login ulang tetap bisa. | ASSUMED (assessment default) |
 | **A-6** | Token verif register expiry + verif via OTP vs magic-link | **Magic-link, 48 jam** (code-verified O2). OTP di prototype = varian, bukan kanonik. Copy Failed-state 24h → luruskan ke 48h. | ASSUMED |
 | **A-7** | Screen REJECTED untuk KYB (gap G4, AUTH-02 P0) | Perlu state REJECTED baru (copy alasan + aksi hubungi CS). Belum ada di canvas. | GAP — perlu desain |
-| **A-8** | Grace period 10 hari setelah endDate — fitur buka atau lock? | Default: **lock** setelah endDate (D7); banner H-10 = window pre-expiry (fitur buka). | ASSUMED (assessment Open Q#4) |
+| **A-8** | Grace period setelah endDate — fitur buka atau lock? | **LOCKED (PM 2026-11-19): grace = 14 hari, fitur BUKA + banner masa tenggang (D6b); setelah grace habis = LOCK (D7), owner login lalu dipaksa pilih/perpanjang paket.** (Menggantikan ASSUMED "lock setelah endDate" & "10 hari") | LOCKED |
 | **A-9** | Custom mode = replace paket B2C atau add-on? | B2C tetap aktif sampai custom package approved (assessment R9). | ASSUMED |
 
 ---

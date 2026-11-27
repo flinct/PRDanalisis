@@ -175,6 +175,34 @@
   .empty span{font-size:13px;line-height:1.5}
   .empty button{margin-top:14px;border:1px solid var(--border);background:#fff;color:var(--ink);border-radius:8px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
   .empty button:hover{background:var(--bg)}
+  /* ---------- EMPTY STATES ---------- */
+  .empty .eic.accent{background:var(--accent-soft);color:var(--accent)}
+  .room-empty{display:none;flex:1;align-items:center;justify-content:center;background:#fff}
+  .room-empty .empty{max-width:380px}
+  .room.noconv > .rh,.room.noconv > .asb,.room.noconv > .thread,.room.noconv > .msel-bar,.room.noconv > .composer,.room.noconv > .fbanner{display:none!important}
+  .room.noconv > .room-empty{display:flex}
+  .thread-empty{display:none;margin:auto}
+  .thread.nomsg .thread-empty{display:block}
+  body.cempty .thread > .seed{display:none}
+  body.cempty .asb-right{display:none}
+  body.cempty .cd-pills{display:none}
+  .sn-empty{color:var(--muted);font-size:13px;line-height:1.45;padding:4px 10px 10px 9px}
+  .cd-na{color:var(--muted2);font-style:italic}
+  .cd-none{color:var(--muted2);font-size:13px;margin-right:4px}
+  .cd-sec-h .cnt.zero{display:none}
+  .cd-nil{display:flex;align-items:flex-start;gap:10px;color:var(--muted);font-size:13px;line-height:1.45}
+  .cd-nil .ni{width:30px;height:30px;border-radius:9px;background:var(--bg);color:var(--muted2);display:flex;align-items:center;justify-content:center;flex:0 0 30px}
+  .cd-nil .ni svg{width:16px;height:16px}
+  .cd-nil b{display:block;color:#344054;font-size:13px;font-weight:600;margin-bottom:1px}
+  .cd-nil .lnk{color:var(--accent);font-weight:600;cursor:pointer}
+  .cd-nil .lnk:hover{text-decoration:underline}
+  .cd-empty-b{display:none}
+  body.cempty #cd .cd-sec.has-empty:not(.closed) > .cd-empty-b{display:block}
+  body.cempty #cd .cd-sec.has-empty > .cd-sec-b:not(.cd-empty-b){display:none}
+  body.cempty #cdNotesList > .seed{display:none}
+  body.cempty #cd [data-cdsec="notes"] .seeall,body.cempty #cd [data-cdsec="attr"] .pager,body.cempty #cd [data-cdsec="attr"] .seeall{display:none}
+  .rolemenu .rl-sep{height:1px;background:var(--border2);margin:5px 4px}
+  .tp-empty b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}
 
   .room{flex:1;display:flex;flex-direction:column;min-width:0;background:#fff}
   .rh{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--border)}
@@ -272,6 +300,25 @@
   /* message delete modal danger button */
   .md-acts .danger{background:var(--red);border-color:var(--red);color:#fff}
   .md-acts .danger:hover{background:#DC2626}
+  /* link-account (QR) modal */
+  .md.link-md{width:560px;max-width:92vw;padding:22px 28px 24px;position:relative}
+  .link-md .lk-x{position:absolute;top:14px;right:16px;color:#667085;cursor:pointer;display:flex}
+  .link-md .lk-x svg{width:16px;height:16px}
+  .link-md .lk-title{text-align:center;font-weight:700;font-size:15px;color:var(--ink);margin:0 0 20px}
+  .link-md .lk-body{display:flex;gap:28px;align-items:flex-start}
+  .link-md .lk-left{flex:1;min-width:0;padding-top:34px}
+  .link-md .lk-how{font-size:13px;color:var(--ink);margin-bottom:12px}
+  .link-md .lk-step{margin-bottom:12px}
+  .link-md .lk-step .n{font-size:12px;color:#2F5FBF;margin-bottom:3px}
+  .link-md .lk-step .d{font-size:13px;color:var(--ink);line-height:1.4}
+  .link-md .lk-right{flex:0 0 205px;display:flex;flex-direction:column;align-items:center;gap:14px}
+  .link-md .lk-phone{width:205px;box-sizing:border-box;height:38px;border:1px solid #E0E0E0;border-radius:10px;background:#F5F5F5;
+    display:flex;align-items:center;justify-content:center;font-size:13px;color:#333}
+  .link-md .lk-qr{width:170px;height:170px;background:#fff;display:block}
+  .link-md .lk-qr svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+  .link-md .lk-close{border:1px solid #C8C8C8;background:#fff;color:#333;border-radius:10px;padding:0 20px;height:38px;
+    font-size:13px;cursor:pointer;font-family:inherit}
+  .link-md .lk-close:hover{background:var(--border2)}
   /* inline edit card */
   .bub-edit{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px;width:100%;max-width:460px}
   .bub-edit .lbl{font-size:11.5px;font-weight:600;color:var(--muted);margin:0 0 5px}
@@ -446,6 +493,198 @@
   .af-ck svg{width:13px;height:13px;color:#fff;display:none}
   .af-ag.on .af-ck svg{display:block}
   .af-note{color:var(--muted);font-size:13px;padding:20px 4px;text-align:center}
+  /* member capacity states (max conversations) — colour only, no counter */
+  .af-ag.ag-warn{background:#FEF3C7}
+  .af-ag.ag-warn:hover{background:#FDE68A}
+  .af-ag.ag-warn .af-nm{color:#92400E}
+  .af-ag.on.ag-warn{box-shadow:inset 0 0 0 2px var(--accent)}
+  .af-ag.ag-blocked{background:#FEE4E2;cursor:not-allowed}
+  .af-ag.ag-blocked:hover{background:#FEE4E2}
+  .af-ag.ag-blocked .af-nm{color:#B42318}
+  .af-ag.ag-blocked .af-ava{filter:saturate(.35);opacity:.7}
+  .af-ag:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .af-lock{display:flex;flex:0 0 20px;width:20px;height:20px;align-items:center;justify-content:center;color:#B42318}
+  .af-lock svg{width:15px;height:15px}
+  .af-edit{display:flex;visibility:hidden;flex:0 0 22px;width:22px;height:22px;border-radius:6px;align-items:center;justify-content:center;color:var(--muted);cursor:pointer}
+  .af-edit:hover{background:rgba(16,24,40,.08);color:var(--ink)}
+  .af-edit svg{width:14px;height:14px}
+  .af-ag:hover .af-edit{visibility:visible}
+  /* full / almost-full members: pencil always visible so the limit is obviously adjustable */
+  .af-ag.ag-blocked .af-edit,.af-ag.ag-warn .af-edit{visibility:visible;color:#B42318}
+  .af-ag.ag-warn .af-edit{color:#92400E}
+  .af-ag.ag-blocked .af-edit:hover,.af-ag.ag-warn .af-edit:hover{background:rgba(16,24,40,.1)}
+  .ap-person.ap-full .ap-edit,.ap-person.ap-warn .ap-edit{visibility:visible;color:#B42318}
+  .ap-person.ap-warn .ap-edit{color:#92400E}
+  /* hover-only controls use visibility (not display) so showing them never shifts the pencil / the remove button */
+  .ap-person .ap-edit{display:flex;visibility:hidden;color:var(--muted2);cursor:pointer;margin-right:2px}
+  .ap-person:hover .ap-edit{visibility:visible}
+  .ap-person .ap-edit:hover{color:var(--ink)}
+  .ap-person .ap-edit svg{width:14px;height:14px}
+  .ag-note{display:none;margin:8px 2px 2px;padding:9px 11px;border-radius:9px;background:#FEF3F2;border:1px solid #FDA29B;
+    color:#B42318;font-size:12.5px;line-height:1.45}
+  .ag-note.show{display:block}
+  .ag-note b{font-weight:700}
+  .ag-note .agn-link{color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline;white-space:nowrap}
+  .ag-tip{position:fixed;z-index:130;max-width:250px;background:#101828;color:#fff;font-size:12.5px;line-height:1.45;
+    padding:8px 11px;border-radius:8px;box-shadow:0 8px 20px rgba(16,24,40,.25);pointer-events:none;display:none}
+  .ag-tip.show{display:block}
+  /* custom agent dropdown inside Assign submenu */
+  .agsel{position:relative;margin-bottom:12px}
+  .agsel-btn{display:flex;align-items:center;border:1px solid #D0D5DD;border-radius:10px;padding:13px 36px 13px 12px;
+    font-size:14px;color:var(--ink);background:#fff;cursor:pointer;position:relative;min-height:20px}
+  .agsel-btn.empty{color:#667085}
+  .agsel.open .agsel-btn{border-color:var(--accent)}
+  .agsel-btn .sc{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);display:flex;pointer-events:none}
+  .agsel-btn .sc svg{width:16px;height:16px}
+  .agsel-list{display:none;margin-top:4px;border:1px solid #D0D5DD;border-radius:10px;padding:4px;max-height:380px;overflow-y:auto;background:#fff}
+  .agsel.open .agsel-list{display:block}
+  .as-hint{display:none;margin:-8px 0 12px;font-size:12.5px;color:var(--accent);font-weight:600}
+  .as-hint.show{display:block}
+  /* bulk selection bar (checkbox + count + ⋮) */
+  .selbar .sb-ck{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--accent);background:#fff;flex:0 0 18px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .selbar .sb-ck svg{width:12px;height:12px;color:#fff;display:none}
+  .selbar .sb-ck.all{background:var(--accent)}
+  .selbar .sb-ck.all svg{display:block}
+  .selbar .sb-more{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    color:var(--muted);cursor:pointer}
+  .selbar .sb-more:hover,.selbar .sb-more.open{background:#fff;color:var(--ink)}
+  .selbar .sb-more svg{width:18px;height:18px}
+  /* demo role switch */
+  .rolemenu{position:fixed;z-index:90;width:190px;background:#fff;border:1px solid var(--border);border-radius:11px;
+    box-shadow:0 12px 32px rgba(16,24,40,.18);padding:5px;display:none}
+  .rolemenu.show{display:block}
+  .rolemenu .rl-h{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted2);padding:7px 10px 5px}
+  .rolemenu .rl-opt{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:13.5px;color:var(--ink);cursor:pointer}
+  .rolemenu .rl-opt:hover{background:var(--border2)}
+  .rolemenu .rl-opt .rl-ck{width:16px;height:16px;display:flex;color:var(--accent);visibility:hidden}
+  .rolemenu .rl-opt.on .rl-ck{visibility:visible}
+  .rolemenu .rl-opt.on{font-weight:600}
+  .rolemenu .rl-ck svg{width:16px;height:16px}
+  /* Ubah Maksimum Percakapan modal */
+  .md.mx-md{width:520px;max-width:92vw;padding:24px 26px 22px;position:relative;border-radius:14px}
+  .mx-md .mx-x{position:absolute;top:18px;right:20px;color:#6B7280;cursor:pointer;display:flex}
+  .mx-md .mx-x svg{width:16px;height:16px}
+  .mx-md .mx-title{font-size:20px;font-weight:700;color:#111827;margin:0 0 4px;padding-right:28px}
+  .mx-md .mx-who{font-size:13.5px;color:var(--muted);margin:0 0 18px}
+  .mx-md .mx-row{display:flex;align-items:flex-end;gap:14px}
+  .mx-md .mx-col{flex:1;min-width:0}
+  .mx-md .mx-col label{font-size:12.5px;font-weight:700;color:#374151;margin:0 0 6px}
+  .mx-md .mx-ro{height:38px;box-sizing:border-box;border:1.5px solid #374151;border-radius:8px;background:#F3F4F6;
+    display:flex;align-items:center;padding:0 12px;font-size:14px;color:#4F46E5;font-weight:600}
+  .mx-md input{height:38px;box-sizing:border-box;border:1px solid #D1D5DB;border-radius:8px;padding:0 12px;margin:0;font-size:14px}
+  .mx-md input::placeholder{color:#9CA3AF}
+  .mx-md .mx-arrow{flex:0 0 auto;height:38px;display:flex;align-items:center;font-size:18px;color:#111827;padding:0 2px}
+  .mx-md .mx-msg{display:none;margin-top:12px;padding:9px 11px;border-radius:9px;font-size:12.5px;line-height:1.45}
+  .mx-md .mx-msg.show{display:block}
+  .mx-md .mx-msg.err{background:#FEF3F2;border:1px solid #FDA29B;color:#B42318}
+  .mx-md .mx-msg.warn{background:#FFFAEB;border:1px solid #FEC84B;color:#93370D}
+  .mx-md .mx-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+  .mx-md .mx-acts button{border-radius:8px;height:36px;padding:0 16px;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;
+    border:1px solid #D1D5DB;background:#fff;color:#374151}
+  .mx-md .mx-acts .primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mx-md .mx-acts .primary:hover:not(:disabled){background:#1D4ED8}
+  .mx-md .mx-acts .primary:disabled{background:#E5E7EB;border-color:#E5E7EB;color:#9CA3AF;cursor:not-allowed}
+  /* ---------- Kirim Template Pesan (WA API, outside 24h window) ---------- */
+  .md.tp-md{width:880px;max-width:94vw;height:680px;max-height:92vh;padding:0;display:flex;flex-direction:column;position:relative;border-radius:14px;overflow:hidden}
+  .tp-head{display:flex;align-items:flex-start;gap:12px;padding:18px 22px 14px;border-bottom:1px solid var(--border)}
+  .tp-head .tp-ttl{flex:1;min-width:0}
+  .tp-head h3{margin:0;font-size:18px;font-weight:700;color:var(--ink)}
+  .tp-head .tp-to{margin-top:3px;font-size:13px;color:var(--muted)}
+  .tp-head .tp-x{color:#6B7280;cursor:pointer;display:flex;padding:4px;border-radius:6px}
+  .tp-head .tp-x:hover{background:var(--border2)}
+  .tp-head .tp-x svg{width:18px;height:18px}
+  .tp-body{flex:1;display:flex;min-height:0}
+  .tp-left{width:310px;flex:0 0 310px;border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;background:#FCFCFD}
+  .tp-srch{position:relative;padding:12px 14px 8px}
+  .tp-srch input{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:9px;padding:9px 34px 9px 12px;font-size:13.5px;outline:none;margin:0;background:#fff}
+  .tp-srch input:focus{border-color:var(--accent)}
+  .tp-srch .mg{position:absolute;right:24px;top:50%;transform:translateY(-35%);color:var(--muted2);display:flex}
+  .tp-srch .mg svg{width:15px;height:15px}
+  .tp-chips{display:flex;gap:6px;padding:0 14px 10px}
+  .tp-chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none}
+  .tp-chip:hover{background:var(--border2)}
+  .tp-chip.on{background:var(--accent-soft);border-color:#B2CCFF;color:var(--accent)}
+  .tp-list{flex:1;overflow-y:auto;padding:0 10px 10px;scrollbar-width:thin}
+  .tp-sec{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted2);padding:10px 6px 6px}
+  .tp-card{border:1px solid transparent;border-radius:10px;padding:10px 11px;margin-bottom:4px;cursor:pointer;background:transparent}
+  .tp-card:hover{background:var(--border2)}
+  .tp-card.sel{background:var(--accent-soft);border-color:#B2CCFF}
+  .tp-card.locked{cursor:not-allowed;opacity:.62}
+  .tp-card.locked:hover{background:transparent}
+  .tp-card .tp-r1{display:flex;align-items:center;gap:6px}
+  .tp-card .tp-nm{flex:1;min-width:0;font-size:13.5px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tp-card .tp-lk{display:flex;color:var(--muted2)}
+  .tp-card .tp-lk svg{width:13px;height:13px}
+  .tp-card .tp-r2{display:flex;align-items:center;gap:5px;margin:5px 0 4px;flex-wrap:wrap}
+  .tp-card .tp-pv{font-size:12.5px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tp-rel{font-size:10.5px;font-weight:700;color:var(--accent);background:#fff;border:1px solid #B2CCFF;border-radius:6px;padding:1px 6px}
+  .tp-bd{font-size:10.5px;font-weight:700;border-radius:6px;padding:2px 7px;letter-spacing:.02em}
+  .tp-bd.utility{background:#E0F2FE;color:#0369A1}
+  .tp-bd.marketing{background:#F3E8FF;color:#7E22CE}
+  .tp-bd.lang{background:var(--border2);color:#475467}
+  .tp-bd.st-pending{background:#FEF0C7;color:#B54708}
+  .tp-bd.st-rejected{background:#FEE4E2;color:#B42318}
+  .tp-bd.st-disabled{background:#EAECF0;color:#475467}
+  .tp-bd.st-approved{background:#DCFAE6;color:#067647}
+  .tp-empty{color:var(--muted2);font-size:13px;text-align:center;padding:30px 10px}
+  .tp-manage{border-top:1px solid var(--border);padding:11px 16px;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer;display:flex;align-items:center;gap:6px}
+  .tp-manage:hover{background:var(--border2)}
+  .tp-manage svg{width:14px;height:14px}
+  .tp-right{flex:1;min-width:0;overflow-y:auto;padding:16px 22px 18px;scrollbar-width:thin}
+  .tp-rt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .tp-rt h4{margin:0;font-size:16px;font-weight:700;color:var(--ink);margin-right:2px}
+  .tp-lbl{font-size:12px;font-weight:700;color:#344054;margin:14px 0 8px}
+  .tp-prev{background:#EFEAE2;border-radius:12px;padding:16px}
+  .tp-wa{background:#fff;border-radius:10px 10px 10px 2px;box-shadow:0 1px 1px rgba(16,24,40,.12);max-width:360px;padding:6px 6px 8px}
+  .tp-wa .wa-hd{font-weight:700;font-size:14px;color:#111B21;padding:4px 6px 2px}
+  .tp-wa .wa-hd.media{height:130px;border-radius:7px;background:#D9DEE3;display:flex;align-items:center;justify-content:center;color:#8696A0;font-weight:600;font-size:12.5px;margin-bottom:4px;padding:0}
+  .tp-wa .wa-bd{font-size:14px;line-height:1.45;color:#111B21;padding:3px 6px;white-space:pre-wrap;word-break:break-word}
+  .tp-wa .wa-ft{font-size:12px;color:#667781;padding:2px 6px 0}
+  .tp-wa .wa-tm{font-size:11px;color:#667781;text-align:right;padding:0 6px}
+  .tp-wa .wa-btns{margin-top:6px;border-top:1px solid #E9EDEF}
+  .tp-wa .wa-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;color:#027EB5;font-weight:600;font-size:13.5px;border-bottom:1px solid #E9EDEF}
+  .tp-wa .wa-btn:last-child{border-bottom:none;padding-bottom:3px}
+  .tp-wa .wa-btn svg{width:15px;height:15px}
+  .tpv{background:#FEF0C7;color:#B54708;border-radius:5px;padding:0 5px;font-weight:600;font-size:.92em}
+  .tp-fields{display:flex;flex-direction:column;gap:10px}
+  .tp-fld label{display:block;font-size:12px;font-weight:600;color:#344054;margin:0 0 5px}
+  .tp-fld label .k{color:var(--muted2);font-weight:500;margin-right:4px}
+  .tp-fld input{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:9px;padding:9px 11px;font-size:14px;outline:none;margin:0;font-family:inherit}
+  .tp-fld input:focus{border-color:var(--accent)}
+  .tp-fld.miss input{border-color:#FEC84B}
+  .tp-note{margin-top:14px;padding:9px 11px;border-radius:9px;background:#F9FAFB;border:1px solid var(--border);font-size:12.5px;color:var(--muted);line-height:1.45}
+  .tp-note b{color:#344054}
+  .tp-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:12px 22px;border-top:1px solid var(--border);background:#fff}
+  .tp-foot .tp-hint{margin-right:auto;font-size:12.5px;color:var(--muted)}
+  .tp-foot button{border-radius:8px;height:36px;padding:0 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;border:1px solid #D1D5DB;background:#fff;color:#374151}
+  .tp-foot .primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tp-foot .primary:hover:not(:disabled){background:#1D4ED8}
+  .tp-foot .primary:disabled{background:#E5E7EB;border-color:#E5E7EB;color:#9CA3AF;cursor:not-allowed}
+  @media (max-width:900px){ .md.tp-md{height:92vh} .tp-body{flex-direction:column} .tp-left{width:auto;flex:0 0 220px;border-right:none;border-bottom:1px solid var(--border)} }
+  /* template bubble in the thread */
+  .bub.tpl{padding:8px 10px 6px;min-width:220px;max-width:380px}
+  .bub.tpl .tpl-tag{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#475467;margin-bottom:5px}
+  .bub.tpl .tpl-tag svg{width:12px;height:12px}
+  .bub.tpl .tpl-tag .tn{font-weight:600;color:var(--muted)}
+  .bub.tpl .wa-hd{font-weight:700;margin-bottom:3px}
+  .bub.tpl .wa-hd.media{height:96px;border-radius:7px;background:rgba(16,24,40,.07);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;font-weight:600}
+  .bub.tpl .wa-bd{white-space:pre-wrap;word-break:break-word}
+  .bub.tpl .wa-ft{font-size:12px;color:var(--muted);margin-top:4px}
+  .bub.tpl .wa-btns{margin:7px -10px 0;border-top:1px solid rgba(16,24,40,.1)}
+  .bub.tpl .wa-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px;color:var(--accent);font-weight:600;font-size:13px;border-bottom:1px solid rgba(16,24,40,.08)}
+  .bub.tpl .wa-btn:last-child{border-bottom:none}
+  .bub.tpl .wa-btn svg{width:14px;height:14px}
+  /* Cost Simulation: template line items (WA API, outside 24h window) */
+  .cost-tpl{margin-top:12px;border:1px solid var(--border);border-radius:11px;padding:11px}
+  .cost-tpl .ct-h{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:600}
+  .cost-tpl .ct-h b{color:var(--ink);font-size:13px}
+  .cost-tpl .ct-empty{font-size:12.5px;color:var(--muted2);margin-top:6px}
+  .cost-tpl .ct-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--ink)}
+  .cost-tpl .ct-row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cost-tpl .ct-row .t{color:var(--muted2);font-size:11.5px}
+  .cost-tpl .ct-row .p{font-weight:600}
+  .cost-tpl .ct-foot{margin-top:9px;padding-top:8px;border-top:1px dashed var(--border);font-size:11.5px;color:var(--muted);line-height:1.4}
 
   /* ---------- ROW ACTIONS MENU ---------- */
   .rmenu{position:fixed;z-index:75;width:244px;background:#fff;border:1px solid var(--border);
@@ -490,8 +729,8 @@
     justify-content:center;font-size:10.5px;font-weight:600;color:#fff}
   .ap-person .nm{flex:1;font-size:14px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ap-person .nm .you{color:var(--muted);font-weight:400}
-  .ap-person .rmx{display:none;color:var(--muted2);cursor:pointer}
-  .ap-person:hover .rmx{display:flex}
+  .ap-person .rmx{display:flex;visibility:hidden;color:var(--muted2);cursor:pointer}
+  .ap-person:hover .rmx{visibility:visible}
   .ap-person .rmx svg{width:15px;height:15px}
   .ap-empty{color:var(--muted2);font-size:13px;padding:6px;text-align:center}
   /* assignment flyout (search team / search agent) */
@@ -504,7 +743,7 @@
   .aflyout .afl-srch input:focus{border-color:var(--accent)}
   .aflyout .afl-srch .mg{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted2);display:flex}
   .aflyout .afl-srch .mg svg{width:16px;height:16px}
-  .aflyout .afl-list{max-height:260px;overflow-y:auto}
+  .aflyout .afl-list{max-height:380px;overflow-y:auto}
 
   /* selection action bar */
   .selbar{display:none;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--border);background:var(--accent-soft)}
@@ -584,7 +823,27 @@
   /* profile card */
   .cd-prof{padding:16px;border-bottom:1px solid var(--border2);position:relative}
   .cd-prof .pstatus{position:absolute;top:16px;right:16px;border:1px solid var(--border);border-radius:14px;
-    padding:3px 10px;font-size:12px;font-weight:600;color:var(--muted)}
+    padding:3px 10px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none}
+  .cd-prof .pstatus:hover{background:var(--border2);color:var(--ink)}
+  .cd-prof .pstatus:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  /* Contact Information sub-screen (opens over the drawer from the "Open" pill; back arrow returns) */
+  .cd-sub{position:absolute;inset:0;z-index:6;background:#F5F6F8;overflow-y:auto;padding:12px 10px 16px;box-sizing:border-box;
+    transform:translateX(100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;scrollbar-width:thin}
+  .cd-sub.show{transform:translateX(0);visibility:visible;transition:transform .22s ease,visibility 0s}
+  .cd-sub .cs-card{background:#fff;border-radius:16px;border:1px solid #E4E7EC;box-shadow:0 1px 2px rgba(16,24,40,.04);overflow:hidden}
+  .cd-sub .cs-head{display:flex;align-items:center;gap:6px;padding:14px 16px 14px 10px;border-bottom:1px solid #E5E7EB}
+  .cd-sub .cs-back{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#1C1C1E;cursor:pointer;flex:0 0 32px}
+  .cd-sub .cs-back:hover{background:var(--border2)}
+  .cd-sub .cs-back:focus-visible{outline:2px solid var(--accent)}
+  .cd-sub .cs-back svg{width:22px;height:22px}
+  .cd-sub .cs-title{font-weight:700;font-size:17px;color:#1C1C1E}
+  .cd-sub .cs-body{padding:16px 16px 10px}
+  .cd-sub .cs-fld{margin-bottom:12px}
+  .cd-sub .cs-fld label{display:block;font-size:13px;font-weight:700;color:#333;margin:0 0 6px}
+  .cd-sub .cs-fld input,.cd-sub .cs-fld textarea{display:block;width:100%;box-sizing:border-box;margin:0;border:1px solid #C9CFD9;border-radius:8px;
+    background:#fff;color:#33373D;font:inherit;font-size:15px;padding:0 10px;height:40px;outline:none;cursor:default;font-family:inherit}
+  .cd-sub .cs-fld textarea{height:128px;padding:10px;resize:none;line-height:1.45}
+  .cd-sub .cs-fld input:focus,.cd-sub .cs-fld textarea:focus{border-color:#C9CFD9}
   .cd-prof .ptop{display:flex;gap:12px;align-items:center}
   .cd-pav{width:52px;height:52px;border-radius:50%;background:#DCE4F5;color:#2B4B87;display:flex;align-items:center;
     justify-content:center;font-weight:700;font-size:16px;position:relative;flex:0 0 52px}
@@ -623,8 +882,32 @@
   .cd-tags{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
   .cd-tag{background:var(--border2);color:#475467;border-radius:7px;padding:3px 9px;font-size:12px}
   .cd-tagadd{width:24px;height:24px;border:1px solid var(--border);border-radius:7px;display:flex;align-items:center;
-    justify-content:center;color:var(--muted);cursor:pointer}
+    justify-content:center;color:var(--muted);cursor:pointer;background:#fff;padding:0}
+  .cd-tagadd:hover{background:var(--border2);color:var(--ink)}
+  .cd-tagadd.open{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .cd-tagadd:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .cd-tagadd svg{width:13px;height:13px}
+  /* Client Tags picker: inline panel under the chips (scrolls with the drawer, no stacking issues) */
+  .tg-pop{display:none;margin-top:12px;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:12px;
+    box-shadow:0 4px 14px rgba(16,24,40,.08)}
+  .tg-pop.show{display:block}
+  .tg-srch{position:relative;margin-bottom:12px}
+  .tg-srch input{width:100%;box-sizing:border-box;height:40px;border:1px solid #D0D5DD;border-radius:8px;padding:0 38px 0 12px;
+    font:inherit;font-size:13.5px;color:var(--ink);outline:none;background:#fff}
+  .tg-srch input::placeholder{color:#9CA3AF}
+  .tg-srch input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .tg-srch .mg{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#9CA3AF;display:flex;pointer-events:none}
+  .tg-srch .mg svg{width:16px;height:16px}
+  .tg-opts{display:flex;flex-wrap:wrap;gap:9px 8px;max-height:260px;overflow-y:auto;scrollbar-width:thin}
+  .tg-opt{display:inline-flex;align-items:center;gap:6px;height:30px;box-sizing:border-box;padding:0 12px;border-radius:8px;
+    border:1px solid #D1D5DB;background:#fff;color:#374151;font-size:13px;cursor:pointer;user-select:none;white-space:nowrap}
+  .tg-opt:hover{background:var(--border2)}
+  .tg-opt.sel{background:#2563EB;border-color:#2563EB;color:#fff}
+  .tg-opt.sel:hover{background:#1D4ED8;border-color:#1D4ED8}
+  .tg-opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .tg-opt .x{display:flex}
+  .tg-opt .x svg{width:12px;height:12px}
+  .tg-empty{color:var(--muted);font-size:13px;padding:6px 2px}
   .seeall{text-align:center;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;padding:10px 0 2px}
   .seeall:hover{text-decoration:underline}
 
@@ -672,6 +955,50 @@
   .lt-badge.amber{background:#FEF0C7;color:#B54708;border-color:#FEDF89}
   .lt-badge.blue{background:var(--accent-soft);color:var(--accent);border-color:#B2CCFF}
   .lt-badge.green{background:#E7F8EF;color:#067647;border-color:#A6F4C5}
+  /* ---------- Relation section (IA-1): tab This / Entity ---------- */
+  .rel-tabs{display:flex;border-bottom:1px solid var(--border2);margin:0 0 12px}
+  .rel-tab{background:none;border:none;font:inherit;font-size:13px;padding:8px 12px;cursor:pointer;color:var(--muted);
+    border-bottom:2px solid transparent;margin-bottom:-1px}
+  .rel-tab:hover{color:var(--ink)}
+  .rel-tab.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+  .rel-tab .c{font-size:11px;color:var(--muted2);margin-left:4px}
+  .rel-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .rel-chip{font:inherit;font-size:11.5px;padding:3px 10px;border-radius:20px;cursor:pointer;background:#fff;color:var(--muted);border:1px solid var(--border)}
+  .rel-chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .rel-chip.awb{background:#FAF5FF;color:#7E22CE;border-color:#E9D5FF}
+  .rel-chip.awb.on{background:#F3E8FF;color:#7E22CE;border-color:#D8B4FE}
+  .rel-chip{display:inline-flex;align-items:center;gap:5px}
+  .rel-chip svg{width:12px;height:12px;flex:0 0 12px}
+  .rel-lbls{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .rel-lbl{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:500;padding:3px 6px 3px 8px;border-radius:7px;cursor:pointer;
+    background:#FAF5FF;color:#7E22CE;border:1px solid #D8B4FE;user-select:none}
+  .rel-lbl:hover{background:#F3E8FF}
+  .rel-lbl.on{background:#F3E8FF;border-color:#9333EA;font-weight:600}
+  .rel-lbl svg{width:12px;height:12px;flex:0 0 12px}
+  .rel-lbl .x{display:flex;padding:1px;border-radius:50%;opacity:.7}
+  .rel-lbl .x:hover{opacity:1;background:#E9D5FF}
+  .rel-card{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:11px;padding:10px;margin-bottom:8px;cursor:pointer;background:#fff}
+  .rel-card:hover{background:var(--border2)}
+  .rel-ic{width:34px;height:34px;border-radius:50%;flex:0 0 34px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700}
+  .rel-ic.tk{border-radius:9px;background:#EEF2FF;color:#4F46E5}
+  .rel-ic svg{width:17px;height:17px}
+  .rel-body{flex:1;min-width:0}
+  .rel-top{display:flex;align-items:center;gap:6px;font-size:13px}
+  .rel-top b{font-weight:700} .rel-top .id{color:var(--muted);font-size:12px}
+  .rel-msg{color:var(--muted);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rel-why{color:#7E22CE;font-size:11px;margin-top:4px}
+  .rel-tags{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+  .rel-tag{font-size:10.5px;border-radius:6px;padding:1px 6px;background:var(--border2);color:#475467;border:1px solid var(--border)}
+  .rel-badge{border-radius:14px;padding:3px 10px;font-size:11px;font-weight:600;white-space:nowrap;border:1px solid #B2DDFF;background:#EFF8FF;color:#175CD3}
+  .rel-more{display:flex;justify-content:center;width:100%;background:none;border:none;font:inherit;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;padding:6px 0 0}
+  .rel-more:hover{text-decoration:underline}
+  .rel-empty{display:flex;align-items:flex-start;gap:8px;padding:9px 12px;border:1px dashed #CBD5E1;border-radius:8px;color:#98A2B3;font-size:13px;line-height:1.45}
+  .rel-empty svg{width:14px;height:14px;flex:0 0 14px;margin-top:2px}
+  /* Contact Information: External References section (ref.* from Lincah, read-only) */
+  .cd-sub .cs-refs{margin-top:6px;padding-top:14px;border-top:1px solid #E5E7EB}
+  .cd-sub .cs-refs-h{font-weight:700;font-size:15px;color:#1C1C1E;margin-bottom:10px}
+  .cd-sub .cs-ref{border:1px solid #E4E7EC;border-radius:10px;padding:12px 12px 2px;margin-bottom:12px;background:#FCFCFD}
+  .cd-sub .cs-ref-t{font-size:12px;font-weight:700;color:#475467;margin-bottom:10px}
 
   /* attributes */
   .attr-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;font-size:13px}
@@ -886,12 +1213,10 @@
     </div>
     <div class="scope" id="scope"></div>
     <div class="selbar" id="selbar">
-      <span class="sb-x" id="selClose" title="Batalkan pilih"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+      <span class="sb-ck" id="selAll" title="Pilih semua / batalkan pilihan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span>
       <span class="sb-count" id="selCount">0 dipilih</span>
       <span class="sb-act">
-        <button class="sb-btn" id="selRead">Mark read</button>
-        <button class="sb-btn" id="selStar">Star</button>
-        <button class="sb-btn primary" id="selCloseConv">Close</button>
+        <span class="sb-more" id="selMore" title="Aksi untuk percakapan terpilih"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></span>
       </span>
     </div>
     <div class="rows" id="rows"></div>
@@ -969,6 +1294,7 @@
       </div>
       <button class="fb-btn ghost" id="fbWaAccount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6M10 14L21 3"/></svg>WA Web Account</button>
     </div>
+    <div class="room-empty" id="roomEmpty"><div class="empty"><div class="eic accent" id="reIc"></div><b id="reT"></b><span id="reD"></span></div></div>
   </main>
 </div>
 
@@ -1034,12 +1360,12 @@
     </select>
     <span class="sc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span>
   </div>
-  <label for="asAgent">Assign to agent(s)</label>
-  <div class="selwrap">
-    <select id="asAgent" class="empty" required>
-      <option value="" selected disabled>Select agent(s)</option>
-    </select>
-    <span class="sc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span>
+  <div class="as-hint" id="asHint"></div>
+  <label for="asAgentBtn">Assign to agent(s)</label>
+  <div class="agsel" id="asAgentSel">
+    <div class="agsel-btn empty" id="asAgentBtn" tabindex="0" role="button" aria-haspopup="listbox"><span id="asAgentTxt">Select agent(s)</span><span class="sc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></div>
+    <div class="agsel-list" id="asAgentList"></div>
+    <div class="ag-note" id="asNote"></div>
   </div>
   <div class="sub-acts">
     <button class="sub-btn" data-subcancel="1">Cancel</button>
@@ -1118,10 +1444,95 @@
 <div class="aflyout" id="aflyout">
   <div class="afl-srch"><input id="aflSrch" placeholder="Search" autocomplete="off"><span class="mg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></span></div>
   <div class="afl-list" id="aflList"></div>
+  <div class="ag-note" id="aflNote"></div>
+</div>
+
+<!-- member-capacity tooltip, demo role menu, and Ubah Maksimum Percakapan modal -->
+<div class="ag-tip" id="agTip" role="tooltip"></div>
+<div class="rolemenu" id="roleMenu">
+  <div class="rl-h">Peran (demo)</div>
+  <div class="rl-opt" data-role="admin"><span class="rl-ck" data-ck></span>Admin</div>
+  <div class="rl-opt" data-role="spv"><span class="rl-ck" data-ck></span>SPV</div>
+  <div class="rl-opt" data-role="agent"><span class="rl-ck" data-ck></span>Agent</div>
+  <div class="rl-sep"></div>
+  <div class="rl-h">Data demo · daftar</div>
+  <div class="rl-opt" data-demo="list:full"><span class="rl-ck" data-ck></span>Terisi</div>
+  <div class="rl-opt" data-demo="list:noselect"><span class="rl-ck" data-ck></span>Belum dibuka</div>
+  <div class="rl-opt" data-demo="list:empty"><span class="rl-ck" data-ck></span>Kosong</div>
+  <div class="rl-h">Data demo · isi percakapan</div>
+  <div class="rl-opt" data-demo="content:full"><span class="rl-ck" data-ck></span>Terisi</div>
+  <div class="rl-opt" data-demo="content:empty"><span class="rl-ck" data-ck></span>Kosong</div>
+  <div class="rl-h">Data demo · template WA</div>
+  <div class="rl-opt" data-demo="tpl:full"><span class="rl-ck" data-ck></span>Terisi</div>
+  <div class="rl-opt" data-demo="tpl:empty"><span class="rl-ck" data-ck></span>Kosong</div>
+</div>
+<div class="ov" id="mxOv">
+  <div class="md mx-md" role="dialog" aria-label="Ubah Maksimum Percakapan">
+    <span class="mx-x" id="mxX" title="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+    <div class="mx-title">Ubah Maksimum Percakapan</div>
+    <div class="mx-who" id="mxWho"></div>
+    <div class="mx-row">
+      <div class="mx-col"><label>Batas Saat Ini</label><div class="mx-ro" id="mxCur">3</div></div>
+      <div class="mx-arrow">&rarr;</div>
+      <div class="mx-col"><label for="mxNew">Batas Baru</label><input id="mxNew" type="number" inputmode="numeric" min="1" max="999" step="1" placeholder="Masukkan batas baru" autocomplete="off"></div>
+    </div>
+    <div class="mx-msg" id="mxMsg"></div>
+    <div class="mx-acts"><button id="mxCancel">Batal</button><button class="primary" id="mxSave" disabled>Simpan Perubahan</button></div>
+  </div>
 </div>
 
 <!-- ============ MESSAGE ACTION MENU (hover bubble) ============ -->
 <div class="msgmenu" id="msgmenu"></div>
+
+<!-- KIRIM TEMPLATE PESAN — opened from "Kirim Template Pesan" in the Percakapan Tidak Aktif banner -->
+<div class="ov" id="tpOv">
+  <div class="md tp-md" role="dialog" aria-label="Kirim Template Pesan">
+    <div class="tp-head">
+      <div class="tp-ttl"><h3>Kirim Template Pesan</h3><div class="tp-to" id="tpTo"></div></div>
+      <span class="tp-x" id="tpX" title="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+    </div>
+    <div class="tp-body">
+      <div class="tp-left">
+        <div class="tp-srch"><input id="tpSrch" placeholder="Cari template" autocomplete="off"><span class="mg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></span></div>
+        <div class="tp-chips" id="tpChips">
+          <span class="tp-chip on" data-tpcat="ALL">Semua</span>
+          <span class="tp-chip" data-tpcat="UTILITY">Utility</span>
+          <span class="tp-chip" data-tpcat="MARKETING">Marketing</span>
+        </div>
+        <div class="tp-list" id="tpList"></div>
+        <div class="tp-manage" id="tpManage"><span>Kelola template</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6M10 14L21 3"/></svg></div>
+      </div>
+      <div class="tp-right" id="tpRight"></div>
+    </div>
+    <div class="tp-foot">
+      <span class="tp-hint" id="tpHint"></span>
+      <button id="tpCancel">Batal</button>
+      <button class="primary" id="tpSend" disabled>Kirim Template</button>
+    </div>
+  </div>
+</div>
+
+<!-- LINK ACCOUNT (QR) MODAL — opened from "WA Web Account" in the No Connected Number banner -->
+<div class="ov" id="linkOv">
+  <div class="md link-md" role="dialog" aria-label="Hubungkan akun">
+    <span class="lk-x" id="linkX" title="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+    <div class="lk-title">Hubungkan akun</div>
+    <div class="lk-body">
+      <div class="lk-left">
+        <div class="lk-how">Cara menghubungkan</div>
+        <div class="lk-step"><div class="n">Langkah 1</div><div class="d">Buka whatsapp di perangkat mobile</div></div>
+        <div class="lk-step"><div class="n">Langkah 2</div><div class="d">Di android, tap menu, di Iphone tap Settings</div></div>
+        <div class="lk-step"><div class="n">Langkah 3</div><div class="d">Tap perangkat terhubung, lalu hubungkan perangkat</div></div>
+        <div class="lk-step"><div class="n">Langkah 4</div><div class="d">Scan kode QR</div></div>
+      </div>
+      <div class="lk-right">
+        <div class="lk-phone" id="linkPhone">+6285177846786</div>
+        <div class="lk-qr" id="linkQr"></div>
+        <button class="lk-close" id="linkClose">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- MESSAGE DELETE / UNSEND CONFIRM MODAL -->
 <div class="ov" id="msgDelOv">
@@ -1144,7 +1555,7 @@
   <div class="cd-body" id="cdBody">
     <!-- profile -->
     <div class="cd-prof">
-      <span class="pstatus">Open</span>
+      <span class="pstatus" id="cdOpenInfo" role="button" tabindex="0" title="Lihat informasi kontak">Open</span>
       <div class="ptop">
         <div class="cd-pav">BW<span class="dot"></span></div>
         <div><div class="cd-pname">Ryan Brown</div></div>
@@ -1162,7 +1573,11 @@
     <!-- client tags -->
     <div class="cd-sec" data-cdsec="tags">
       <div class="cd-sec-h"><span class="st">Client Tags</span><span class="cnt">2</span><span class="chev">CHEV</span></div>
-      <div class="cd-sec-b"><div class="cd-tags"><span class="cd-tag">chat</span><span class="cd-tag">warning</span><span class="cd-tagadd">PLUS</span></div></div>
+      <div class="cd-sec-b"><div class="cd-tags" id="cdTagRow"><span class="cd-tag">chat</span><span class="cd-tag">warning</span><span class="cd-tagadd" id="cdTagAdd" role="button" tabindex="0" aria-label="Tambah atau hapus tag">PLUS</span></div>
+        <div class="tg-pop" id="tgPop">
+          <div class="tg-srch"><input id="tgSrch" placeholder="Search Tags" autocomplete="off" aria-label="Search Tags"><span class="mg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></span></div>
+          <div class="tg-opts" id="tgOpts"></div>
+        </div></div>
     </div>
 
     <!-- SLA -->
@@ -1187,11 +1602,12 @@
           <div class="cost-card"><div class="cl">Monthly cap <span class="ubah" id="cdUbah">Ubah</span></div><div class="cv">Rp 50.000</div><div class="cs">Rp 45.704 remain</div></div>
         </div>
         <div class="cost-bar"><i style="width:8.6%"></i></div>
+        <div class="cost-tpl" id="cdTplCost"></div>
       </div>
     </div>
 
-    <!-- linked conversations -->
-    <div class="cd-sec" data-cdsec="lconv">
+    <!-- linked conversations: HIDDEN, replaced by Relation below (remove the `hidden` attribute to show it again) -->
+    <div class="cd-sec" data-cdsec="lconv" hidden>
       <div class="cd-sec-h"><span class="st">Linked Conversations</span><span class="info">INFO</span><span class="addb">PLUS Add</span><span class="chev">CHEV</span></div>
       <div class="cd-sec-b">
         <div class="lc-item"><span class="lc-ic" style="background:#12B76A">WA</span><div class="lc-body"><div class="lc-top"><b>WhatsApp</b><span class="id">· CV-000123</span></div><div class="lc-msg">Hi, I'm encountering a payment error five minutes ago</div></div></div>
@@ -1199,6 +1615,12 @@
         <div class="lc-item"><span class="lc-ic" style="background:#2AABEE">TG</span><div class="lc-body"><div class="lc-top"><b>Telegram</b><span class="id">· CV-000123</span></div><div class="lc-msg">Hi, I'm encountering a payment error five minutes ago</div></div></div>
         <div class="lc-item"><span class="lc-ic" style="background:#2563EB">WG</span><div class="lc-body"><div class="lc-top"><b>Widget</b><span class="id">· CV-000123</span></div><div class="lc-msg">Hi, I'm encountering a payment error five minutes ago</div></div></div>
       </div>
+    </div>
+
+    <!-- relation (IA-1): tab This = relation labels, tab Entity = contact ref.* ; replaces Linked Conversations. Linked Tickets stays below -->
+    <div class="cd-sec" data-cdsec="rel">
+      <div class="cd-sec-h"><span class="st">Relation</span><span class="info">INFO</span><span class="addb" id="relAdd">PLUS Add</span><span class="chev">CHEV</span></div>
+      <div class="cd-sec-b" id="relBody"></div>
     </div>
 
     <!-- linked tickets -->
@@ -1336,6 +1758,17 @@
   <div class="cd-foot">
     <button class="cd-closebtn" id="cdCloseConv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></svg>Close Conversation</button>
   </div>
+
+  <!-- CONTACT INFORMATION (opens from the "Open" pill in the profile card; back arrow returns to Conversation details) -->
+  <div class="cd-sub" id="cdContact" aria-hidden="true">
+    <div class="cs-card">
+      <div class="cs-head">
+        <span class="cs-back" id="ccBack" role="button" tabindex="0" aria-label="Kembali"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span>
+        <div class="cs-title">Contact Information</div>
+      </div>
+      <div class="cs-body" id="ccBody"></div>
+    </div>
+  </div>
 </aside>
 
 <!-- ============ CREATE TICKET MODAL ============ -->
@@ -1455,23 +1888,41 @@
     screenshot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h3l2-3h8l2 3h3a2 2 0 012 2z"/><circle cx="12" cy="13" r="3.2"/><path d="M17.5 7.5h.01"/></svg>',
     x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>',
     tick:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>',
-    plus2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>'
+    plus2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>',
+    edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
+    lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>'
   };
 
   var S = { active:'all', q:'', f1:'open', f2:'all', sort:'newest', badge:30, panelHidden:false, closed:{}, activeConv:'c12',
-    asgById:{},
+    asgById:{}, asgEmptyById:{}, listMode:'full', contentEmpty:false, tplEmpty:false, _keepConv:null, _hdr:null, loadDelta:{}, role:'admin', _targets:null, _asAgent:null, _mxFor:null,
             af:{ agents:[], tags:[], visibility:null }, afSection:'agents', sel:{}, selmode:false };
 
   var AGENTS = [
-    {id:'ag-jd', name:'John Doe (You)', av:'JD', color:'#EC4899'},
-    {id:'ag-jh', name:'Jessica Harper', av:'JH', color:'#9333EA'},
-    {id:'ag-mr', name:'Michael Robinson', av:'MR', color:'#12B76A'},
-    {id:'ag-al', name:'Ava Lee', av:'AL', color:'#06AED4'},
-    {id:'ag-td', name:'Thomas Dawson', av:'TD', color:'#F79009'},
-    {id:'ag-jde',name:'Jessica Dean', av:'JD', color:'#7C3AED'},
-    {id:'ag-mc', name:'Michael Carter', av:'MC', color:'#F97316'},
-    {id:'ag-sk', name:'Sarah Kim', av:'SK', color:'#84CC16'}
+    {id:'ag-jd', name:'John Doe (You)', av:'JD', color:'#EC4899', max:20},
+    {id:'ag-jh', name:'Jessica Harper', av:'JH', color:'#9333EA', max:20},
+    {id:'ag-mr', name:'Michael Robinson', av:'MR', color:'#12B76A', max:20},
+    {id:'ag-al', name:'Ava Lee', av:'AL', color:'#06AED4', max:20},
+    {id:'ag-td', name:'Thomas Dawson', av:'TD', color:'#F79009', max:8},
+    {id:'ag-jde',name:'Jessica Dean', av:'JD', color:'#7C3AED', max:20},
+    {id:'ag-mc', name:'Michael Carter', av:'MC', color:'#F97316', max:10},
+    {id:'ag-sk', name:'Sarah Kim', av:'SK', color:'#84CC16', max:15}
   ];
+  // Dummy starting load per member (conversations they already hold). Static on purpose: the prototype
+  // only seeds 16 rows, so load is NOT derived from ROWS. Live changes are tracked in S.loadDelta.
+  var AGENT_LOAD = { 'ag-jd':14, 'ag-jh':9, 'ag-mr':20, 'ag-al':12, 'ag-td':8, 'ag-jde':16, 'ag-mc':8, 'ag-sk':15 };
+  function agLoad(id){ return (AGENT_LOAD[id]||0) + (S.loadDelta[id]||0); }
+  function agMax(id){ var a=agById(id); return a ? a.max : 0; }
+  function agRemaining(id){ return agMax(id) - agLoad(id); }
+  function agWarnLimit(id){ return Math.min(5, Math.ceil(agMax(id) * 0.25)); }   // "almost full" threshold, relative to max
+  function bumpLoad(id, d){ S.loadDelta[id] = (S.loadDelta[id]||0) + d; }
+  // N = how many of the target conversations would ADD load to this member (already-held ones count 0)
+  function agState(id, N){
+    var rem = agRemaining(id);
+    if(N > 0 && rem < N) return 'blocked';
+    if(rem <= agWarnLimit(id)) return 'warn';
+    return 'ok';
+  }
+  function canEditMax(){ return S.role==='admin' || S.role==='spv'; }
   var ALL_TAGS = ['VIP User','Trusted','Loyal','TICKET','No Response'];
   var VIS_OPTS = [{id:'mine',label:'Milik saya'},{id:'team',label:'Tim saya'},{id:'all',label:'Semua visibility'}];
 
@@ -1493,6 +1944,7 @@
   function cloneAsg(a){ return { team:a.team, assignees:a.assignees.slice(), collaborators:a.collaborators.slice() }; }
   function rowById(id){ var r=null; ROWS.forEach(function(x){ if(x.id===id) r=x; }); return r; }
   function asgFor(id){
+    if(S.contentEmpty) return S.asgEmptyById[id] || (S.asgEmptyById[id] = cloneAsg(ASG_EMPTY));   // brand-new conversation = unassigned
     if(!S.asgById[id]){
       var r=rowById(id);
       if(r && 'asg' in r) S.asgById[id] = r.asg ? cloneAsg(r.asg) : { team:null, assignees:[], collaborators:[] };
@@ -1597,6 +2049,7 @@
   }
   function afCount(){ return S.af.agents.length + S.af.tags.length + (S.af.visibility && S.af.visibility!=='all' ? 1 : 0); }
   function visibleRows(){
+    if(S.listMode==='empty') return [];
     var list = ROWS.filter(function(r){ return matchFolder(r)&&matchStatus(r)&&matchRead(r)&&matchQuery(r)&&matchAdvance(r); });
     if(S.sort==='oldest') list.sort(function(a,b){ return a.ts-b.ts; });
     else list.sort(function(a,b){ return b.ts-a.ts; });
@@ -1615,8 +2068,9 @@
         html += '<div class="sn-item'+(S.active===it.id?' active':'')+'" data-folder="'+it.id+'">'
              + '<span class="ic '+it.c+'">'+(I[it.icon]||I.inbox)+'</span><span class="nm">'+esc(it.label)+'</span>';
         if(it.removable) html += '<span class="sn-del" data-delteam="'+it.id+'" title="Hapus team inbox">'+I.trash+'</span>';
-        html += '<span class="ct">'+it.count+'</span></div>';
+        html += '<span class="ct">'+(S.listMode==='empty'?0:it.count)+'</span></div>';
       });
+      if(!sec.items.length) html += '<div class="sn-empty">'+(sec.id==='team'?'Belum ada team inbox. Klik + untuk membuat team inbox pertama.':'Belum ada folder.')+'</div>';
       html += '</div></div>';
     });
     $('sideScroll').innerHTML = html;
@@ -1624,16 +2078,14 @@
 
   function renderList(){
     var list = visibleRows();
-    $('cbUnread').textContent = ROWS.filter(function(r){ return !r.read && matchFolder(r) && matchStatus(r); }).length;
+    $('cbUnread').textContent = S.listMode==='empty' ? 0 : ROWS.filter(function(r){ return !r.read && matchFolder(r) && matchStatus(r); }).length;
     var item = findItem(S.active); var scopeName = item ? item.label : S.active;
     var n = afCount();
     $('scope').innerHTML = '<b>'+esc(scopeName)+'</b> · '+(S.f1==='open'?'Terbuka':'Tertutup')+' · '+list.length+' hasil'
       +(S.q?' · cari “'+esc(S.q)+'”':'')+(n?' · '+n+' filter':'');
     var box = $('rows');
     if(!list.length){
-      box.innerHTML = '<div class="empty"><div class="eic">'+(I[S.active]||I.inbox)+'</div><b>Tidak ada percakapan</b>'
-        + '<span>Folder <b>'+esc(scopeName)+'</b> kosong untuk filter ini.</span>'
-        + '<button data-reset="1">Tampilkan semua</button></div>';
+      box.innerHTML = listEmptyHTML(scopeName, item);
       return;
     }
     var html='';
@@ -1663,9 +2115,14 @@
   }
 
   function renderChrome(){
-    $('badge30').textContent = S.badge;
-    $('inboxChip').classList.toggle('cleared', S.badge === 0);
-    $('railBadge').style.display = S.badge === 0 ? 'none' : '';
+    var emp = S.listMode==='empty', bdg = emp ? 0 : S.badge;
+    $('badge30').textContent = bdg;
+    $('inboxChip').classList.toggle('cleared', bdg === 0);
+    $('railBadge').style.display = bdg === 0 ? 'none' : '';
+    $('pOpen').querySelector('.cnt').textContent = emp ? 0 : 380;
+    $('pClosed').querySelector('.cnt').textContent = emp ? 0 : 99;
+    document.querySelector('.room').classList.toggle('noconv', !S.activeConv);
+    if(!S.activeConv) renderRoomEmpty();
     $('pOpen').classList.toggle('on', S.f1 === 'open');
     $('pClosed').classList.toggle('on', S.f1 === 'closed');
     document.querySelectorAll('.chip[data-f2]').forEach(function(c){ c.classList.toggle('active', c.getAttribute('data-f2') === S.f2); });
@@ -1679,6 +2136,8 @@
     document.querySelector('.app').classList.toggle('selmode', S.selmode);
     $('selbar').classList.toggle('show', S.selmode);
     $('selCount').textContent = ids.length + ' dipilih';
+    var vis=visibleRows(), allOn = vis.length>0 && vis.every(function(r){ return S.sel[r.id]; });
+    $('selAll').classList.toggle('all', allOn);
   }
   function renderAll(){ renderSide(); renderList(); renderChrome(); }
 
@@ -1687,7 +2146,8 @@
   function openConv(id){
     var r=null; ROWS.forEach(function(x){ if(x.id===id) r=x; });
     if(!r) return;
-    S.activeConv=id;
+    var _prev=S.activeConv; S.activeConv=id; if(S.listMode==='noselect') S.listMode='full';
+    if(S.contentEmpty && _prev!==id) swapSent(_prev?'e:'+_prev:null, 'e:'+id);   // each new conversation keeps only ITS own sent messages
     if(!r.read){ r.read=true; if(r.unread){ S.badge=Math.max(0,S.badge-1); r.unread=0; } }
     $('rhName').textContent=r.name; $('rhPhone').textContent=r.phone||'+62 812-3456-7890';
     $('rhAv').textContent=r.av||'??'; $('rhAv').style.background=r.color||'#667085';
@@ -1700,6 +2160,7 @@
 
   // footer state: 'composer' | 'inactive' (WA API 24h) | 'nonumber' (WA Web Group)
   function setFooter(state){
+    if(S.contentEmpty) state='composer';           // a brand-new conversation has no 24h-window / no-number banner yet
     var c=$('composer'), inact=$('fbInactive'), non=$('fbNoNumber');
     c.style.display = state==='composer' ? '' : 'none';
     inact.classList.toggle('show', state==='inactive');
@@ -1763,9 +2224,13 @@
   function closePops(){
     $('sortPop').classList.remove('show'); $('btnSort').classList.remove('open');
     $('afWrap').classList.remove('show'); $('btnFilter').style.filter='';
-    $('rmenu').classList.remove('show'); S._menuFor=null;
+    $('rmenu').classList.remove('show'); S._menuFor=null; S._bulk=false;
     var rhm=$('rhmenu'); if(rhm) rhm.classList.remove('show');
     var kb=$('btnKebab'); if(kb) kb.classList.remove('open');
+    var sm=$('selMore'); if(sm) sm.classList.remove('open');
+    var rl=$('roleMenu'); if(rl) rl.classList.remove('show');
+    var tp=$('agTip'); if(tp) tp.classList.remove('show');
+    var an=$('aflNote'); if(an) an.classList.remove('show');
     var ap=$('apanel'); if(ap) ap.classList.remove('show');
     var afl=$('aflyout'); if(afl) afl.classList.remove('show');
     var mm=$('msgmenu'); if(mm) mm.classList.remove('show');
@@ -1904,20 +2369,28 @@
     closePops();
     if(open) return;
     var r=null; ROWS.forEach(function(x){ if(x.id===id) r=x; }); if(!r) return;
-    S._menuFor = id;
+    S._menuFor = id; S._targets = [id];
+    renderRowMenu(r, anchor, false);
+  }
+  // shared by single (ellipsis) and bulk (⋮): the SAME built menu (same items, same English labels, same order)
+  function renderRowMenu(r, anchor, bulk){
     var html='';
+    var rows = bulk ? targetRows() : [r];
+    var anyUnreadT = rows.some(function(x){ return !x.read; });
+    var allStarred = rows.length>0 && rows.every(function(x){ return x.starred; });
+    var allPinned  = rows.length>0 && rows.every(function(x){ return x.pinned; });
     RM_ITEMS.forEach(function(it){
       var lbl = it.lbl;
-      if(it.act==='unstar') lbl = r.starred ? 'Unstar conversation' : 'Star conversation';
-      if(it.act==='read') lbl = r.read ? 'Mark as unread' : 'Mark as read';
+      if(it.act==='unstar') lbl = (bulk ? allStarred : r.starred) ? 'Unstar conversation' : 'Star conversation';
+      if(it.act==='read')   lbl = (bulk ? anyUnreadT : !r.read) ? 'Mark as read' : 'Mark as unread';
+      if(it.act==='pin' && bulk) lbl = allPinned ? 'Unpin for me' : 'Pin for me';
       var danger = (it.act==='spam'||it.act==='junk') ? ' danger' : '';
       html += '<div class="rm-item'+danger+'" data-rm="'+it.act+'">'
            + '<span class="rm-ic">'+I[it.ic]+'</span><span class="rm-lbl">'+esc(lbl)+'</span>'
            + (it.sub ? '<span class="rm-chev">'+I.chevR+'</span>' : '')+'</div>';
     });
     var m=$('rmenu'); m.innerHTML=html; m.classList.add('show');
-    anchor.classList.add('open');
-    // position: below ellipsis, right edge aligned to ellipsis right, shifted left
+    if(anchor.classList) anchor.classList.add('open');
     var rect=anchor.getBoundingClientRect();
     m.style.display='block';
     var mw=m.offsetWidth, mh=m.offsetHeight;
@@ -1926,22 +2399,60 @@
     if(top+mh>window.innerHeight-8) top=Math.max(8, rect.top-mh-4);
     m.style.left=left+'px'; m.style.top=top+'px'; m.style.display='';
   }
+  function anyUnread(){ return selectedRows().some(function(r){ return !r.read; }); }
+  // bulk ⋮ button: menu acts on every selected conversation
+  $('selMore').addEventListener('click', function(e){
+    e.stopPropagation();
+    var open=$('rmenu').classList.contains('show') && S._bulk;
+    closePops();
+    if(open) return;
+    var ids=selectedRows().map(function(r){ return r.id; });
+    if(!ids.length) return;
+    S._bulk=true; S._targets=ids; S._menuFor=null;
+    this.classList.add('open');
+    renderRowMenu({ read:true }, this, true);
+  });
+  $('selAll').addEventListener('click', function(e){
+    e.stopPropagation();
+    var vis=visibleRows();
+    var allOn = vis.length && vis.every(function(r){ return S.sel[r.id]; });
+    S.sel={};
+    if(!allOn) vis.forEach(function(r){ S.sel[r.id]=true; });
+    renderAll();
+  });
+
   $('rmenu').addEventListener('click', function(e){
     e.stopPropagation();
     var it=e.target.closest('[data-rm]'); if(!it) return;
-    var act=it.getAttribute('data-rm'); var id=S._menuFor;
-    var r=null; ROWS.forEach(function(x){ if(x.id===id) r=x; }); if(!r) return;
+    var act=it.getAttribute('data-rm');
+    var targets=(S._targets||[]).map(rowById).filter(Boolean);
+    if(!targets.length) return;
+    var r=targets[0];
     if(act==='assign'){ openSub('subAssign', it); return; }
     if(act==='reminder'){ openSub('subRemind', it); return; }
     if(act==='snooze'){ openSub('subSnooze', it); return; }
+    var n=targets.length, many = n>1;
     switch(act){
-      case 'read': r.read=!r.read; if(r.read&&r.unread){ S.badge=Math.max(0,S.badge-1); r.unread=0; } toast(r.read?'Ditandai sudah dibaca':'Ditandai belum dibaca'); break;
-      case 'close': r.status='closed'; toast('Percakapan ditutup'); break;
-      case 'unstar': r.starred=!r.starred; var si=findItem('starred'); if(si) si.count=ROWS.filter(function(x){return x.starred;}).length+10; toast(r.starred?'Ditandai bintang':'Bintang dilepas'); break;
-      case 'pin': r.pinned=!r.pinned; toast(r.pinned?'Disematkan untuk Anda':'Sematan dilepas'); break;
-      case 'spam': r.spam=true; r.status='closed'; toast('Dipindah ke Spam'); break;
-      case 'junk': r.junk=true; r.status='closed'; toast('Dipindah ke Junk folder'); break;
+      case 'read':
+        // same toggle rule as the menu label: if any target is unread -> mark all read, else mark all unread
+        var markRead = many ? targets.some(function(t){ return !t.read; }) : !r.read;
+        targets.forEach(function(t){ t.read=markRead; if(markRead && t.unread){ S.badge=Math.max(0,S.badge-1); t.unread=0; } });
+        toast(many ? n+' percakapan ditandai '+(markRead?'sudah dibaca':'belum dibaca') : (markRead?'Ditandai sudah dibaca':'Ditandai belum dibaca')); break;
+      case 'close': targets.forEach(function(t){ t.status='closed'; }); toast(many?n+' percakapan ditutup':'Percakapan ditutup'); break;
+      case 'unstar':
+        var star = many ? !targets.every(function(t){ return t.starred; }) : !r.starred;
+        targets.forEach(function(t){ t.starred=star; });
+        var si=findItem('starred'); if(si) si.count=ROWS.filter(function(x){return x.starred;}).length+10;
+        toast(many ? n+' percakapan '+(star?'dibintangi':'bintang dilepas') : (star?'Ditandai bintang':'Bintang dilepas')); break;
+      case 'pin':
+        var pin = many ? !targets.every(function(t){ return t.pinned; }) : !r.pinned;
+        targets.forEach(function(t){ t.pinned=pin; });
+        toast(many ? n+' percakapan '+(pin?'disematkan':'sematan dilepas') : (pin?'Disematkan untuk Anda':'Sematan dilepas')); break;
+      case 'spam': targets.forEach(function(t){ t.spam=true; t.status='closed'; }); toast(many?n+' percakapan dipindah ke Spam':'Dipindah ke Spam'); break;
+      case 'junk': targets.forEach(function(t){ t.junk=true; t.status='closed'; }); toast(many?n+' percakapan dipindah ke Junk':'Dipindah ke Junk folder'); break;
     }
+    if(many) S.sel={};
+    S._bulk=false;
     closePops(); renderAll();
   });
 
@@ -1966,31 +2477,102 @@
     if(top+sh>window.innerHeight-8) top=Math.max(8, window.innerHeight-8-sh);
     sub.style.left=left+'px'; sub.style.top=top+'px'; sub.style.display='';
   }
-  // Assign
+  // Assign — single (ellipsis) and bulk (⋮) share ONE path via S._targets
+  function targetRows(){ return (S._targets||[]).map(rowById).filter(Boolean); }
+  // N for a member = how many target conversations the member does NOT already hold
+  function agNetNew(agentId){
+    return targetRows().filter(function(r){ return asgFor(r.id).assignees.indexOf(agentId) < 0; }).length;
+  }
+  // human reason for a blocked member, parameterised by N
+  function agBlockReason(id, N){
+    var a=agById(id), rem=agRemaining(id);
+    if(rem<=0) return '<b>'+esc(a.name)+'</b> sudah mencapai batas maksimum percakapan ('+agMax(id)+').';
+    return '<b>'+esc(a.name)+'</b> hanya punya sisa '+rem+' percakapan, tidak cukup untuk '+N+' percakapan terpilih.';
+  }
+  function agTipText(id, N){
+    var a=agById(id), st=agState(id,N), rem=agRemaining(id);
+    if(st==='blocked'){
+      return rem<=0 ? 'Sudah mencapai batas maksimum ('+agMax(id)+' percakapan). Tidak bisa di-assign lagi.'
+                    : 'Sisa '+rem+' percakapan, tidak cukup untuk '+N+' percakapan terpilih. Kurangi pilihan atau pilih member lain.';
+    }
+    var t='Sisa '+rem+' percakapan yang bisa ditangani';
+    if(N>1) t+='. Setelah assign '+N+' → sisa '+(rem-N);
+    return t;
+  }
+  // one row component for every assign picker (flyout + Assign submenu)
+  function agentRowHTML(a, N, opts){
+    opts=opts||{};
+    var st=agState(a.id, N);
+    var cls='af-ag'+(st==='warn'?' ag-warn':'')+(st==='blocked'?' ag-blocked':'')+(opts.on?' on':'');
+    var h='<div class="'+cls+'" '+(opts.attr||'')+' data-agid="'+a.id+'" data-agst="'+st+'" tabindex="0"'+(st==='blocked'?' aria-disabled="true"':'')+'>'
+        + '<span class="af-ava" style="background:'+a.color+'">'+esc(a.av)+'</span><span class="af-nm">'+esc(a.name)+'</span>';
+    if(canEditMax()) h+='<span class="af-edit" data-mxedit="'+a.id+'" title="Ubah maksimum percakapan">'+I.edit+'</span>';
+    if(st==='blocked') h+='<span class="af-lock" title="">'+I.lock+'</span>';
+    else if(opts.check) h+='<span class="af-ck">'+I.tick+'</span>';
+    return h+'</div>';
+  }
   function fillAssign(){
     var teams=[]; SECTIONS.forEach(function(s){ if(s.id==='team') teams=s.items; });
-    var t=$('asTeam'); t.innerHTML='<option value="" selected disabled>Select team inbox</option>'
+    var t=$('asTeam'); t.innerHTML='<option value="" selected disabled>'+(teams.length?'Select team inbox':'Belum ada team inbox')+'</option>'
       + teams.map(function(x){ return '<option value="'+x.id+'">'+esc(x.label)+'</option>'; }).join('');
     t.className='empty';
-    var a=$('asAgent'); a.innerHTML='<option value="" selected disabled>Select agent(s)</option>'
-      + AGENTS.map(function(x){ return '<option value="'+x.id+'">'+esc(x.name)+'</option>'; }).join('');
-    a.className='empty';
+    var n=(S._targets||[]).length;
+    $('subAssign').querySelector('h5').textContent = n>1 ? 'Tugaskan '+n+' percakapan' : 'Assign to team inbox';
+    var hint=$('asHint'); hint.textContent = n>1 ? n+' percakapan dipilih — batas member dihitung dari jumlah ini.' : ''; hint.classList.toggle('show', n>1);
+    S._asAgent=null; $('asAgentSel').classList.remove('open'); $('asNote').classList.remove('show');
+    renderAgentSel();
     $('asDo').disabled=true;
   }
-  function asCheck(){ $('asDo').disabled = !($('asTeam').value && $('asAgent').value); }
+  function renderAgentSel(){
+    var btn=$('asAgentBtn'), txt=$('asAgentTxt'), a=S._asAgent?agById(S._asAgent):null;
+    txt.textContent = a ? a.name : 'Select agent(s)';
+    btn.classList.toggle('empty', !a);
+    $('asAgentList').innerHTML = AGENTS.map(function(x){
+      return agentRowHTML(x, agNetNew(x.id), { on: S._asAgent===x.id, attr:'data-asag="'+x.id+'"' });
+    }).join('');
+  }
+  function asCheck(){ $('asDo').disabled = !($('asTeam').value && S._asAgent); }
   $('asTeam').addEventListener('change', function(){ this.classList.remove('empty'); asCheck(); });
-  $('asAgent').addEventListener('change', function(){ this.classList.remove('empty'); asCheck(); });
+  $('asAgentBtn').addEventListener('click', function(e){ e.stopPropagation(); $('asAgentSel').classList.toggle('open'); hideAgTip(); });
+  $('asAgentBtn').addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); this.click(); } });
+  $('asAgentList').addEventListener('click', function(e){
+    e.stopPropagation();
+    var ed=e.target.closest('[data-mxedit]'); if(ed){ openMaxModal(ed.getAttribute('data-mxedit'), 'assign'); return; }
+    var row=e.target.closest('[data-asag]'); if(!row) return;
+    var id=row.getAttribute('data-asag'), N=agNetNew(id);
+    if(agState(id,N)==='blocked'){ showAgBlockNote($('asNote'), id, N); return; }
+    $('asNote').classList.remove('show');
+    S._asAgent=id; $('asAgentSel').classList.remove('open'); renderAgentSel(); asCheck();
+  });
   $('asDo').addEventListener('click', function(e){
     e.stopPropagation();
-    var id=S._menuFor; var r=null; ROWS.forEach(function(x){ if(x.id===id) r=x; }); if(!r) return;
-    var teamLbl=$('asTeam').options[$('asTeam').selectedIndex].text;
-    var agLbl=$('asAgent').options[$('asAgent').selectedIndex].text;
-    var tid=$('asTeam').value, aid=$('asAgent').value;
-    if(r.f.indexOf(tid)<0) r.f.push(tid);
-    r.agents=[aid];
-    closePops(); renderAll(); toast('“'+r.name+'” di-assign ke '+teamLbl+' · '+agLbl);
+    var rows=targetRows(); if(!rows.length) return;
+    var tid=$('asTeam').value, aid=S._asAgent; if(!tid||!aid) return;
+    var N=agNetNew(aid);
+    // commit guard: re-check the rule even though the UI already blocked it (mirrors server validation)
+    if(agState(aid,N)==='blocked'){
+      toast('Gagal assign: '+agById(aid).name+(agRemaining(aid)<=0?' sudah penuh':' sisa '+agRemaining(aid)+', tidak cukup untuk '+N+' percakapan'));
+      fillAssign(); return;
+    }
+    var teamLbl=$('asTeam').options[$('asTeam').selectedIndex].text, agName=agById(aid).name;
+    rows.forEach(function(r){
+      if(r.f.indexOf(tid)<0) r.f.push(tid);
+      r.agents=[aid];
+      var g=asgFor(r.id);
+      // replace previous primary assignee: release their load, take new one's
+      g.assignees.slice().forEach(function(old){ if(old!==aid){ bumpLoad(old,-1); } });
+      if(g.assignees.indexOf(aid)<0) bumpLoad(aid,+1);
+      g.assignees=[aid];
+    });
+    if(S._targets && S._targets.indexOf(S.activeConv)>=0){ ASG=asgFor(S.activeConv); renderAssignBar(); }
+    var many=rows.length>1;
+    if(many) S.sel={};
+    S._bulk=false;
+    closePops(); renderAll();
+    toast(many ? rows.length+' percakapan di-assign ke '+teamLbl+' · '+agName : '“'+rows[0].name+'” di-assign ke '+teamLbl+' · '+agName);
   });
   // Snooze
+
   var SNOOZE_OPTS=[{v:'30m',l:'30 menit',ic:'snooze'},{v:'1h',l:'1 jam',ic:'snooze'},{v:'3h',l:'3 jam',ic:'snooze'},{v:'tmr',l:'Besok pagi (09:00)',ic:'reminder'},{v:'nextweek',l:'Minggu depan',ic:'reminder'}];
   function fillSnooze(){
     S._snooze=null;
@@ -2008,9 +2590,11 @@
   });
   $('snDo').addEventListener('click', function(e){
     e.stopPropagation();
-    var id=S._menuFor; var r=null; ROWS.forEach(function(x){ if(x.id===id) r=x; }); if(!r||!S._snooze) return;
+    var rows=targetRows(); if(!rows.length||!S._snooze) return;
     var lbl=''; SNOOZE_OPTS.forEach(function(s){ if(s.v===S._snooze) lbl=s.l; });
-    r.snoozed=S._snooze; closePops(); renderAll(); toast('“'+r.name+'” di-snooze: '+lbl);
+    rows.forEach(function(r){ r.snoozed=S._snooze; });
+    var many=rows.length>1; if(many) S.sel={}; S._bulk=false;
+    closePops(); renderAll(); toast(many ? rows.length+' percakapan di-snooze: '+lbl : '“'+rows[0].name+'” di-snooze: '+lbl);
   });
   // Reminder
   function fillRemind(){
@@ -2023,9 +2607,11 @@
   $('rmTime').addEventListener('change', rmCheck);
   $('rmDo').addEventListener('click', function(e){
     e.stopPropagation();
-    var id=S._menuFor; var r=null; ROWS.forEach(function(x){ if(x.id===id) r=x; }); if(!r) return;
+    var rows=targetRows(); if(!rows.length) return;
     var when=$('rmDate').value+' '+$('rmTime').value;
-    r.reminder=when; closePops(); renderAll(); toast('Reminder diset: '+when+(($('rmNote').value)?' — '+$('rmNote').value:''));
+    rows.forEach(function(r){ r.reminder=when; });
+    var many=rows.length>1; if(many) S.sel={}; S._bulk=false;
+    closePops(); renderAll(); toast((many?rows.length+' percakapan — ':'')+'Reminder diset: '+when+(($('rmNote').value)?' — '+$('rmNote').value:''));
   });
   // Screenshot
   var SHOT_OPTS=[{v:'visible',l:'Area yang terlihat'},{v:'full',l:'Seluruh percakapan'},{v:'selection',l:'Pilih pesan tertentu'}];
@@ -2084,7 +2670,7 @@
     var it=e.target.closest('[data-rhm]'); if(!it) return;
     var act=it.getAttribute('data-rhm');
     // kebab acts on the ACTIVE conversation
-    S._menuFor=S.activeConv;
+    S._menuFor=S.activeConv; S._targets=[S.activeConv];
     if(act==='reminder'){ openSub('subRemind', it, $('rhmenu')); return; }
     if(act==='snooze'){ openSub('subSnooze', it, $('rhmenu')); return; }
     if(act==='screenshot'){ openSub('subShot', it, $('rhmenu')); return; }
@@ -2126,7 +2712,10 @@
     $('apAsgList').innerHTML = ASG.assignees.length ? ASG.assignees.map(function(id){
       var p=agById(id); if(!p) return '';
       var nm=esc(p.name).replace(' (You)','<span class="you"> (You)</span>');
-      return '<div class="ap-person" data-asgid="'+id+'">'+avHTML(p,'av')+'<span class="nm">'+nm+'</span><span class="rmx" data-rmasg="'+id+'">'+I.x+'</span></div>';
+      // full / almost-full members must stay editable: pencil is always visible for them (hover-only for the rest)
+      var rem=agRemaining(id), lvl = rem<=0 ? ' ap-full' : (rem<=agWarnLimit(id) ? ' ap-warn' : '');
+      var pen = canEditMax() ? '<span class="ap-edit" data-mxedit="'+id+'" title="Ubah maksimum percakapan">'+I.edit+'</span>' : '';
+      return '<div class="ap-person'+lvl+'" data-asgid="'+id+'">'+avHTML(p,'av')+'<span class="nm">'+nm+'</span>'+pen+'<span class="rmx" data-rmasg="'+id+'">'+I.x+'</span></div>';
     }).join('') : '<div class="ap-empty">Belum ada assignee</div>';
     // collaborators
     $('apColList').innerHTML = ASG.collaborators.length ? ASG.collaborators.map(function(id){
@@ -2177,10 +2766,15 @@
       var list = _aflMode==='assignee' ? ASG.assignees : ASG.collaborators;
       AGENTS.filter(function(a){return !q||a.name.toLowerCase().indexOf(q)>=0;}).forEach(function(a){
         var on=list.indexOf(a.id)>=0;
-        html+='<div class="af-ag'+(on?' on':'')+'" data-aflag="'+a.id+'"><span class="af-ava" style="background:'+a.color+'">'+esc(a.av)+'</span><span class="af-nm">'+esc(a.name)+'</span><span class="af-ck">'+I.tick+'</span></div>';
+        if(_aflMode==='assignee'){
+          // capacity rule applies to assignees only; a member already on THIS conversation adds no load (N=0)
+          html+=agentRowHTML(a, on?0:1, { on:on, check:true, attr:'data-aflag="'+a.id+'"' });
+        } else {
+          html+='<div class="af-ag'+(on?' on':'')+'" data-aflag="'+a.id+'"><span class="af-ava" style="background:'+a.color+'">'+esc(a.av)+'</span><span class="af-nm">'+esc(a.name)+'</span><span class="af-ck">'+I.tick+'</span></div>';
+        }
       });
     }
-    box.innerHTML=html;
+    box.innerHTML=html || '<div class="af-note">'+(_aflMode==='team'?'Team':'Agent')+' tidak ditemukan</div>';
   }
 
   $('asbTrigger').addEventListener('click', function(e){ e.stopPropagation(); openAssignPanel(); });
@@ -2191,8 +2785,11 @@
   $('apAddCol').addEventListener('click', function(e){ e.stopPropagation(); openAflyout('collaborator'); });
   // remove person
   $('apAsgList').addEventListener('click', function(e){
-    e.stopPropagation(); var x=e.target.closest('[data-rmasg]'); if(!x) return;
+    e.stopPropagation();
+    var ed=e.target.closest('[data-mxedit]'); if(ed){ openMaxModal(ed.getAttribute('data-mxedit'), 'panel'); return; }
+    var x=e.target.closest('[data-rmasg]'); if(!x) return;
     var id=x.getAttribute('data-rmasg'); ASG.assignees=ASG.assignees.filter(function(a){return a!==id;});
+    bumpLoad(id,-1);                       // releasing a conversation frees capacity (colours update live)
     renderAssignPanel(); renderAssignBar();
   });
   $('apColList').addEventListener('click', function(e){
@@ -2206,22 +2803,161 @@
   $('aflList').addEventListener('click', function(e){
     var tm=e.target.closest('[data-aflteam]');
     if(tm){ ASG.team=tm.getAttribute('data-aflteam'); renderAflyout($('aflSrch').value.trim()); renderAssignPanel(); renderAssignBar(); closeAflyout(); var t=teamById(ASG.team); toast('Team inbox: '+(t?t.name:'')); return; }
+    var ed=e.target.closest('[data-mxedit]');
+    if(ed){ openMaxModal(ed.getAttribute('data-mxedit'), 'flyout'); return; }
     var ag=e.target.closest('[data-aflag]');
     if(ag){
       var id=ag.getAttribute('data-aflag');
       var list = _aflMode==='assignee' ? ASG.assignees : ASG.collaborators;
-      var i=list.indexOf(id); if(i>=0) list.splice(i,1); else list.push(id);
+      var i=list.indexOf(id);
+      if(_aflMode==='assignee'){
+        var N = i>=0 ? 0 : 1;
+        // commit guard: blocked members cannot be added; show why (touch has no hover)
+        if(i<0 && agState(id,N)==='blocked'){ showAgBlockNote($('aflNote'), id, N); return; }
+        $('aflNote').classList.remove('show');
+        if(i>=0){ list.splice(i,1); bumpLoad(id,-1); } else { list.push(id); bumpLoad(id,+1); }
+      } else {
+        if(i>=0) list.splice(i,1); else list.push(id);
+      }
       renderAflyout($('aflSrch').value.trim()); renderAssignPanel(); renderAssignBar();
     }
   });
 
-  /* selection bar actions */
+  /* selection bar actions (the bar now only has select-all + ⋮ — actions live in the ⋮ menu) */
   function selectedRows(){ return ROWS.filter(function(r){ return S.sel[r.id]; }); }
   function clearSel(){ S.sel={}; renderAll(); }
-  $('selClose').addEventListener('click', clearSel);
-  $('selRead').addEventListener('click', function(){ var n=0; selectedRows().forEach(function(r){ if(!r.read){ r.read=true; if(r.unread){ S.badge=Math.max(0,S.badge-1); r.unread=0; } n++; } }); toast(n+' percakapan ditandai dibaca'); clearSel(); });
-  $('selStar').addEventListener('click', function(){ var rs=selectedRows(); rs.forEach(function(r){ r.starred=true; }); var si=findItem('starred'); if(si) si.count=ROWS.filter(function(x){return x.starred;}).length+10; toast(rs.length+' percakapan dibintangi'); clearSel(); });
-  $('selCloseConv').addEventListener('click', function(){ var rs=selectedRows(); if(!confirm('Tutup '+rs.length+' percakapan?')) return; rs.forEach(function(r){ r.status='closed'; }); toast(rs.length+' percakapan ditutup'); clearSel(); });
+
+  /* ---------- MEMBER CAPACITY: tooltip + blocked note ---------- */
+  var _tipFor=null;
+  function hideAgTip(){ var t=$('agTip'); if(t) t.classList.remove('show'); _tipFor=null; }
+  function agRowN(row){
+    // which N applies to this row's picker: Assign submenu uses target rows; flyout uses 0/1 for the open conversation
+    if(row.hasAttribute('data-asag')) return agNetNew(row.getAttribute('data-asag'));
+    var id=row.getAttribute('data-aflag'); return ASG.assignees.indexOf(id)>=0 ? 0 : 1;
+  }
+  function showAgTip(row){
+    var id=row.getAttribute('data-agid'); if(!id) return;
+    var N=agRowN(row), t=$('agTip');
+    var txt=agTipText(id, N);
+    if(N===0 && agMax(id)>0) txt+=' (sudah di-assign di percakapan ini)';
+    t.textContent=txt; t.classList.add('show'); _tipFor=row;
+    var r=row.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    var left=r.right+8; if(left+tw>window.innerWidth-8) left=Math.max(8, r.left-tw-8);
+    var top=r.top+(r.height-th)/2; if(top<8) top=8; if(top+th>window.innerHeight-8) top=window.innerHeight-8-th;
+    t.style.left=left+'px'; t.style.top=top+'px';
+  }
+  ['mouseover','focusin'].forEach(function(ev){
+    document.addEventListener(ev, function(e){
+      var row=e.target.closest && e.target.closest('.af-ag[data-agid]');
+      if(row && row!==_tipFor && (row.closest('#aflList')||row.closest('#asAgentList'))) showAgTip(row);
+      else if(!row && _tipFor) hideAgTip();
+    });
+  });
+  ['mouseout','focusout'].forEach(function(ev){
+    document.addEventListener(ev, function(e){
+      var row=e.target.closest && e.target.closest('.af-ag[data-agid]');
+      if(row && row===_tipFor && !(e.relatedTarget && row.contains(e.relatedTarget))) hideAgTip();
+    });
+  });
+  window.addEventListener('scroll', hideAgTip, true);
+  // blocked note: explanation + (Admin/SPV only) a link to raise the member's limit
+  function showAgBlockNote(box, id, N){
+    var h=agBlockReason(id, N)+' ';
+    if(canEditMax()) h+='<span class="agn-link" data-mxlink="'+id+'">Ubah batas</span>';
+    else h+='Hubungi Admin atau SPV untuk menaikkan batas.';
+    box.innerHTML=h; box.classList.add('show');
+    var l=box.querySelector('[data-mxlink]');
+    if(l) l.addEventListener('click', function(e){ e.stopPropagation(); openMaxModal(id, box.id==='asNote'?'assign':'flyout'); });
+  }
+
+  /* ---------- UBAH MAKSIMUM PERCAKAPAN (Admin / SPV only) ---------- */
+  var _mxReturn=null;
+  function openMaxModal(agentId, from){
+    if(!canEditMax()){ toast('Hanya Admin dan SPV yang dapat mengubah maksimum percakapan'); return; }   // guard: hidden button is not access control
+    var a=agById(agentId); if(!a) return;
+    S._mxFor=agentId; _mxReturn=from||null;
+    hideAgTip();
+    $('mxWho').textContent=a.name;
+    $('mxCur').textContent=a.max;
+    $('mxNew').value=''; mxValidate();
+    $('mxOv').classList.add('show');
+    setTimeout(function(){ $('mxNew').focus(); }, 30);
+  }
+  function closeMaxModal(restore){
+    $('mxOv').classList.remove('show'); S._mxFor=null;
+    // go back to where the user came from so the colours are visible immediately
+    var from=_mxReturn; _mxReturn=null;
+    if(restore && from==='panel' || restore && from==='flyout'){ if(!$('apanel').classList.contains('show')) openAssignPanel(); if(from==='flyout') openAflyout('assignee'); }
+    if(restore && from==='assign'){ renderAgentSel(); }
+  }
+  function mxValue(){
+    var raw=$('mxNew').value.trim(); if(raw==='') return { empty:true };
+    if(!/^\d+$/.test(raw)) return { err:'Harus bilangan bulat ≥ 1' };
+    var n=parseInt(raw,10);
+    if(n<1) return { err:'Harus bilangan bulat ≥ 1' };
+    if(n>999) return { err:'Maksimum 999' };
+    return { n:n };
+  }
+  function mxValidate(){
+    var a=agById(S._mxFor), v=mxValue(), msg=$('mxMsg'), save=$('mxSave');
+    msg.className='mx-msg'; msg.textContent='';
+    var ok=false;
+    if(v.err){ msg.className='mx-msg show err'; msg.textContent=v.err; }
+    else if(!v.empty && a){
+      if(v.n===a.max){ msg.className='mx-msg show err'; msg.textContent='Sama dengan batas saat ini'; }
+      else {
+        ok=true;
+        var load=agLoad(a.id);
+        if(v.n<load){ msg.className='mx-msg show warn'; msg.textContent='Member punya '+load+' percakapan aktif. Percakapan yang sudah ada tidak dipindahkan, tetapi member langsung penuh dan tidak bisa menerima percakapan baru.'; }
+      }
+    }
+    save.disabled=!ok;
+  }
+  $('mxNew').addEventListener('input', mxValidate);
+  $('mxNew').addEventListener('keydown', function(e){ if(e.key==='Enter' && !$('mxSave').disabled){ e.preventDefault(); $('mxSave').click(); } });
+  $('mxSave').addEventListener('click', function(){
+    if(!canEditMax()) return;
+    var a=agById(S._mxFor), v=mxValue(); if(!a||!v.n||v.n===a.max) return;
+    var old=a.max; a.max=v.n;
+    toast('Maksimum percakapan '+a.name+' diubah dari '+old+' menjadi '+v.n);
+    closeMaxModal(true);
+    renderAssignPanel();
+    if($('aflyout').classList.contains('show')) renderAflyout($('aflSrch').value.trim());
+  });
+  $('mxCancel').addEventListener('click', function(){ closeMaxModal(true); });
+  $('mxX').addEventListener('click', function(){ closeMaxModal(true); });
+  $('mxOv').addEventListener('click', function(e){ e.stopPropagation(); if(e.target===this) closeMaxModal(true); });   // stopPropagation: document click would otherwise run closePops() and close the flyout we just restored
+  window.addEventListener('keydown', function(e){ if(e.key==='Escape' && $('mxOv').classList.contains('show')){ e.stopPropagation(); closeMaxModal(true); } }, true);
+
+  /* ---------- DEMO ROLE SWITCH (prototype tool, not a product feature) ---------- */
+  function renderRoleMenu(){
+    document.querySelectorAll('#roleMenu .rl-opt').forEach(function(o){
+      var dm=o.getAttribute('data-demo');
+      o.classList.toggle('on', dm ? demoOn(dm) : o.getAttribute('data-role')===S.role);
+      o.querySelector('[data-ck]').innerHTML=I.tick;
+    });
+  }
+  function setRole(r){
+    S.role=r; renderRoleMenu();
+    var av=document.querySelector('.rail-av'); if(av) av.setAttribute('title','Dany Christian — peran demo: '+({admin:'Admin',spv:'SPV',agent:'Agent'}[r]));
+    if($('apanel').classList.contains('show')) renderAssignPanel();
+    if($('aflyout').classList.contains('show')) renderAflyout($('aflSrch').value.trim());
+    toast('Peran demo: '+({admin:'Admin',spv:'SPV',agent:'Agent'}[r])+(r==='agent'?' — tidak bisa mengubah maksimum percakapan':''));
+  }
+  document.querySelector('.rail-av').addEventListener('click', function(e){
+    e.stopPropagation();
+    var m=$('roleMenu'); var open=m.classList.contains('show');
+    closePops(); if(open) return;
+    renderRoleMenu(); m.classList.add('show');
+    var r=this.getBoundingClientRect(); m.style.display='block';
+    var mh=m.offsetHeight; m.style.left=(r.right+8)+'px'; m.style.top=Math.max(8, r.bottom-mh)+'px'; m.style.display='';
+  });
+  $('roleMenu').addEventListener('click', function(e){
+    e.stopPropagation();
+    var dm=e.target.closest('[data-demo]'); if(dm){ setDemo(dm.getAttribute('data-demo')); closePops(); return; }
+    var o=e.target.closest('[data-role]'); if(!o) return;
+    setRole(o.getAttribute('data-role')); closePops();
+  });
 
 
   $('inboxChip').addEventListener('click', function(){
@@ -2234,6 +2970,7 @@
 
   $('rail').addEventListener('click', function(e){
     var b=e.target.closest('[data-rail]'); if(!b) return; var k=b.getAttribute('data-rail');
+    if(k==='account') return;               // avatar opens the demo role menu (own handler)
     if(k==='menu'){ S.panelHidden=!S.panelHidden; $('side').classList.toggle('min', S.panelHidden); return; }
     if(k==='inbox'){ $('side').classList.remove('min'); S.panelHidden=false; }
     document.querySelectorAll('.rail-btn').forEach(function(x){ x.classList.remove('active'); });
@@ -2283,6 +3020,8 @@
   function openMsgMenu(anchor, isOut){
     closePops();
     var items = isOut ? MM_OUT : MM_IN;
+    // a template message is fixed by Meta: it cannot be edited after sending (Edit is hidden for it)
+    if(_mmTarget && _mmTarget.hasAttribute('data-tpl')) items = items.filter(function(it){ return it[0]!=='edit'; });
     var html = items.map(function(it){
       if(it[0]==='sep') return '<div class="mm-sep"></div>';
       var d = it[2]==='danger' ? ' danger' : '';
@@ -2447,8 +3186,240 @@
   send.addEventListener('click', doSend);
   msg.addEventListener('keydown', function(e){ if(e.key==='Enter') doSend(); });
   // footer banner actions
-  $('fbTemplate').addEventListener('click', function(){ toast('Membuka pilihan template pesan WhatsApp'); });
-  $('fbWaAccount').addEventListener('click', function(){ toast('Membuka pengaturan WA Web Account'); });
+  $('fbTemplate').addEventListener('click', function(){ openTplModal(); });
+  $('fbWaAccount').addEventListener('click', function(){ openLinkModal(); });
+
+  /* ---------- KIRIM TEMPLATE PESAN (WhatsApp API, outside the 24h window) ---------- */
+  // Dummy catalogue. Fields mirror the PRD template model: header (NONE/TEXT/IMAGE), body ({{n}} vars), footer,
+  // buttons (QUICK_REPLY/URL/PHONE_NUMBER/COPY_CODE), category (MARKETING|UTILITY), status from the Meta webhook.
+  var WA_TEMPLATES = [
+    {id:'tp-3', name:'Tindak Lanjut Komplain', cat:'UTILITY', lang:'ID', status:'APPROVED', rel:true,
+      header:{type:'NONE'}, body:'Halo {{1}}, kami menindaklanjuti laporan Anda terkait paket {{2}}. Apakah Anda masih membutuhkan bantuan?', footer:'',
+      buttons:[{type:'QUICK_REPLY',text:'Ya, masih'},{type:'QUICK_REPLY',text:'Sudah selesai'}],
+      vars:[{k:'1',label:'Nama pelanggan',from:'name'},{k:'2',label:'Nomor resi paket',sample:'1234567890'}]},
+    {id:'tp-2', name:'Update Pengiriman', cat:'UTILITY', lang:'ID', status:'APPROVED', rel:true,
+      header:{type:'NONE'}, body:'Halo {{1}}, paket {{2}} sedang dalam perjalanan. Estimasi tiba {{3}}.', footer:'SatuInbox Support',
+      buttons:[{type:'URL',text:'Lacak Paket'},{type:'PHONE_NUMBER',text:'Hubungi Kami'}],
+      vars:[{k:'1',label:'Nama pelanggan',from:'name'},{k:'2',label:'Nomor resi paket',sample:'1234567890'},{k:'3',label:'Estimasi tiba',sample:'20 November 2026'}]},
+    {id:'tp-1', name:'Konfirmasi Pesanan', cat:'UTILITY', lang:'ID', status:'APPROVED',
+      header:{type:'TEXT',text:'Pesanan #{{2}}'}, body:'Halo {{1}}, pesanan Anda #{{2}} sudah kami terima dan sedang diproses.', footer:'Terima kasih telah berbelanja',
+      buttons:[{type:'URL',text:'Lihat Pesanan'}],
+      vars:[{k:'1',label:'Nama pelanggan',from:'name'},{k:'2',label:'Nomor pesanan',sample:'INV-2041'}]},
+    {id:'tp-4', name:'Pengingat Pembayaran', cat:'UTILITY', lang:'ID', status:'APPROVED',
+      header:{type:'NONE'}, body:'Halo {{1}}, tagihan {{2}} sebesar {{3}} jatuh tempo pada {{4}}.', footer:'',
+      buttons:[{type:'URL',text:'Bayar Sekarang'}],
+      vars:[{k:'1',label:'Nama pelanggan',from:'name'},{k:'2',label:'Nomor tagihan',sample:'TGH-8812'},{k:'3',label:'Nominal',sample:'Rp 250.000'},{k:'4',label:'Tanggal jatuh tempo',sample:'25 November 2026'}]},
+    {id:'tp-5', name:'Survei Kepuasan', cat:'UTILITY', lang:'ID', status:'APPROVED',
+      header:{type:'NONE'}, body:'Halo {{1}}, bagaimana pengalaman Anda dengan layanan kami?', footer:'',
+      buttons:[{type:'QUICK_REPLY',text:'Sangat puas'},{type:'QUICK_REPLY',text:'Cukup'},{type:'QUICK_REPLY',text:'Kurang puas'}],
+      vars:[{k:'1',label:'Nama pelanggan',from:'name'}]},
+    {id:'tp-6', name:'Promo Akhir Tahun', cat:'MARKETING', lang:'ID', status:'APPROVED',
+      header:{type:'IMAGE'}, body:'Halo {{1}}, diskon {{2}} khusus untuk Anda. Berlaku sampai {{3}}.', footer:'Balas STOP untuk berhenti',
+      buttons:[{type:'COPY_CODE',text:'Salin Kode'},{type:'URL',text:'Belanja Sekarang'}],
+      vars:[{k:'1',label:'Nama pelanggan',from:'name'},{k:'2',label:'Besar diskon',sample:'25%'},{k:'3',label:'Berlaku sampai',sample:'31 Desember 2026'}]},
+    {id:'tp-7', name:'Order Confirmation', cat:'UTILITY', lang:'EN', status:'APPROVED',
+      header:{type:'NONE'}, body:'Hi {{1}}, your order {{2}} has been confirmed.', footer:'',
+      buttons:[],
+      vars:[{k:'1',label:'Customer name',from:'name'},{k:'2',label:'Order number',sample:'INV-2041'}]},
+    {id:'tp-8', name:'Verifikasi Akun', cat:'UTILITY', lang:'ID', status:'PENDING', reason:'Menunggu persetujuan Meta',
+      header:{type:'NONE'}, body:'Halo {{1}}, akun Anda perlu diverifikasi.', footer:'', buttons:[], vars:[{k:'1',label:'Nama pelanggan',from:'name'}]},
+    {id:'tp-9', name:'Penawaran Spesial', cat:'MARKETING', lang:'ID', status:'REJECTED', reason:'Ditolak Meta — buat template baru',
+      header:{type:'NONE'}, body:'Halo {{1}}, penawaran spesial untuk Anda.', footer:'', buttons:[], vars:[{k:'1',label:'Nama pelanggan',from:'name'}]},
+    {id:'tp-10', name:'Notifikasi Lama', cat:'UTILITY', lang:'ID', status:'DISABLED', reason:'Template dinonaktifkan',
+      header:{type:'NONE'}, body:'Halo {{1}}, ada notifikasi untuk Anda.', footer:'', buttons:[], vars:[{k:'1',label:'Nama pelanggan',from:'name'}]}
+  ];
+  var TP_ICON = {
+    URL:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6M10 14L21 3"/></svg>',
+    PHONE_NUMBER:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0122 16.92z"/></svg>',
+    QUICK_REPLY:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 015 5v3"/></svg>',
+    COPY_CODE:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>',
+    tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v12H8l-4 4z"/></svg>'
+  };
+  // Indicative send price (IDR) — OUTSIDE the 24h window both categories are billable (PRD: indicative, not metered).
+  var TPL_PRICE = { UTILITY:350, MARKETING:900 };
+  var TPL_PRICE_ASOF = 'Per 1 Oktober 2026';
+  function tplById(id){ var t=null; WA_TEMPLATES.forEach(function(x){ if(x.id===id) t=x; }); return t; }
+  function tplVarKeys(t){
+    var seen={}, out=[]; ((t.header&&t.header.text||'')+' '+t.body).replace(/\{\{(\w+)\}\}/g, function(_,k){ if(!seen[k]){ seen[k]=1; out.push(k); } });
+    return out.map(function(k){ var d=null; (t.vars||[]).forEach(function(v){ if(v.k===k) d=v; }); return d || {k:k,label:'Variabel '+k}; });
+  }
+  // fill {{k}}: filled -> escaped value; empty -> yellow placeholder chip (preview) / literal (bubble never reaches here empty)
+  function tplFill(text, values, asChip){
+    return esc(text).replace(/\{\{(\w+)\}\}/g, function(_,k){
+      var v=(values[k]||'').trim();
+      if(v) return asChip ? '<span class="tpv" style="background:transparent;color:inherit;padding:0;font-weight:inherit">'+esc(v)+'</span>' : esc(v);
+      return '<span class="tpv">{{'+k+'}}</span>';
+    });
+  }
+  // ONE renderer for the modal preview AND the thread bubble, so they cannot drift
+  function renderTpl(t, values, forThread){
+    var h='';
+    if(t.header && t.header.type==='TEXT') h+='<div class="wa-hd">'+tplFill(t.header.text, values)+'</div>';
+    else if(t.header && t.header.type==='IMAGE') h+='<div class="wa-hd media">Gambar header</div>';
+    h+='<div class="wa-bd">'+tplFill(t.body, values)+'</div>';
+    if(t.footer) h+='<div class="wa-ft">'+esc(t.footer)+'</div>';
+    if(!forThread) h+='<div class="wa-tm">'+new Date().toTimeString().slice(0,5).replace(':','.')+'</div>';
+    if(t.buttons && t.buttons.length) h+='<div class="wa-btns">'+t.buttons.map(function(b){ return '<div class="wa-btn">'+(TP_ICON[b.type]||'')+esc(b.text)+'</div>'; }).join('')+'</div>';
+    return h;
+  }
+  var TP = { sel:null, cat:'ALL', q:'', values:{}, sent:{} };   // sent: per-conversation log for Cost Simulation
+  function tpContactName(){ return $('rhName').textContent.trim(); }
+  function tpDefaults(t){
+    var v={}; tplVarKeys(t).forEach(function(d){ v[d.k] = d.from==='name' ? tpContactName() : ''; }); return v;
+  }
+  function tpAllFilled(t){ return tplVarKeys(t).every(function(d){ return (TP.values[d.k]||'').trim()!==''; }); }
+  function tpSendable(t){ return !!t && t.status==='APPROVED'; }
+  function tpVisible(){
+    if(S.tplEmpty) return [];
+    var q=TP.q.toLowerCase();
+    return WA_TEMPLATES.filter(function(t){
+      if(TP.cat!=='ALL' && t.cat!==TP.cat) return false;
+      if(q && (t.name+' '+t.body).toLowerCase().indexOf(q)<0) return false;
+      return true;
+    });
+  }
+  function tpCard(t){
+    var locked=!tpSendable(t);
+    var badges='<span class="tp-bd '+t.cat.toLowerCase()+'">'+t.cat+'</span><span class="tp-bd lang">'+t.lang+'</span>';
+    if(locked) badges+='<span class="tp-bd st-'+t.status.toLowerCase()+'">'+t.status+'</span>';
+    if(t.rel && !locked) badges+='<span class="tp-rel">Relevan</span>';
+    return '<div class="tp-card'+(locked?' locked':'')+(TP.sel===t.id?' sel':'')+'" data-tpid="'+t.id+'" title="'+(locked?esc(t.reason||''):'')+'">'
+      + '<div class="tp-r1"><span class="tp-nm">'+esc(t.name)+'</span>'+(locked?'<span class="tp-lk">'+I.lock+'</span>':'')+'</div>'
+      + '<div class="tp-r2">'+badges+'</div><div class="tp-pv">'+esc(t.body)+'</div></div>';
+  }
+  function renderTplList(){
+    var vis=tpVisible(), ok=vis.filter(tpSendable), lk=vis.filter(function(t){ return !tpSendable(t); });
+    var h='';
+    if(!vis.length) h = S.tplEmpty ? '<div class="tp-empty"><b>Belum ada template</b>Ajukan template ke Meta lewat Broadcast › Template agar bisa dikirim di luar jendela 24 jam.</div>' : '<div class="tp-empty">Tidak ada template yang cocok</div>';
+    else {
+      h+=ok.map(tpCard).join('');
+      if(lk.length) h+='<div class="tp-sec">Belum bisa dikirim</div>'+lk.map(tpCard).join('');
+    }
+    $('tpList').innerHTML=h;
+  }
+  function renderTplRight(){
+    var t=tplById(TP.sel), box=$('tpRight');
+    if(!t){ box.innerHTML='<div class="tp-empty">'+(S.tplEmpty?'Belum ada template yang bisa dikirim':'Pilih template untuk melihat isinya')+'</div>'; $('tpSend').disabled=true; $('tpHint').textContent=''; return; }
+    var keys=tplVarKeys(t), price=TPL_PRICE[t.cat];
+    var fields=keys.length ? '<div class="tp-lbl">Variabel</div><div class="tp-fields">'+keys.map(function(d){
+      var miss=!(TP.values[d.k]||'').trim();
+      return '<div class="tp-fld'+(miss?' miss':'')+'"><label for="tpv-'+d.k+'"><span class="k">{{'+d.k+'}}</span>'+esc(d.label)+'</label>'
+        +'<input id="tpv-'+d.k+'" data-tpvar="'+d.k+'" value="'+esc(TP.values[d.k]||'')+'" placeholder="Isi '+esc(d.label.toLowerCase())+'" autocomplete="off"></div>';
+    }).join('')+'</div>' : '';
+    box.innerHTML='<div class="tp-rt"><h4>'+esc(t.name)+'</h4><span class="tp-bd '+t.cat.toLowerCase()+'">'+t.cat+'</span><span class="tp-bd lang">'+t.lang+'</span><span class="tp-bd st-approved">Disetujui</span></div>'
+      +'<div class="tp-lbl" style="margin-top:0">Pratinjau pesan</div><div class="tp-prev"><div class="tp-wa" id="tpWa">'+renderTpl(t,TP.values,false)+'</div></div>'
+      + fields
+      +'<div class="tp-note"><b>Di luar jendela 24 jam</b> — template ini dikenakan biaya <b>± Rp '+price.toLocaleString('id-ID')+'</b> per pesan <i>(indikatif · '+TPL_PRICE_ASOF+')</i>.</div>';
+    tpRefreshState();
+  }
+  // live updates WITHOUT re-rendering inputs (re-rendering would steal focus while typing)
+  function tpRefreshState(){
+    var t=tplById(TP.sel); if(!t) return;
+    var wa=$('tpWa'); if(wa) wa.innerHTML=renderTpl(t,TP.values,false);
+    document.querySelectorAll('#tpRight .tp-fld').forEach(function(f){
+      var k=f.querySelector('input').getAttribute('data-tpvar'); f.classList.toggle('miss', !(TP.values[k]||'').trim());
+    });
+    var ok=tpSendable(t) && tpAllFilled(t);
+    $('tpSend').disabled=!ok;
+    var left=tplVarKeys(t).filter(function(d){ return !(TP.values[d.k]||'').trim(); }).length;
+    $('tpHint').textContent = ok ? '' : (left+' variabel belum diisi');
+  }
+  function selectTpl(id){
+    var t=tplById(id); if(!t || !tpSendable(t)) return;       // locked templates cannot be chosen
+    TP.sel=id; TP.values=tpDefaults(t); renderTplList(); renderTplRight();
+  }
+  function openTplModal(){
+    closePops();
+    var r=rowById(S.activeConv);
+    $('tpTo').textContent='Ke: '+tpContactName()+' · '+$('rhPhone').textContent.trim()+' · WhatsApp API';
+    TP.cat='ALL'; TP.q=''; $('tpSrch').value='';
+    document.querySelectorAll('#tpChips .tp-chip').forEach(function(c){ c.classList.toggle('on', c.getAttribute('data-tpcat')==='ALL'); });
+    var first=S.tplEmpty ? undefined : WA_TEMPLATES.filter(tpSendable)[0];
+    TP.sel=first?first.id:null; TP.values=first?tpDefaults(first):{};
+    renderTplList(); renderTplRight();
+    $('tpOv').classList.add('show');
+    setTimeout(function(){ var f=document.querySelector('#tpRight input[value=""]'); if(f) f.focus(); },40);
+  }
+  function closeTplModal(){ $('tpOv').classList.remove('show'); }
+  $('tpList').addEventListener('click', function(e){ var c=e.target.closest('[data-tpid]'); if(!c) return; selectTpl(c.getAttribute('data-tpid')); });
+  $('tpSrch').addEventListener('input', function(){ TP.q=this.value.trim(); renderTplList(); });
+  $('tpChips').addEventListener('click', function(e){
+    var c=e.target.closest('[data-tpcat]'); if(!c) return; TP.cat=c.getAttribute('data-tpcat');
+    document.querySelectorAll('#tpChips .tp-chip').forEach(function(x){ x.classList.toggle('on', x===c); }); renderTplList();
+  });
+  $('tpRight').addEventListener('input', function(e){
+    var i=e.target.closest('[data-tpvar]'); if(!i) return; TP.values[i.getAttribute('data-tpvar')]=i.value; tpRefreshState();
+  });
+  $('tpRight').addEventListener('keydown', function(e){ if(e.key==='Enter' && !$('tpSend').disabled){ e.preventDefault(); $('tpSend').click(); } });
+  $('tpManage').addEventListener('click', function(){ toast('Membuka Broadcast › Template (kelola & ajukan template ke Meta)'); });
+  $('tpCancel').addEventListener('click', closeTplModal);
+  $('tpX').addEventListener('click', closeTplModal);
+  $('tpOv').addEventListener('click', function(e){ e.stopPropagation(); if(e.target===this) closeTplModal(); });
+  window.addEventListener('keydown', function(e){ if(e.key==='Escape' && $('tpOv').classList.contains('show')){ e.stopPropagation(); closeTplModal(); } }, true);
+  $('tpSend').addEventListener('click', function(){
+    var t=tplById(TP.sel);
+    // commit guard: status + variables re-checked even though the UI already disabled the button
+    if(!tpSendable(t)){ toast('Template belum bisa dikirim: '+(t?t.reason||t.status:'')); return; }
+    if(!tpAllFilled(t)){ toast('Lengkapi semua variabel dulu'); return; }
+    var vals=JSON.parse(JSON.stringify(TP.values)), time=new Date().toTimeString().slice(0,5).replace(':','.');
+    var m=document.createElement('div'); m.className='msg out';
+    m.innerHTML='<div class="sender">Bruno Fernandez</div><div class="bub tpl"><div class="tpl-tag">'+TP_ICON.tag+'Template <span class="tn">· '+esc(t.name)+'</span></div>'+renderTpl(t,vals,true)+'</div>'
+      +'<div class="bmeta out">'+time+' <span class="ticks">'+I.ticks+'</span></div>';
+    m.setAttribute('data-tpl', t.id);
+    $('thread').appendChild(m); enhanceBubbles(); var th=$('thread'); th.scrollTop=th.scrollHeight;
+    // log for Cost Simulation (per conversation)
+    (TP.sent[S.activeConv]=TP.sent[S.activeConv]||[]).push({ name:t.name, cat:t.cat, price:TPL_PRICE[t.cat], time:time });
+    renderTplCost();
+    closeTplModal();
+    // decision: composer opens right away after sending a template (demo behaviour, user choice)
+    var r=rowById(S.activeConv); if(r){ r.footer='composer'; }
+    setFooter('composer');
+    toast('Template “'+t.name+'” terkirim — composer dibuka');
+  });
+  // Cost Simulation (drawer): template line items for the open conversation
+  function renderTplCost(){
+    var box=$('cdTplCost'); if(!box) return;
+    var list=TP.sent[S.activeConv]||[], total=list.reduce(function(a,x){ return a+x.price; },0);
+    var h='<div class="ct-h"><span>Biaya template (WA API · di luar jendela 24 jam)</span><b>Rp '+total.toLocaleString('id-ID')+'</b></div>';
+    if(!list.length) h+='<div class="ct-empty">Belum ada template terkirim di percakapan ini.</div>';
+    else h+=list.map(function(x){ return '<div class="ct-row"><span class="n">'+esc(x.name)+'</span><span class="t">'+x.cat+' · '+x.time+'</span><span class="p">Rp '+x.price.toLocaleString('id-ID')+'</span></div>'; }).join('');
+    h+='<div class="ct-foot">Indikatif, belum termasuk biaya bubble biasa. Utility di dalam jendela 24 jam umumnya gratis. '+TPL_PRICE_ASOF+'.</div>';
+    box.innerHTML=h;
+  }
+
+  /* ---------- LINK ACCOUNT (QR) MODAL ---------- */
+  // Prototype QR: deterministic pseudo-random 33x33 module grid with real finder patterns.
+  // NOT a scannable QR code — visual placeholder only.
+  function buildQrSvg(seedStr){
+    var N=33, cells=[], seed=0, i, j;
+    for(i=0;i<seedStr.length;i++) seed=(seed*31+seedStr.charCodeAt(i))>>>0;
+    function rnd(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
+    function inFinder(x,y){
+      return (x<8&&y<8)||(x>=N-8&&y<8)||(x<8&&y>=N-8);
+    }
+    var rects='';
+    for(j=0;j<N;j++){ for(i=0;i<N;i++){
+      if(inFinder(i,j)) continue;
+      if(rnd()>0.5) rects+='<rect x="'+i+'" y="'+j+'" width="1" height="1"/>';
+    }}
+    function finder(ox,oy){
+      return '<rect x="'+ox+'" y="'+oy+'" width="7" height="7"/>'
+        + '<rect x="'+(ox+1)+'" y="'+(oy+1)+'" width="5" height="5" fill="#fff"/>'
+        + '<rect x="'+(ox+2)+'" y="'+(oy+2)+'" width="3" height="3"/>';
+    }
+    return '<svg viewBox="-1 -1 '+(N+2)+' '+(N+2)+'" xmlns="http://www.w3.org/2000/svg" fill="#000">'
+      + '<rect x="-1" y="-1" width="'+(N+2)+'" height="'+(N+2)+'" fill="#fff"/>'
+      + rects + finder(0,0) + finder(N-7,0) + finder(0,N-7) + '</svg>';
+  }
+  function openLinkModal(){
+    $('linkQr').innerHTML = buildQrSvg('satuinbox-wa-pair-'+S.activeConv);
+    $('linkOv').classList.add('show');
+  }
+  function closeLinkModal(){ $('linkOv').classList.remove('show'); }
+  $('linkClose').addEventListener('click', closeLinkModal);
+  $('linkX').addEventListener('click', closeLinkModal);
+  $('linkOv').addEventListener('click', function(e){ if(e.target===this) closeLinkModal(); });
+  window.addEventListener('keydown', function(e){ if(e.key==='Escape' && $('linkOv').classList.contains('show')) closeLinkModal(); });
   // initial footer state for the default active conversation
   (function(){ var r=null; ROWS.forEach(function(x){ if(x.id===S.activeConv) r=x; }); setFooter(r&&r.footer?r.footer:'composer'); })();
   ASG = asgFor(S.activeConv); renderAssignBar();
@@ -2494,20 +3465,297 @@
     document.querySelectorAll('#cd .note-top .pin').forEach(function(e){ e.innerHTML=CDI.PIN; });
     document.querySelectorAll('#cd .note-top .dbl').forEach(function(e){ e.innerHTML=CDI.DBL; });
 
+    /* ---------- CLIENT TAGS: add / remove ---------- */
+    // Option list copied from the design, incl. its repeated labels (Image x2, Prototype x3 = dummy data, kept).
+    // Selection is keyed by option INDEX, so two "Prototype" chips are independent.
+    var TG_OPTS=['Chat','Warning','Video','Voice','Image','Document','Spreadsheet','Presentation','Image','Prototype','Design',
+                 'Development','Testing','Prototype','Deployment','Feedback','Iteration','Launch','Marketing','Maintenance',
+                 'Analytics','Prototype','Support','Updates'];
+    var TG_SEL={};                       // per conversation: array of option indexes, in the order they were added
+    function tgSel(){ var k=(S.contentEmpty?'e:':'')+(S.activeConv||'_'); return TG_SEL[k] || (TG_SEL[k]=S.contentEmpty?[]:[0,1]); }   // default = chat, warning (as in the design)
+    function renderTagChips(){
+      var row=$('cdTagRow'), add=$('cdTagAdd'), sel=tgSel();
+      row.querySelectorAll('.cd-tag,.cd-none').forEach(function(e){ e.remove(); });
+      sel.forEach(function(i){ var s=document.createElement('span'); s.className='cd-tag'; s.textContent=TG_OPTS[i].toLowerCase(); row.insertBefore(s,add); });
+      if(!sel.length){ var nn=document.createElement('span'); nn.className='cd-none'; nn.textContent='Belum ada tag'; row.insertBefore(nn,add); }
+      var cnt=document.querySelector('[data-cdsec="tags"] .cnt'); if(cnt){ cnt.textContent=sel.length; cnt.classList.toggle('zero', !sel.length); }
+    }
+    function tgOptHTML(i, on){
+      return '<span class="tg-opt'+(on?' sel':'')+'" role="checkbox" aria-checked="'+on+'" tabindex="0" data-tg="'+i+'">'+esc(TG_OPTS[i])
+        +(on?'<span class="x">'+CDI.X+'</span>':'')+'</span>';
+    }
+    function renderTagOpts(){
+      var q=($('tgSrch').value||'').trim().toLowerCase(), sel=tgSel(), h='';
+      TG_OPTS.forEach(function(l,i){ if(!q || l.toLowerCase().indexOf(q)>=0) h+=tgOptHTML(i, sel.indexOf(i)>=0); });
+      $('tgOpts').innerHTML = h || '<div class="tg-empty">Tag tidak ditemukan</div>';
+    }
+    function toggleTag(i){
+      var sel=tgSel(), at=sel.indexOf(i);
+      if(at>=0) sel.splice(at,1); else sel.push(i);
+      var el=$('tgOpts').querySelector('[data-tg="'+i+'"]');           // update in place: keeps keyboard focus + scroll position
+      if(el){ var on=sel.indexOf(i)>=0; el.className='tg-opt'+(on?' sel':''); el.setAttribute('aria-checked',on);
+        el.innerHTML=esc(TG_OPTS[i])+(on?'<span class="x">'+CDI.X+'</span>':''); }
+      renderTagChips();
+    }
+    function openTagPicker(){
+      $('tgSrch').value=''; renderTagOpts();
+      $('tgPop').classList.add('show'); $('cdTagAdd').classList.add('open'); $('cdTagAdd').setAttribute('aria-expanded','true');
+      setTimeout(function(){ $('tgSrch').focus(); },30);
+    }
+    function closeTagPicker(){
+      var p=$('tgPop'); if(!p.classList.contains('show')) return false;
+      p.classList.remove('show'); $('cdTagAdd').classList.remove('open'); $('cdTagAdd').setAttribute('aria-expanded','false');
+      return true;
+    }
+    function toggleTagPicker(){ if(!closeTagPicker()) openTagPicker(); }
+    $('cdTagAdd').addEventListener('click', function(e){ e.stopPropagation(); toggleTagPicker(); });
+    $('cdTagAdd').addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleTagPicker(); } });
+    $('tgSrch').addEventListener('input', renderTagOpts);
+    $('tgPop').addEventListener('click', function(e){ e.stopPropagation(); var o=e.target.closest('[data-tg]'); if(o) toggleTag(+o.getAttribute('data-tg')); });
+    $('tgPop').addEventListener('keydown', function(e){
+      var o=e.target.closest && e.target.closest('[data-tg]');
+      if(o && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); toggleTag(+o.getAttribute('data-tg')); }
+    });
+    // click anywhere else inside the drawer closes the picker (outside the drawer the overlay closes the drawer anyway)
+    $('cd').addEventListener('click', function(e){ if(!e.target.closest('#tgPop') && !e.target.closest('#cdTagAdd')) closeTagPicker(); });
+
     function openCD(){
+      renderTplCost(); renderTagChips(); closeTagPicker(); relReset(); renderRelation();
       var r=null; ROWS.forEach(function(x){ if(x.id===S.activeConv) r=x; });
       if(r){ document.querySelector('#cd .cd-pname').textContent=r.name;
         var av=document.querySelector('#cd .cd-pav'); av.childNodes[0].nodeValue = r.av||'BW'; }
       $('cd').classList.add('show'); $('cdOv').classList.add('show');
     }
-    function closeCD(){ $('cd').classList.remove('show'); $('cdOv').classList.remove('show'); }
+    function closeCD(){ closeContactInfo(true); closeTagPicker(); $('cd').classList.remove('show'); $('cdOv').classList.remove('show'); }
+
+    /* ---------- CONTACT INFORMATION sub-screen ---------- */
+    // Field list = exactly what the design shows (labels keep the source spelling: "Bussiness Type", "Whatsapp").
+    var CC_FIELDS = [['Name','name'],['Title','title'],['Office Name','office'],['Bussiness Type','biz'],['Office Number','officeNo'],
+                     ['Address','address','area'],['Whatsapp','wa'],['Telegram','tg'],['Email','email'],['Facebook','fb'],['Instagram','ig']];
+    // The design screenshot is Budi Santoso, so his record matches it exactly. Other contacts get a derived record
+    // (their own name + phone from the room header) so the screen never shows the wrong person.
+    var CC_DATA = { c16:{ name:'Budi Santoso', title:'Owner', office:'PT Maju Jaya', biz:'Retail', officeNo:'+62 821-5553-0101',
+      address:'Jl terus tidak jadian No. 123, Sukabumi Utara, Kebon Jeruk, Jakarta Barat, 11540', wa:'+62 812-0000-1111',
+      tg:'@budisatoso_', email:'budi.santoso@mail.com', fb:'Budi Santoso', ig:'@budisatoso_' } };
+    function ccRecord(r){
+      if(S.contentEmpty) return { name:r?r.name:'', wa:(r&&r.phone)||$('rhPhone').textContent.trim() };   // brand-new contact: only what the channel gave us
+      if(r && CC_DATA[r.id]) return CC_DATA[r.id];
+      var name=r?r.name:'', slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'');
+      var phone=(r&&r.phone)||$('rhPhone').textContent.trim();
+      return { name:name, title:'', office:'', biz:'', officeNo:'', address:'', wa:phone, tg:'', email:slug?slug+'@mail.com':'', fb:name, ig:'' };
+    }
+    function renderContactInfo(){
+      var r=rowById(S.activeConv), d=ccRecord(r);
+      var h = CC_FIELDS.map(function(f){
+        var id='cc-'+f[1], v=esc(d[f[1]]||'');
+        var ctl = f[2]==='area' ? '<textarea id="'+id+'" readonly tabindex="-1">'+v+'</textarea>'
+                                : '<input id="'+id+'" readonly tabindex="-1" value="'+v+'">';
+        return '<div class="cs-fld"><label for="'+id+'">'+f[0]+'</label>'+ctl+'</div>';
+      }).join('');
+      // External References = ref.* sets sent by Lincah. Separate section BELOW the default fields, read-only,
+      // hidden entirely when the contact has none (13A FR-002: existing form must not change).
+      var sets = refsFor(r ? r.id : '');
+      if(sets.length){
+        h += '<div class="cs-refs" id="ccRefs"><div class="cs-refs-h">External References</div>'
+          + sets.map(function(s,i){
+              return '<div class="cs-ref"><div class="cs-ref-t">'+(s.label ? esc(s.label) : 'Set '+(i+1))+'</div>'
+                + REF_KEYS.map(function(k){
+                    var id='cc-ref-'+i+'-'+k;
+                    return '<div class="cs-fld"><label for="'+id+'">ref.'+k+'</label><input id="'+id+'" readonly tabindex="-1" value="'+esc(s[k]||'')+'"></div>';
+                  }).join('')
+                + '</div>';
+            }).join('')
+          + '</div>';
+      }
+      $('ccBody').innerHTML = h;
+    }
+    var _ccFrom=null;
+    function openContactInfo(){
+      renderContactInfo();
+      var s=$('cdContact'); s.classList.add('show'); s.setAttribute('aria-hidden','false'); s.scrollTop=0;
+      _ccFrom=document.activeElement; setTimeout(function(){ $('ccBack').focus(); },240);
+    }
+    function closeContactInfo(instant){
+      var s=$('cdContact'); if(!s.classList.contains('show')) return false;
+      if(instant){ s.style.transition='none'; }
+      s.classList.remove('show'); s.setAttribute('aria-hidden','true');
+      if(instant){ void s.offsetWidth; s.style.transition=''; }
+      else if(_ccFrom && _ccFrom.focus) _ccFrom.focus();
+      return true;
+    }
+    $('cdOpenInfo').addEventListener('click', function(e){ e.stopPropagation(); openContactInfo(); });
+    $('cdOpenInfo').addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openContactInfo(); } });
+    $('ccBack').addEventListener('click', function(){ closeContactInfo(); });
+    $('ccBack').addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); closeContactInfo(); } });
+
+    /* ---------- RELATION section (IA-1) ----------
+       ONE source for Entity: the contact's ref.* sets (REFS). The same sets render in Contact Information (External
+       References, read-only) and drive the Entity tab here, so the two can never disagree. All data = DUMMY: the BE has
+       no ref.* code yet (PRD 12A/13A/17A/18A are Draft). Tab This = relation labels (Global Search bulk-apply), exactly
+       like RelationLabelSection in the FE. Linked Tickets is a separate section and is NOT part of this. */
+    var REF_KEYS = ['namespace','client_id','store_id','partner_id','tracking_no'];
+    var REFS = {
+      c16:[ {label:'Toko Jakarta',  namespace:'lincah', client_id:'SELLER-A', store_id:'STORE-JKT-01', partner_id:'', tracking_no:'JNE123'},
+            {label:'Toko Bandung',  namespace:'lincah', client_id:'SELLER-A', store_id:'STORE-BDG-02', partner_id:'', tracking_no:'JNT456'} ],
+      c12:[ {label:'', namespace:'lincah', client_id:'SELLER-B', store_id:'', partner_id:'', tracking_no:''} ]
+    };
+    function refsFor(id){ return S.contentEmpty ? [] : (REFS[id] || []); }
+    // object catalogue (conversations + tickets). `refs` of an object live in ENT_REFS (what Lincah sent for it).
+    var RI = {
+      'CV-000123':{kind:'conv', ic:'WA', col:'#12B76A', ch:'WhatsApp', msg:"Hi, I'm encountering a payment error five minutes ago"},
+      'CV-000131':{kind:'conv', ic:'EM', col:'#F04438', ch:'Email',    msg:'Re: Status pengiriman paket JNE123'},
+      'CV-000098':{kind:'conv', ic:'WA', col:'#12B76A', ch:'WhatsApp', msg:'Terima kasih, paketnya sudah sampai', closed:true},
+      'CV-000104':{kind:'conv', ic:'EM', col:'#F04438', ch:'Email',    msg:'Mohon konfirmasi alamat toko Bandung'},
+      'CV-000077':{kind:'conv', ic:'WA', col:'#12B76A', ch:'WhatsApp', msg:'Barang yang datang rusak', closed:true},
+      'TKT-1172':{kind:'tk', title:'AWB belum update',        st:'Completed',     cls:'green'},
+      'TKT-1155':{kind:'tk', title:'Refund pesanan',          st:'In Progress',   cls:'blue',  noConv:true},
+      'TKT-1163':{kind:'tk', title:'Paket tertukar',          st:'Investigating', cls:'amber'},
+      'TKT-1140':{kind:'tk', title:'Komplain kurir',          st:'Not Started',   cls:'gray'},
+      'TKT-1201':{kind:'tk', title:'Barang rusak',            st:'In Progress',   cls:'blue'},
+      'TKT-9001':{kind:'tk', title:'Pesanan marketplace lain',st:'Not Started',   cls:'gray'}
+    };
+    var ENT_REFS = {   // order = display order. ns defaults to 'lincah'; TKT-9001 is a decoy in ANOTHER namespace
+      'TKT-1172':{client_id:'SELLER-A', store_id:'STORE-JKT-01', tracking_no:'JNE123'},
+      'TKT-1155':{client_id:'SELLER-A'},
+      'CV-000098':{client_id:'SELLER-A'},
+      'TKT-1163':{client_id:'SELLER-A', store_id:'STORE-BDG-02', tracking_no:'JNT456'},
+      'CV-000104':{client_id:'SELLER-A', store_id:'STORE-BDG-02'},
+      'TKT-1140':{client_id:'SELLER-A'},
+      'CV-000123':{client_id:'SELLER-A'},
+      'TKT-9001':{client_id:'SELLER-A', ns:'tokopedia'},
+      'TKT-1201':{client_id:'SELLER-B'},
+      'CV-000077':{client_id:'SELLER-B'}
+    };
+    var REL_LBL = { c16:[ {key:'rel.awb.jne123', text:'AWB • JNE123'}, {key:'rel.client.seller-a', text:'client • SELLER-A'} ] };
+    var REL_ITEMS = {  // who carries each label (chat itself excluded, like the FE does)
+      'rel.awb.jne123':['CV-000123','CV-000131','TKT-1172'],
+      'rel.client.seller-a':['CV-000123','CV-000098','TKT-1155','TKT-1140']
+    };
+    var REL = {tab:'this', obj:'all', lbl:null, awb:null, all:false};
+    var REL_LIMIT_THIS = 3, REL_LIMIT_ENT = 4;      // same collapsed limits as the FE lists / See all
+    var RELI = {
+      link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>',
+      tk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V6a2 2 0 012-2h12a2 2 0 012 2v3a2 2 0 000 6v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3a2 2 0 000-6zM12 7v10"/></svg>'
+    };
+    function relReset(){ REL.tab='this'; REL.obj='all'; REL.lbl=null; REL.awb=null; REL.all=false; }
+    function relObj(id){ var o=RI[id]; return o ? {id:id, o:o} : null; }
+    function relLabelsFor(cid){ return S.contentEmpty ? [] : (REL_LBL[cid] || []); }
+    function relSelLabel(cid){
+      var ls=relLabelsFor(cid); if(!ls.length) return null;
+      for(var i=0;i<ls.length;i++) if(ls[i].key===REL.lbl) return ls[i];
+      return ls[0];
+    }
+    function relThisAll(cid){     // unique across labels = tab badge
+      var seen={}, out=[];
+      relLabelsFor(cid).forEach(function(l){ (REL_ITEMS[l.key]||[]).forEach(function(id){ if(!seen[id]){ seen[id]=1; out.push(id); } }); });
+      return out;
+    }
+    function relIsGroup(r){ return !!(r && r.f && r.f.indexOf('wa-web-group')>=0); }
+    function relAwbs(cid){        // AWB catalogue of the contact (one chip per AWB)
+      var out=[]; refsFor(cid).forEach(function(s){ if(s.tracking_no && out.indexOf(s.tracking_no)<0) out.push(s.tracking_no); }); return out;
+    }
+    function relEntity(cid){      // match by the contact's ref sets (namespace-scoped; client/store/partner)
+      var sets=refsFor(cid), awbs=relAwbs(cid), out=[];
+      Object.keys(ENT_REFS).forEach(function(id){
+        var er=ENT_REFS[id], ns=er.ns||'lincah', keys=[];
+        sets.forEach(function(s){
+          if(s.namespace!==ns) return;
+          ['client_id','store_id','partner_id'].forEach(function(k){ if(s[k] && er[k]===s[k] && keys.indexOf(k)<0) keys.push(k); });
+        });
+        if(!keys.length) return;
+        var why=keys.map(function(k){ return 'ref.'+k; });
+        if(er.tracking_no && awbs.indexOf(er.tracking_no)>=0) why.push('ref.tracking_no');
+        out.push({id:id, o:RI[id], why:why, awb:er.tracking_no||''});
+      });
+      return out;
+    }
+    function relCard(it, caption){
+      var o=it.o, h;
+      if(o.kind==='conv'){
+        h='<div class="rel-card" data-relcard="'+it.id+'"><span class="rel-ic" style="background:'+o.col+'">'+o.ic+'</span><div class="rel-body">'
+         +'<div class="rel-top"><b>'+esc(o.ch)+'</b><span class="id">· '+it.id+'</span></div><div class="rel-msg">'+esc(o.msg)+'</div>'
+         + caption + (o.closed?'<div class="rel-tags"><span class="rel-tag">Closed</span></div>':'')
+         +'</div><span class="rel-badge">Conversation</span></div>';
+      } else {
+        h='<div class="rel-card" data-relcard="'+it.id+'"><span class="rel-ic tk">'+RELI.tk+'</span><div class="rel-body">'
+         +'<div class="rel-top"><b>'+esc(o.title)+'</b></div><div class="rel-msg">'+it.id+'</div>'
+         + caption + (o.noConv?'<div class="rel-tags"><span class="rel-tag">Tanpa conversation</span></div>':'')
+         +'</div><span class="lt-badge '+o.cls+'">'+esc(o.st)+'</span></div>';
+      }
+      return h;
+    }
+    function relEmpty(text){ return '<div class="rel-empty">'+RELI.link+'<span>'+esc(text)+'</span></div>'; }
+    function relObjOK(o){ return REL.obj==='all' || (REL.obj==='conv' ? o.kind==='conv' : o.kind==='tk'); }
+    function relList(items, limit, mk){
+      if(!items.length) return relEmpty('Tidak ada relasi di filter ini.');
+      var shown = REL.all ? items : items.slice(0,limit);
+      var h = shown.map(mk).join('');
+      if(items.length>limit) h += '<button class="rel-more" data-relmore="1">'+(REL.all?'Tampilkan lebih sedikit':'See all ('+items.length+')')+'</button>';
+      return h;
+    }
+    function renderRelation(){
+      var r=rowById(S.activeConv), box=$('relBody'); if(!box||!r) return;
+      var cid=r.id, tAll=relThisAll(cid), ent=relEntity(cid), sets=refsFor(cid), awbs=relAwbs(cid);
+      var h='<div class="rel-tabs"><button class="rel-tab'+(REL.tab==='this'?' on':'')+'" data-reltab="this">This Conversation<span class="c">'+tAll.length+'</span></button>'
+           +'<button class="rel-tab'+(REL.tab==='entity'?' on':'')+'" data-reltab="entity">Entity<span class="c">'+ent.length+'</span></button></div>';
+      if(REL.tab==='this'){
+        var lbls=relLabelsFor(cid);
+        if(!lbls.length){ box.innerHTML=h+relEmpty('Belum ada label relasi. Label ditempel lewat Global Search.'); return; }
+        var sel=relSelLabel(cid);
+        h+='<div class="rel-chips">'+[['all','Semua'],['conv','Conversation'],['tk','Ticket']].map(function(c){
+          return '<button class="rel-chip'+(REL.obj===c[0]?' on':'')+'" data-relobj="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div>';
+        h+='<div class="rel-lbls">'+lbls.map(function(l){
+          return '<span class="rel-lbl'+(l.key===sel.key?' on':'')+'" role="button" data-rellbl="'+l.key+'">'+RELI.link+esc(l.text)
+            +'<span class="x" data-relx="'+l.key+'" title="Hapus label">'+CDI.X+'</span></span>'; }).join('')+'</div>';
+        var items=(REL_ITEMS[sel.key]||[]).map(relObj).filter(function(it){ return it && relObjOK(it.o); });
+        h+=relList(items, REL_LIMIT_THIS, function(it){ return relCard(it, '<div class="rel-why">via '+esc(sel.text)+'</div>'); });
+      } else {
+        if(relIsGroup(r)) h+=relEmpty('Grup ini belum dipetakan ke seller. Pemetaan dilakukan dari detail grup.');
+        else if(!sets.length) h+=relEmpty('Contact ini belum punya referensi eksternal. Referensi diatur di Contact Information.');
+        else if(!ent.length) h+=relEmpty('Belum ada ticket atau percakapan lain untuk entity ini.');
+        else {
+          h+='<div class="rel-chips">'+[['all','Semua'],['conv','Conversation'],['tk','Ticket']].map(function(c){
+            return '<button class="rel-chip'+(REL.obj===c[0]?' on':'')+'" data-relobj="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div>'
+            + (awbs.length ? '<div class="rel-chips">'+awbs.map(function(a){ return '<button class="rel-chip awb'+(REL.awb===a?' on':'')+'" data-relawb="'+esc(a)+'">'+RELI.link+' AWB · '+esc(a)+'</button>'; }).join('')+'</div>' : '');
+          var items2=ent.filter(function(it){
+            if(!relObjOK(it.o)) return false;
+            if(REL.awb) return it.o.kind==='tk' && it.awb===REL.awb;       // AWB chip = ticket only (18A AC-FR-004a)
+            return true;
+          });
+          h+=relList(items2, REL_LIMIT_ENT, function(it){ return relCard(it, '<div class="rel-why">cocok: '+it.why.join(' · ')+'</div>'); });
+        }
+      }
+      box.innerHTML=h;
+    }
+    $('relBody').addEventListener('click', function(e){
+      var t=e.target.closest('[data-reltab]');
+      if(t){ var nt=t.getAttribute('data-reltab'); if(nt!==REL.tab){ REL.tab=nt; REL.all=false; if(nt==='this') REL.awb=null; renderRelation(); } return; }
+      var x=e.target.closest('[data-relx]');
+      if(x){ toast('Hapus label “'+x.parentNode.textContent.trim()+'” — belum tersedia di prototype'); return; }
+      var l=e.target.closest('[data-rellbl]');
+      if(l){ REL.lbl=l.getAttribute('data-rellbl'); REL.all=false; renderRelation(); return; }
+      var oc=e.target.closest('[data-relobj]');
+      if(oc){ REL.obj=oc.getAttribute('data-relobj'); REL.all=false; renderRelation(); return; }
+      var a=e.target.closest('[data-relawb]');
+      if(a){ var v=a.getAttribute('data-relawb'); REL.awb=(REL.awb===v)?null:v; REL.all=false; renderRelation(); return; }
+      if(e.target.closest('[data-relmore]')){ REL.all=!REL.all; renderRelation(); return; }
+      var c=e.target.closest('[data-relcard]');
+      if(c) toast('Membuka '+c.getAttribute('data-relcard'));
+    });
+    $('relAdd').addEventListener('click', function(){ toast('Tautkan relasi manual (2A) — belum tersedia'); });
     $('rhOpenDetail').addEventListener('click', function(e){
       if(e.target.closest('#rhCoachX')){ e.stopPropagation(); hideRoomCoach(); return; }
       hideRoomCoach(); openCD();
     });
     $('cdClose').addEventListener('click', closeCD);
     $('cdOv').addEventListener('click', closeCD);
-    window.addEventListener('keydown', function(e){ if(e.key==='Escape' && $('cd').classList.contains('show')) closeCD(); });
+    window.addEventListener('keydown', function(e){
+      if(e.key!=='Escape' || !$('cd').classList.contains('show')) return;
+      // Esc steps back one level: Contact Information, then the tag picker, then the drawer itself
+      if(closeContactInfo()) { e.stopPropagation(); return; }
+      if(closeTagPicker()) { e.stopPropagation(); return; }
+      closeCD();
+    });
 
     document.querySelectorAll('#cd .cd-sec-h').forEach(function(h){
       h.addEventListener('click', function(e){ if(e.target.closest('.addb')) return; h.parentElement.classList.toggle('closed'); });
@@ -2529,8 +3777,7 @@
         var card=document.createElement('div'); card.className='note-card yellow';
         card.innerHTML='<div class="note-top"><b>Dany Christian</b><span class="tm">Just now</span><span class="pin">'+CDI.PIN+'</span></div><div class="note-txt">'+esc(this.value.trim())+'</div>';
         $('cdNotesList').insertBefore(card, $('cdNotesList').firstChild);
-        this.value=''; toast('Catatan ditambahkan');
-        var b=document.querySelector('[data-cdsec="notes"] .cnt'); if(b) b.textContent=(parseInt(b.textContent,10)+1);
+        this.value=''; toast('Catatan ditambahkan'); syncNotes();
       }
     });
     $('cdCreateTicket').addEventListener('click', function(){ openTicketModal(); });
@@ -2542,6 +3789,84 @@
     });
     var ub=$('cdUbah'); if(ub) ub.addEventListener('click', function(e){ e.stopPropagation(); toast('Ubah monthly cap'); });
     document.querySelectorAll('#cd .seeall').forEach(function(s){ s.addEventListener('click', function(){ toast('Lihat semua item'); }); });
+
+    /* ---------- EMPTY STATES (avatar menu > Data demo > Isi percakapan = Kosong) ----------
+       Nothing here changes the populated markup: each section gets a hidden sibling body that body.cempty reveals,
+       and the few inline values (cost cards, profile rows, topics) are swapped and restored from a saved copy. */
+    var NI={
+      clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+      ticket:'<path d="M4 9V6a2 2 0 012-2h12a2 2 0 012 2v3a2 2 0 000 6v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3a2 2 0 000-6z"/>',
+      layers:'<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>',
+      pin:'<path d="M12 17v5M9 3h6l-1 7 3 3H7l3-3-1-7z"/>',
+      image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
+      file:'<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/>',
+      activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+      camera:'<path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/>',
+      note:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+      sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'
+    };
+    var CD_NIL={
+      sla:   ['clock','Belum ada SLA','Tidak ada kebijakan SLA yang berlaku untuk percakapan ini.'],
+      ltic:  ['ticket','Belum ada ticket terkait','Ticket yang dibuat dari percakapan ini akan muncul di sini.','Buat ticket'],
+      sess:  ['layers','Belum ada session','Session dikirim oleh sistem eksternal, atau tambahkan lewat Collection.'],
+      pinned:['pin','Belum ada pesan yang disematkan','Sematkan pesan lewat tombol aksi (tiga titik) pada bubble chat.'],
+      hist:  ['clock','Belum ada riwayat','Kontak ini belum pernah punya percakapan sebelumnya.'],
+      media: ['image','Belum ada media','Foto dan video yang dikirim di percakapan ini akan muncul di sini.'],
+      files: ['file','Belum ada file','Dokumen yang dikirim di percakapan ini akan muncul di sini.'],
+      events:['activity','Belum ada aktivitas','Perubahan assignment, status, dan aksi lain tercatat di sini.'],
+      shot:  ['camera','Belum ada screenshot','Ambil lewat menu tiga titik di header percakapan, lalu pilih Screenshot.']
+    };
+    function nilHTML(a){
+      return '<div class="cd-nil"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+NI[a[0]]+'</svg></span>'
+        +'<div><b>'+a[1]+'</b>'+a[2]+(a[3]?' <span class="lnk" role="button" tabindex="0" data-nilact="ticket">'+a[3]+'</span>':'')+'</div></div>';
+    }
+    Object.keys(CD_NIL).forEach(function(k){
+      var sec=document.querySelector('#cd .cd-sec[data-cdsec="'+k+'"]'); if(!sec) return;
+      var b=document.createElement('div'); b.className='cd-sec-b cd-empty-b'; b.innerHTML=nilHTML(CD_NIL[k]);
+      sec.appendChild(b); sec.classList.add('has-empty');
+    });
+    // notes: data-driven (the input stays usable), so seeded cards are hidden instead of swapped
+    [].forEach.call($('cdNotesList').children, function(c){ c.classList.add('seed'); });
+    var nn=document.createElement('div'); nn.id='cdNotesNone'; nn.className='cd-nil'; nn.style.display='none';
+    nn.innerHTML=nilHTML(['note','Belum ada catatan','Tulis catatan internal di kolom di atas. Hanya terlihat oleh tim.']);
+    $('cdNotesList').parentNode.insertBefore(nn, $('cdNotesList').nextSibling);
+    function syncNotes(){
+      var n=[].filter.call($('cdNotesList').children, function(c){ return !(S.contentEmpty && c.classList.contains('seed')); }).length;
+      var b=document.querySelector('[data-cdsec="notes"] .cnt'); if(b){ b.textContent=n; b.classList.toggle('zero', !n); }
+      nn.style.display = n ? 'none' : '';
+    }
+    // inline values that have no body of their own
+    var CD_SWAPS=[];
+    function swapEl(el, html, pill){ if(el) CD_SWAPS.push({el:el, full:el.innerHTML, empty:html, pill:pill}); }
+    var prows=document.querySelectorAll('#cd .cd-prow');
+    [1,2].forEach(function(i){ if(prows[i]){ var sv=prows[i].querySelector('svg'); swapEl(prows[i], (sv?sv.outerHTML:'')+'<span class="cd-na">Belum diisi</span>'); } });
+    var cards=document.querySelectorAll('#cd .cost-card');
+    if(cards.length===4){
+      swapEl(cards[0].querySelector('.cv'),'0');
+      swapEl(cards[0].querySelector('.cs'),'<span class="dn">↓ 0 in</span> · <span class="up">↑ 0 out</span>');
+      swapEl(cards[2].querySelector('.cv'),'Rp 0');
+      swapEl(cards[2].querySelector('.cs'),'Belum ada biaya');
+      swapEl(cards[3].querySelector('.cs'),'Rp 50.000 remain');
+    }
+    [].forEach.call(document.querySelectorAll('#cd [data-cdsec="attr"] .attr-row'), function(row){
+      var k=row.querySelector('.attr-k'), v=row.querySelector('.attr-v');
+      if(k && v && (k.textContent==='Topics' || k.textContent==='Sub topics')) swapEl(v,'<span class="cd-na">—</span>', v.classList.contains('pill'));
+    });
+    swapEl(document.querySelector('#cd [data-cdsub-body="custom"]'), nilHTML(['sliders','Belum ada custom attribute','Atribut tambahan untuk percakapan ini belum diisi.']));
+    var CNT0={};
+    ['ltic','pinned'].forEach(function(k){ var c=document.querySelector('#cd [data-cdsec="'+k+'"] .cnt'); if(c) CNT0[k]=c.textContent; });
+    var COST_W=(document.querySelector('#cd .cost-bar i')||{style:{}}).style.width;
+    window.__cdClose=closeCD;
+    window.__cdApplyEmpty=function(on){
+      closeCD();
+      CD_SWAPS.forEach(function(s){ s.el.innerHTML = on ? s.empty : s.full; if(s.pill!==undefined) s.el.classList.toggle('pill', !on && s.pill); });
+      var bar=document.querySelector('#cd .cost-bar i'); if(bar) bar.style.width = on ? '0%' : COST_W;
+      Object.keys(CNT0).forEach(function(k){ var c=document.querySelector('#cd [data-cdsec="'+k+'"] .cnt'); if(c){ c.textContent = on ? '0' : CNT0[k]; c.classList.toggle('zero', on); } });
+      syncNotes(); renderTagChips(); closeTagPicker(); relReset(); renderRelation(); renderTplCost();
+    };
+    $('cd').addEventListener('click', function(e){ var a=e.target.closest('[data-nilact]'); if(a){ e.stopPropagation(); openTicketModal(); } });
+    $('cd').addEventListener('keydown', function(e){ var a=e.target.closest && e.target.closest('[data-nilact]'); if(a && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); openTicketModal(); } });
+    syncNotes();
   })();
 
   /* ============ CREATE TICKET MODAL ============ */
@@ -2699,6 +4024,133 @@
     closeTicketModal();
   });
   window.addEventListener('keydown', function(e){ if(e.key==='Escape' && $('tkOv').classList.contains('show')) closeTicketModal(); });
+
+  /* ============ EMPTY STATES: list, room, thread, demo switches ============ */
+  var FOLDER_NIL = {
+    'all':        ['Belum ada percakapan','Percakapan dari semua channel yang terhubung akan muncul di sini.'],
+    'your-inbox': ['Inbox kamu kosong','Percakapan yang di-assign ke kamu akan muncul di sini.'],
+    'unassigned': ['Tidak ada percakapan tanpa assignee','Semua percakapan sudah punya penanggung jawab.'],
+    'starred':    ['Belum ada percakapan berbintang','Tandai bintang pada percakapan penting agar mudah ditemukan.'],
+    'spam':       ['Spam kosong','Percakapan yang ditandai spam akan muncul di sini.'],
+    'junk':       ['Junk folder kosong','Percakapan yang dipindahkan ke junk akan muncul di sini.']
+  };
+  function nilBox(ic, title, desc, extra, accent){
+    return '<div class="empty"><div class="eic'+(accent?' accent':'')+'">'+ic+'</div><b>'+title+'</b><span>'+desc+'</span>'+(extra||'')+'</div>';
+  }
+  // two different empties: "this folder has nothing yet" (first use) vs "your filters hide everything" (with reset)
+  function listEmptyHTML(scopeName, item){
+    var noRows = S.listMode==='empty' || (!ROWS.some(matchFolder) && item && item.count===0);
+    if(noRows){
+      var nm=esc(scopeName), t=FOLDER_NIL[S.active];
+      if(!t) t = /^team-/.test(S.active)
+        ? ['Belum ada percakapan di '+nm,'Percakapan yang diarahkan ke team inbox ini akan muncul di sini.']
+        : ['Belum ada percakapan dari '+nm,'Percakapan dari channel ini akan muncul di sini.'];
+      var go = (S.active==='all' && S.listMode==='empty') ? '<button data-nilgo="channel">Hubungkan channel</button>' : '';
+      return nilBox(I[S.active]||I.inbox, t[0], t[1], go, true);
+    }
+    return '<div class="empty"><div class="eic">'+(I[S.active]||I.inbox)+'</div><b>Tidak ada percakapan</b>'
+      + '<span>Folder <b>'+esc(scopeName)+'</b> kosong untuk filter ini.</span>'
+      + '<button data-reset="1">Tampilkan semua</button></div>';
+  }
+  function renderRoomEmpty(){
+    var a = S.listMode==='empty';
+    $('reIc').innerHTML = a ? I.inbox : I.chat;
+    $('reT').textContent = a ? 'Belum ada percakapan' : 'Pilih percakapan';
+    $('reD').textContent = a ? 'Saat pelanggan menghubungi lewat channel yang terhubung, percakapan akan muncul di daftar dan bisa dibuka di sini.'
+                             : 'Pilih salah satu percakapan di daftar untuk melihat pesan dan detailnya.';
+  }
+  // The thread element is shared by every conversation in this prototype. Messages the user SENDS are therefore
+  // parked per (mode + conversation) so a brand-new conversation never shows another one's messages, and nothing
+  // typed in the empty state leaks into the populated one.
+  var THR_STASH = {};
+  function isSentNode(c){ return c.nodeType===1 && (c.classList.contains('msg')||c.classList.contains('time-chip')) && !c.classList.contains('seed'); }
+  function swapSent(fromKey, toKey){
+    var th=$('thread');
+    if(fromKey){                                   // park what is on screen (append: never overwrite an earlier park)
+      var out=[].filter.call(th.children, isSentNode);
+      out.forEach(function(c){ c.remove(); });
+      THR_STASH[fromKey]=(THR_STASH[fromKey]||[]).concat(out);
+    }
+    if(toKey){ (THR_STASH[toKey]||[]).forEach(function(c){ th.appendChild(c); }); THR_STASH[toKey]=[]; }
+    syncThread();
+  }
+  function syncThread(){
+    var th=$('thread');
+    var has=[].some.call(th.querySelectorAll('.msg'), function(m){ return !(S.contentEmpty && m.classList.contains('seed')); });
+    th.classList.toggle('nomsg', !has);
+  }
+  (function initThreadEmpty(){
+    var th=$('thread');
+    [].forEach.call(th.querySelectorAll('.time-chip,.msg'), function(e){ e.classList.add('seed'); });
+    var ne=document.createElement('div'); ne.className='thread-empty';
+    ne.innerHTML=nilBox(I.chat,'Belum ada pesan','Kirim pesan pertama untuk memulai percakapan ini.','',true);
+    th.insertBefore(ne, th.firstChild);
+    new MutationObserver(syncThread).observe(th,{childList:true});
+    syncThread();
+    $('rows').addEventListener('click', function(e){ if(e.target.closest('[data-nilgo]')) toast('Membuka Pengaturan › Channel'); });
+  })();
+
+  function leaveRoom(){
+    if(S.activeConv && !S._hdr) S._hdr={ id:S.activeConv, name:$('rhName').textContent, phone:$('rhPhone').textContent, av:$('rhAv').textContent, bg:$('rhAv').style.background };
+    if(S_MSEL.on) exitSelMode();
+    if(window.__cdClose) window.__cdClose();
+    closePops(); hideRoomCoach();
+    if(S.contentEmpty && S.activeConv) swapSent('e:'+S.activeConv, null);      // park this conversation's own messages
+    S.activeConv=null; S.sel={};
+  }
+  function enterRoom(){
+    var h=S._hdr, id=(h&&h.id)||S._keepConv||'c12', r=rowById(id); if(!r) return;
+    S.activeConv=id;
+    if(h){ $('rhName').textContent=h.name; $('rhPhone').textContent=h.phone; $('rhAv').textContent=h.av; $('rhAv').style.background=h.bg; }
+    S._hdr=null;
+    if(S.contentEmpty) swapSent(null, 'e:'+id);
+    ASG=asgFor(id); setFooter(r.footer||'composer'); renderAssignBar();
+  }
+  // A brand-new workspace has no team inboxes either. The seeded folders are parked (not deleted) and put back,
+  // in front of any team the user created meanwhile, when the list leaves the empty mode.
+  var TEAM_STASH = null;
+  function teamSection(){ var t=null; SECTIONS.forEach(function(sec){ if(sec.id==='team') t=sec; }); return t; }
+  function syncTeams(toEmpty){
+    var team=teamSection(); if(!team) return;
+    if(toEmpty && !TEAM_STASH){
+      TEAM_STASH=team.items; team.items=[];
+      if(/^team-/.test(S.active)) S.active='all';      // the open folder is gone: fall back to All
+    } else if(!toEmpty && TEAM_STASH){
+      team.items=TEAM_STASH.concat(team.items); TEAM_STASH=null;
+    }
+  }
+  function setListMode(v){
+    if(v===S.listMode) return;
+    if(v==='full'){ S.listMode='full'; syncTeams(false); if(!S.activeConv) enterRoom(); }
+    else { if(S.activeConv) leaveRoom(); S.listMode=v; syncTeams(v==='empty'); }
+    renderAll();
+    toast(v==='full' ? 'Daftar percakapan: terisi' : v==='empty' ? 'Daftar percakapan kosong (workspace baru)' : 'Daftar terisi, belum ada percakapan yang dibuka');
+  }
+  function setContentEmpty(on){
+    if(S.contentEmpty===on) return;
+    if(S_MSEL.on) exitSelMode();
+    closePops();
+    var id0 = S.activeConv || (S._hdr && S._hdr.id) || S._keepConv || 'c12';
+    swapSent((on?'f:':'e:')+id0, (on?'e:':'f:')+id0);
+    S.contentEmpty=on; document.body.classList.toggle('cempty', on);
+    if(window.__cdApplyEmpty) window.__cdApplyEmpty(on);
+    syncThread();
+    if(S.activeConv){ ASG=asgFor(S.activeConv); renderAssignBar(); var r=rowById(S.activeConv); setFooter(r&&r.footer?r.footer:'composer'); }
+    toast(on ? 'Isi percakapan & detail: kosong (percakapan baru)' : 'Isi percakapan & detail: terisi');
+  }
+  function demoOn(spec){
+    var p=spec.split(':');
+    if(p[0]==='list') return S.listMode===p[1];
+    if(p[0]==='content') return S.contentEmpty===(p[1]==='empty');
+    if(p[0]==='tpl') return S.tplEmpty===(p[1]==='empty');
+    return false;
+  }
+  function setDemo(spec){
+    var p=spec.split(':');
+    if(p[0]==='list') setListMode(p[1]);
+    else if(p[0]==='content') setContentEmpty(p[1]==='empty');
+    else if(p[0]==='tpl'){ S.tplEmpty=(p[1]==='empty'); toast(S.tplEmpty ? 'Template WhatsApp: kosong (belum ada template)' : 'Template WhatsApp: terisi'); }
+  }
 
   renderAll();
 })();

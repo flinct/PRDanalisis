@@ -4,7 +4,7 @@
 > **Scope "induk":** parent dari sub-PRD subscription **S1–S6** saja. Induk/atasan suite auth = `../00-index-dependency-map.md` (P1–P7). Relasi ke auth: PRD ini = **sumber kanonik**, P4/P5/P6 = **consumer** (lihat §20).
 > **Owner:** PM: Dany Christian | **Engineering Lead:** Naftal Yunior
 > **Artifact Path:** `PRD/Auth/new-auth-flow/subscribtion-new/PRD-subscription-redesign.md`
-> **Version:** `v0.2` (Draft — PRE-FREEZE) | **Previous:** v0.1 (Basic/Pro/Business) | **Tanggal:** 2026-11-04 | **Status:** Draft
+> **Version:** `v0.4` (Draft — PRE-FREEZE) | **Previous:** v0.3 | **Tanggal:** 2026-11-19 | **Status:** Draft
 > **Change Intake Brief (2026-11-04):** `Assessments/audit/subscription/subscription-muv-addon-spantime-change-intake-brief.md` — naming Basic/Pro/Business + MUV + add-on channel/akun + span-time (LOCKED PM 2026-11-04).
 > **Source (assessment, code-verified):**
 > - `Assessments/audit/subscription/2026-10-28-package-redesign-change-intake-review.md` **v1.1** (paket baru, GANTI TOTAL, Custom snapshot, verdict engine config-vs-dev)
@@ -46,6 +46,8 @@ PRD ini komprehensif by design; user minta "nanti breakdown lagi". **✅ Sudah d
 |---|---|---|---|
 | v0.1 | 2026-10-29 | Analyst | Init PRD induk dari assessment v1.1 + 16 findings. PRE-BRIEF. |
 | v0.2 | 2026-11-04 | Analyst | Naming → Basic/Pro/Business (PM lock). +MUV (quota+overage arrears), +add-on channel/akun, +span-time prepay. Broadcast Rp 100/pesan TETAP. Lihat §6.1. |
+| v0.3 | 2026-11-19 | Analyst | MUV overage → Rp 200.000/1000 MUV. Kuota channel premium gratis per tier (Basic 1 / Pro 2 / Business semua), opsional + terkunci (FR-116/117/119 di S1 v0.4). WA API Basic on hold. Brief v1.2. |
+| v0.4 | 2026-11-19 | Analyst | Grace period 14 hari (config); pasca-grace owner login tapi dipaksa pilih/perpanjang paket; layar Perpanjang paket; banner masa tenggang (S3 v0.2 FR-309/310, P5 v0.2, P4 v0.4). Brief v1.3. |
 
 ---
 
@@ -121,7 +123,7 @@ PRD ini komprehensif by design; user minta "nanti breakdown lagi". **✅ Sudah d
 |---|---|---|
 | FR-101 | Sistem MUST menyediakan 3 paket aktif baru: **Basic** (Rp 199.000) · **Pro** (Rp 699.000, ⭐Rekomendasi) · **Business** (Rp 1.499.000) + jalur **Custom** (sales). Naming LOCKED (PM 2026-10-29, opsi M). IDR/bln. | Config (seed `PackagePricing`) |
 | FR-102 | Tiap paket MUST punya quota per-type: AGENT (Basic 2 / Pro 3 / Business 5), CHANNEL (2/4/unlimited), WA Web account (1/3/3), BROADCAST (fee-based). | Config (`PackageRulePrice`) |
-| FR-103 | **Basic** MUST membatasi komposisi channel: **1 WA Web + 1 premium bebas** dari {Widget, Email, IG, Messenger}. | **Dev (PKG-01)** |
+| FR-103 | **Basic** MUST membatasi komposisi channel: **1 WA Web + 1 channel premium gratis** bebas pilih dari {Widget, Email, IG, Messenger} (opsional, terkunci; detail S1 FR-116/117). WA API tidak tersedia di Basic (on hold). | **Dev (PKG-01)** |
 | FR-104 | WA Business API MUST di-gate: **Basic OFF, Pro/Business ON**. | Config + gate |
 | FR-105 | Open API & webhook MUST di-gate **Business-only**. | **Dev (PKG-03/F-06 resolver)** |
 | FR-106 | Screenshot→internal-app MUST **Business-only** (depend FR-105). | **Dev (PKG-04)** |
@@ -136,11 +138,11 @@ PRD ini komprehensif by design; user minta "nanti breakdown lagi". **✅ Sudah d
 
 | ID | Requirement | Config/Dev |
 |---|---|---|
-| FR-111 | **MUV overage**: Rp 300 × (MUV aktual − kuota) bila MUV > kuota tier. Model **post-paid arrears** (masuk invoice periode berikut, BUKAN wallet pre-paid). Kuota MUV: free 300 / Basic 300 / Pro 500 / Business 1000. | **Dev — money path** |
+| FR-111 | **MUV overage**: Rp 200 × (MUV aktual − kuota) bila MUV > kuota tier. Model **post-paid arrears** (masuk invoice periode berikut, BUKAN wallet pre-paid). Kuota MUV: free 300 / Basic 300 / Pro 500 / Business 1000. | **Dev — money path** |
 | FR-112 | **MUV counter**: unique visitor per tenant per bulan dari **semua channel**; reset tgl 1 00:00 WIB (A-12). Definisi "unique visitor" (dedup lintas channel) = **A-13 OPEN**. | **Dev — counter engine (zero-perf, async)** |
 | FR-113 | **Add-on channel** (buka jenis saluran IG/WA API/FB/Email/Widget) Rp 300k — hanya **Basic & Pro**. | **Dev + Config** |
 | FR-114 | **Add-on akun channel** (tambah >1 akun dalam 1 channel) Rp 25k — **semua tier**. | **Dev + Config** |
-| FR-115 | **Span-time** 1/6/12 bulan; 6 bln dibayar 5; 12 bln dibayar 11 (diskon prabayar atas harga base). Subscribe + renewal. | **Dev — prepay discount + proration × span-time (money path) + Config** |
+| FR-115 | **Span-time** 1/6/12 bulan; 6 bln dibayar 5; 12 bln dibayar 10 (diskon prabayar atas harga base). Subscribe + renewal. | **Dev — prepay discount + proration × span-time (money path) + Config** |
 
 ## 7. Functional Requirements — S2 Custom Package (FR-200)
 
@@ -163,7 +165,7 @@ PRD ini komprehensif by design; user minta "nanti breakdown lagi". **✅ Sudah d
 | ID | Requirement |
 |---|---|
 | FR-301 | Subscription MUST punya status enum eksplisit: `inactive → active → {past_due → suspended}` + `downgrade_scheduled`, `cancelled`, `expired`. (`terminated` DI-HOLD — tidak masuk scope sekarang; lihat S3 §11.) |
-| FR-302 | Invoice overdue MUST memicu dunning schedule (reminder H+N) → `past_due` → grace → `suspended`. **Berhenti di `suspended`** (state akhir aktif); transisi `→ terminated` DI-HOLD. Angka = Appendix A (ASSUMED). |
+| FR-302 | Invoice overdue MUST memicu dunning schedule (reminder H-3/H-0) → `past_due` → **grace 14 hari (fitur aktif)** → `suspended`. **Berhenti di `suspended`** (state akhir aktif); transisi `→ terminated` DI-HOLD. Angka = Appendix A (A-8 direvisi v0.4). |
 | FR-303 | `suspended` MUST memblokir fitur produk; owner hanya boleh akses halaman bayar + logout (align P5 subscription-gating route-lock). |
 | FR-304 | Cancel MUST berlaku akhir periode (tak ada tagihan periode berikut); sisa token diperlakukan sesuai kebijakan (Appendix A OQ-7). |
 | FR-305 | Manual-expire (SuperAdmin) MUST punya actor+guard+audit; efek akses & retensi data ter-definisi. |
@@ -321,7 +323,7 @@ Custom: provisioned ──► active (scoped company) ; lifecycle sama dgn di at
 | A-5 | Scope `PackagePricing` per-company (C-1) | Tambah field `ownerCompanyId` (+ `features[]` C-2) | **RESOLVED — code-verified BE v2.7.0: KEDUA field TIDAK ada di `package-pricing.schema.ts` → GAP (wajib dev). Re-cek prod-2.8.1.** |
 | A-6 | Sisa token saat cancel/expire (OQ-7) | Token tetap bisa dipakai sampai habis (tidak refund, tidak hangus) | ASSUMED |
 | A-7 | Auto-renewal (OQ-5) | Toggle VA auto-debit di atas invoice otomatis existing | ASSUMED |
-| A-8 | Dunning/grace/suspend angka | reminder H-3/H-0, grace +7, suspend +14 (terminate +30 DI-HOLD) | ASSUMED |
+| A-8 | Dunning/grace/suspend angka (**direvisi v0.4**) | reminder H-3/H-0, **grace 14 hari (config)**, suspend/lock di +14 (terminate +30 DI-HOLD) | LOCKED (PM 2026-11-19) |
 | A-9 | PPN token top-up (OQ-8) | Top-up token = taxable (nilai uang 1:1) | ASSUMED |
 | A-10 | Timing downgrade SuperAdmin (F-08) | Efektif tgl 1 (FR-013); suspend untuk kasus abuse | ASSUMED |
 | A-11 | Voucher × referral stacking (F-16) | Referral bukan voucher; koeksistensi dengan 1 voucher aktif | ASSUMED |

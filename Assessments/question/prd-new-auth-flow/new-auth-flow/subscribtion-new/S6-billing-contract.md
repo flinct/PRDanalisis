@@ -41,7 +41,7 @@ PRD billing lama saling kontradiksi: voucher "current period invoice" vs model *
 | FR-606 | Quota reset MUST jadi aturan resmi PRD: BROADCAST **dan MUV** reset 00:00 WIB tgl 1; CHANNEL/AGENT carry-over. | F-11 + MUV |
 | FR-607 | Voucher × referral stacking: referral **bukan** voucher; dapat koeksistensi dengan 1 voucher aktif. | F-16 |
 | FR-608 | **MUV overage line-item (arrears)** MUST muncul di invoice periode berikut = Rp 300 × (MUV − kuota); taxable PPN (nilai uang). Reset counter tgl 1 00:00 WIB. | MUV (Brief 2026-11-04) |
-| FR-609 | **Span-time prepay discount** MUST diekspresikan sebagai harga efektif: 6 bln = 5 × base, 12 bln = 11 × base. PPN atas **net** (setelah diskon prabayar). Berlaku subscribe + renewal. | Span-time (Brief 2026-11-04) |
+| FR-609 | **Span-time prepay discount** MUST diekspresikan sebagai harga efektif: 6 bln = 5 × base, 12 bln = 10 × base. PPN atas **net** (setelah diskon prabayar). Berlaku subscribe + renewal. | Span-time (Brief 2026-11-04) |
 | FR-610 | **Add-on billing**: member (99/149/199k per tier), channel (Rp 300k, Basic&Pro), akun channel (Rp 25k, semua tier) MUST jadi line-item ber-periode + taxable PPN. | Add-on (Brief 2026-11-04) |
 
 ---
@@ -56,7 +56,7 @@ PRD billing lama saling kontradiksi: voucher "current period invoice" vs model *
 - **AC-6** Broadcast jam 23:59 vs 00:01 boundary → counter bulanan reset sesuai aturan. (F-11)
 - **AC-7** Tenant voucher aktif + referral qualified → line-item invoice sesuai aturan koeksistensi. (F-16)
 - **AC-8 (MUV)** MUV 520 kuota 500 → line-item overage Rp 6.000 di invoice periode berikut, PPN dihitung. (FR-608)
-- **AC-9 (span-time)** Pro 12 bln → subtotal = 11 × 699k, PPN atas net. (FR-609)
+- **AC-9 (span-time)** Pro 12 bln → subtotal = 10 × 699k, PPN atas net. (FR-609)
 - **AC-10 (add-on)** Add-on channel Rp 300k (Basic) + akun Rp 25k → dua line-item taxable terpisah. (FR-610)
 
 ---

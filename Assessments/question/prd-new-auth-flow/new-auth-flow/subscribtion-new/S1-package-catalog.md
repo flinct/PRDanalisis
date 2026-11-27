@@ -87,7 +87,7 @@ Ganti **total** katalog paket → 3 paket baru (Basic/Pro/Business) + jalur Cust
 | FR-112 | **MUV counter**: hitung unique visitor **per PLATFORM** per tenant per periode bulanan (dedup hanya dalam satu platform; key = `platformId` = ObjectId ref koleksi `Platform` di-resolve dari `channel.platform`; identity key = `sender.referenceId` pada message collection), lalu **jumlahkan lintas platform** — satu orang di N platform = N; **2 akun WhatsApp tenant sama = 1** (berbagi satu Platform). Reset tgl 1 00:00 WIB (align broadcast, OQ-08). Definisi "unique visitor" = **OQ-10 RESOLVED — Rule A** (PM 2026-11-06); granularitas per PLATFORM **PM 2026-11-09 (A-13 follow-up)** — MENURUNKAN billed MUV vs per-channel. TRD §6.7.1b. | **Dev (counter engine — money path)** |
 | FR-113 | **Add-on channel** (buka jenis saluran: IG/WA API/FB/Email/Widget) Rp 300k. Hanya tier **Basic & Pro**. Menaikkan kuota CHANNEL + membuka gate channel type. | **Dev (addon channel type) + Config harga** |
 | FR-114 | **Add-on akun channel** (tambah >1 akun dalam 1 channel) Rp 25k. **Semua tier**. Menaikkan kuota akun per channel. | **Dev (addon akun type) + Config harga** |
-| FR-115 | **Span-time** 1/6/12 bulan. 6 bln dibayar 5; 12 bln dibayar 11 (diskon prabayar atas harga base). Berlaku subscribe + renewal. Mid-term (A-14 RESOLVED, PM 2026-11-06): cancel tanpa refund & tanpa kredit; upgrade prorata hanya sisa hari periode berjalan. **[PM 2026-11-09 residual CLOSED]:** `totalDays` untuk span 6/12 bulan = **full paid span** (12 bln → ~365 hari), bukan bulan kalender tanggal transaksi. `calculateProrata` HARUS menerima span sebagai input (saat ini di-derive dari bulan kalender — GAP, TRD §6.7.1c). | **Dev (prepay discount + proration × span-time — money path) + Config** |
+| FR-115 | **Span-time** 1/6/12 bulan. 6 bln dibayar 5; 12 bln dibayar 10 (diskon prabayar atas harga base). Berlaku subscribe + renewal. Mid-term (A-14 RESOLVED, PM 2026-11-06): cancel tanpa refund & tanpa kredit; upgrade prorata hanya sisa hari periode berjalan. **[PM 2026-11-09 residual CLOSED]:** `totalDays` untuk span 6/12 bulan = **full paid span** (12 bln → ~365 hari), bukan bulan kalender tanggal transaksi. `calculateProrata` HARUS menerima span sebagai input (saat ini di-derive dari bulan kalender — GAP, TRD §6.7.1c). | **Dev (prepay discount + proration × span-time — money path) + Config** |
 | FR-120 | **Feature-gate resolver** `plan → features[]` + `entitlement ∩ owner-ceiling ∩ role`, enforce server-side. **SHARED** — dikonsumsi S2 (Custom flag) & S6. | **Dev (F-06 — GAP: `features[]` belum ada di schema, verified BE v2.7.0)** |
 
 ---
@@ -105,7 +105,7 @@ Ganti **total** katalog paket → 3 paket baru (Basic/Pro/Business) + jalur Cust
 - **AC-9 (MUV reset)** MUV counter reset ke 0 pada tgl 1 00:00 WIB; broadcast counter tetap jalan sendiri.
 - **AC-10 (add-on channel)** Owner Basic beli add-on channel (Rp 300k) → jenis saluran baru (mis. Instagram) terbuka + kuota channel naik. Business tidak melihat opsi add-on channel.
 - **AC-11 (add-on akun)** Owner tier mana pun beli add-on akun channel (Rp 25k) → bisa tambah akun ke-2 di channel yang sama.
-- **AC-12 (span-time)** Pilih Pro 6 bulan → ditagih 5 × 699k; periode aktif 6 bulan. Pilih 12 bulan → ditagih 11 × 699k.
+- **AC-12 (span-time)** Pilih Pro 6 bulan → ditagih 5 × 699k; periode aktif 6 bulan. Pilih 12 bulan → ditagih 10 × 699k.
 
 ---
 
@@ -115,7 +115,7 @@ Ganti **total** katalog paket → 3 paket baru (Basic/Pro/Business) + jalur Cust
 - `PackageRulePrice`: quota per type × platform per paket + **type `MUV`** (kuota 300/500/1000) + harga overage Rp 300. **GAP: MUV type belum ada di schema (verify prod-2.8.1) — tambah type baru.**
 - **MUV counter store**: unique-visitor ledger **per platform** per tenant per periode (dedup per platform, key `platformId`; total tenant = jumlah lintas platform, Rule A; PM 2026-11-09 A-13 follow-up). Field/collection baru.
 - **Add-on channel / akun channel**: type add-on baru di `PackageRulePrice`/`isAddon` (channel Rp 300k Basic&Pro; akun Rp 25k semua tier). **GAP verify.**
-- **Span-time**: durasi 1/6/12 + aturan prepay discount (bayar 5/11). Engine punya `pricingTiers`/durasi — verify dukungan diskon prabayar.
+- **Span-time**: durasi 1/6/12 + aturan prepay discount (bayar 5/10). Engine punya `pricingTiers`/durasi — verify dukungan diskon prabayar.
 - `features[]` map per paket (FR-120) — boolean per fitur (openApi, screenshotToInternal, waApi, ...). **GAP: field belum ada (verified BE v2.7.0).**
 - Validasi: komposisi channel Basic (FR-103) saat connect; overage MUV non-negatif; add-on channel hanya Basic&Pro.
 

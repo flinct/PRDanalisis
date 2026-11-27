@@ -153,7 +153,7 @@ PRD ini komprehensif by design; user minta "nanti breakdown lagi". **✅ Sudah d
 | FR-112 | **MUV counter**: unique visitor **per PLATFORM** per tenant per bulan (dedup hanya dalam satu platform; key = `platformId` = ObjectId ref koleksi `Platform` di-resolve dari `channel.platform`; identity key = `sender.referenceId` pada message collection), lalu **dijumlahkan lintas platform** (satu orang di N platform = N; **2 akun WhatsApp tenant sama = 1**). Reset tgl 1 00:00 WIB (A-12). Definisi = **A-13 RESOLVED — Rule A** (PM 2026-11-06); granularitas per PLATFORM **PM 2026-11-09 (A-13 follow-up)** — MENURUNKAN billed MUV vs per-channel. TRD §6.7.1b. | **Dev — counter engine (zero-perf, async)** |
 | FR-113 | **Add-on channel** (buka jenis saluran IG/WA API/FB/Email/Widget) Rp 300k — hanya **Basic & Pro**. | **Dev + Config** |
 | FR-114 | **Add-on akun channel** (tambah >1 akun dalam 1 channel) Rp 25k — **semua tier**. | **Dev + Config** |
-| FR-115 | **Span-time** 1/6/12 bulan; 6 bln dibayar 5; 12 bln dibayar 11 (diskon prabayar atas harga base). Subscribe + renewal. Mid-term (A-14 RESOLVED, PM 2026-11-06): cancel tanpa refund & tanpa kredit; upgrade prorata hanya sisa hari periode berjalan. | **Dev — prepay discount + proration × span-time (money path) + Config** |
+| FR-115 | **Span-time** 1/6/12 bulan; 6 bln dibayar 5; 12 bln dibayar 10 (diskon prabayar atas harga base). Subscribe + renewal. Mid-term (A-14 RESOLVED, PM 2026-11-06): cancel tanpa refund & tanpa kredit; upgrade prorata hanya sisa hari periode berjalan. | **Dev — prepay discount + proration × span-time (money path) + Config** |
 
 ## 7. Functional Requirements — S2 Custom Package (FR-200)
 

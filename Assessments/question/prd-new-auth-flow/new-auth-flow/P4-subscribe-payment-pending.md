@@ -73,7 +73,7 @@ P4 = user pilih paket → bayar via **widget APIBayar hosted** → status **Pend
 | **P4-N8 (§6.2)** | **Notification reminder/comeback alignment** — align copy dgn semantik expired baru (P5). **CODE-VERIFIED (sebagian SUDAH ada):** `cancelScheduledReminders` **sudah dipanggil saat payment Paid** (`payment.service.ts:729`) → cancel-on-renew OK. Pipeline lengkap: `SUBSCRIPTION_REMINDER_SCHEDULE/CANCEL` (`reminder-schedule.service.ts:87,107`) + comeback DAY_3/DAY_7 keyed grace-end (`reminder.constant.ts:118-119`). Scope P4-N8 = **align copy** (user di-remind "expired" padahal masih bisa login per G-3), bukan bangun pipeline. | MED | Copy reminder align; renew → cancel reminder (sudah) |
 | **P4-N9 (X6)** | **Naming + harga paket — LOCKED (sementara, spec M pen frame `WRIND`):** **Basic** Rp199rb (2 member) · **Pro** Rp699rb (3 member, Rekomendasi) · **Business** Rp1.499rb (5 member, 👑) · **Custom** (Hubungi Sales). Add-on member per tier: 99rb/149rb/199rb. Dipakai di D4/D5. | MED (resolved) | Paket final dipakai di D4/D5 |
 | **P4-N10 (channel activation + add-on, 2 step)** | **Flow onboarding 2 langkah setelah pilih paket+durasi:** (1) **Aktifkan Channel** — WA Web default terkunci + pilih **1 channel tambahan** (WA API hanya Pro/Business); channel awal tak bisa diganti. (2) **Section Add-on** (opsional, bisa skip) — member (max 100, harga ikut paket), add-on channel (buka jenis, Rp 300k/jenis/bln), akun channel (Rp 25k/akun/bln, max per jenis). Semua add-on recurring. Detail: S1 §11. | **P1** | User baru pilih channel awal lalu ditawari add-on sebelum bayar |
-| **P4-N11 (span-time picker)** | **D4 pilih span-time 1/6/12 bulan.** 6 bln = bayar 5; 12 bln = bayar 11 (diskon prabayar). Ringkasan D5 tampilkan durasi + harga efektif. Sumber: S1 FR-115. | **P1** | D4 punya pilihan durasi; D5 ringkas harga efektif prabayar |
+| **P4-N11 (span-time picker)** | **D4 pilih span-time 1/6/12 bulan.** 6 bln = bayar 5; 12 bln = bayar 10 (diskon prabayar). Ringkasan D5 tampilkan durasi + harga efektif. Sumber: S1 FR-115. | **P1** | D4 punya pilihan durasi; D5 ringkas harga efektif prabayar |
 | **P4-N12 (MUV disclosure)** | **D4/D5 tampilkan kuota MUV tier + aturan overage Rp 300/visitor (post-paid arrears).** Informasi, bukan charge saat subscribe. Sumber: S1 FR-111/112. | P2 | User tahu kuota MUV & overage sebelum subscribe |
 
 ### 2.3 Keputusan Locked
@@ -226,7 +226,7 @@ flowchart TD
 6. Webhook hilang → user bisa cek status / sistem rekonsiliasi (P4-N2) atau TTL fallback.
 7. Reminder/comeback konsisten dgn semantik expired baru + cancel saat renew.
 8. First-register pilih paket → screen add-on muncul sebelum bayar (P4-N10).
-9. Pilih 6 bln → ringkasan D5 = 5 × harga base; 12 bln → 11 × base (P4-N11).
+9. Pilih 6 bln → ringkasan D5 = 5 × harga base; 12 bln → 10 × base (P4-N11).
 10. D4/D5 menampilkan kuota MUV + overage Rp 300/visitor arrears (P4-N12).
 
 ---

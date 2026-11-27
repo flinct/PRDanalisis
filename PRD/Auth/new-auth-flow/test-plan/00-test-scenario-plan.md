@@ -3,8 +3,10 @@
 > **Artifact Type:** Test scenario plan (pre-implementation) — kerangka coverage + traceability
 > **Owner:** Analyst | **PM/QA:** Dany Christian | **Eng Lead:** Naftal Yunior
 > **Path:** `PRD/Auth/new-auth-flow/test-plan/00-test-scenario-plan.md`
-> **Version:** `v0.2` | **Previous:** v0.1 | **Tanggal:** 2026-11-04 | **Status:** Draft (PRE-FREEZE)
+> **Version:** `v0.4` | **Previous:** v0.3 | **Tanggal:** 2026-11-19 | **Status:** Draft (PRE-FREEZE)
 > **Perubahan v0.2 (2026-11-04):** +coverage MUV overage (arrears), add-on channel/akun, span-time prepay, add-on offer flow. Naming Basic/Pro/Business.
+> **Perubahan v0.3 (2026-11-19):** P4-N10 → Benefit & add-on (1 halaman); + P4-N13/N14 (peringatan kuota channel gratis), S1-FREE-1..3 (kuota gratis per tier, kunci, Basic WA API hold); MUV overage Rp 200/visitor (S1-MUV-1 angka baru).
+> **Perubahan v0.4 (2026-11-19):** + P5-N13/N14 (banner masa tenggang, pasca-grace force pilih/perpanjang), P4-N15 (Perpanjang paket), S3-GRACE-1/2 (grace 14 hari, perpanjang menumpuk).
 > **Source PRD:** `PRD/Auth/new-auth-flow/` P1-P8 + `subscribtion-new/` S1-S6
 > **Rules:** `core/test-design.md` · `profiles/satuinbox.yml` · `formats/satuinbox-manual-tsv.md`
 
@@ -108,15 +110,23 @@ Dari `core/test-design.md` + skill test-generation, suite auth menyentuh:
 | P4-N7 | landing preselect plan handoff | functional | P2 | |
 | P4-N8 | reminder/comeback copy align | functional | MED | sebagian sudah ada |
 | P4-N9 | paket+harga final di D4/D5 (Basic/Pro/Business/Custom) | functional | MED | **konsumsi S1** |
-| P4-N10 | **add-on offer** setelah pilih paket (member/channel/akun) sebelum bayar | functional/flow | **P1** | screen baru |
-| P4-N11 | **span-time picker** 1/6/12 bln; 6→bayar 5, 12→bayar 11 (prepay discount) | boundary/money | **P1** | **money — hitung prabayar** |
-| P4-N12 | **MUV disclosure** kuota + overage Rp 300/visitor di D4/D5 | functional | P2 | info-only saat subscribe |
+| P4-N10 | **Benefit & add-on** (1 halaman) setelah pilih paket: kuota channel gratis per tier + add-on member/channel/akun, collapsible, sebelum bayar | functional/flow | **P1** | screen baru (revisi 2026-11-19) |
+| P4-N11 | **span-time picker** 1/6/12 bln; 6→bayar 5, 12→bayar 10 (prepay discount) | boundary/money | **P1** | **money — hitung prabayar** |
+| P4-N12 | **MUV disclosure** kuota + overage Rp 200/visitor di D4/D5 | functional | P2 | info-only saat subscribe |
+| P4-N13 | **peringatan bayar kasus 1** — channel gratis dipilih → "tidak bisa diubah" di atas tombol, tombol "Lanjutkan" | functional | **P1** | 2 klik: peringatan → lanjut |
+| P4-N14 | **peringatan bayar kasus 2** — tidak memilih → "bisa dipilih nanti di Langganan"; pilih di Langganan lalu **terkunci** | functional/state | **P1** | Business tanpa peringatan |
+| P4-N15 | **Perpanjang paket**: durasi 1/6/12 (bayar 1/5/10), add-on ikut, masa aktif menumpuk (aktif/grace) / dari hari ini (expired), Custom via CS | functional/money | **P1** | **money — hitung masa aktif** |
 | R4-1..R4-8 | **regression money:** proration/upgrade/downgrade/renewal/tier-guard/quota-rollover/zero-amount/voucher-dedup | regression | **P1** | protected — wajib sebelum ship |
-| S1-MUV-1 | **MUV overage arrears** (MUV 520 kuota 500 → line-item 20×Rp300 di invoice periode berikut, idempotent, non-negatif) | money/boundary | **P1** | **money — counter+billing baru** |
+| S1-MUV-1 | **MUV overage arrears** (MUV 520 kuota 500 → line-item 20 × Rp 200 di invoice periode berikut, idempotent, non-negatif) | money/boundary | **P1** | **money — counter+billing baru** |
 | S1-MUV-2 | MUV counter dari **semua channel**; reset tgl 1 00:00 WIB; terpisah dari broadcast | state/boundary | P1 | definisi unique-visitor OPEN (A-13) |
 | S1-ADD-1 | add-on channel Rp 300k **Basic&Pro only** (Business opsi disabled) | functional/permission | P1 | |
 | S1-ADD-2 | add-on akun channel Rp 25k **semua tier** (tambah akun ke-2 di 1 channel) | functional | P1 | |
-| S1-SPAN-1 | span-time 6 bln=5×base, 12 bln=11×base; PPN atas net | money/boundary | **P1** | **money — prepay discount** |
+| S1-FREE-1 | kuota channel gratis **Basic 1 / Pro 2 / Business semua**; channel ke-N+1 ditolak (server-side) | functional/boundary | P1 | FR-116 |
+| S1-FREE-2 | channel gratis **terkunci** setelah dipilih; ubah/tukar via API → ditolak | state/security | P1 | FR-117 |
+| S1-FREE-3 | **Basic**: WA API tidak bisa dipilih gratis & tidak bisa dibeli add-on (hold) | permission | P1 | FR-113/FR-103, OQ-14 |
+| S3-GRACE-1 | grace = **14 hari** dari config; endDate+13 buka, endDate+14 terkunci; ubah config → ikut | boundary/config | P1 | BE `SUBSCRIPTION_GRACE_PERIOD_DAYS` 10→14 |
+| S3-GRACE-2 | perpanjang saat sisa 7 hari (6 bln) = +187 hari; saat grace lewat 4 hari = endDate+180; saat expired = hari ini+180; hari grace tidak ditagih | money/boundary | P1 | OQ-16/17 |
+| S1-SPAN-1 | span-time 6 bln=5×base, 12 bln=10×base; PPN atas net | money/boundary | **P1** | **money — prepay discount** |
 
 ### P5 — Subscription Gating (HIGHEST)
 | Req | Test focus | Tipe | Prio | Blocker/Note |
@@ -133,6 +143,8 @@ Dari `core/test-design.md` + skill test-generation, suite auth menyentuh:
 | P5-N10 | socket-disconnect (shared P1-N11) | integration/security | **HIGH** | |
 | P5-N11 | reminder/comeback copy align | functional | MED | |
 | P5-N12 | zero-perf: guard via cache (no latency) | non-functional | P1 | perf assertion |
+| P5-N13 | **banner masa tenggang** — endDate+1..+14 hari: app buka + banner "tersisa N hari"; +13 masih buka | boundary/functional | **P1** | butuh kontrol tanggal; batas 13/14 |
+| P5-N14 | **pasca-grace**: login owner berhasil → dipaksa pilih/perpanjang paket; nol route lolos; **sesi berjalan** terkunci pada navigasi berikutnya | state/security | **P1** | uji juga claim refresh (P5-N2) |
 | R5-1..R5-5 | regression: grace=ACTIVE, reason toast, status enum, reminder, 3-jalur-lain tetap blokir | regression | **P1** | |
 
 ### P6 — Custom Mode KYB (HIGH)

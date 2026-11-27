@@ -141,7 +141,7 @@ Semua di-decide ke rekomendasi A (PM Dany Christian).
 
 | ID | Question / Gap | Decision | Owner |
 |----|----------------|----------|-------|
-| OQ-01 | Backward-from-terminal approval | **v1 guard + request**; Spv/Admin approve langsung, approval-flow+audit = v1.1 | PM |
+| OQ-01 | Backward-from-terminal approval | **v1 lock penuh (amended 2026-11-24, sesuai prototype)**; request→approve + approval-flow/audit = v1.1 (satu paket) | PM |
 | OQ-02 | Migrasi data lead lama (status flat → stage) | **By-position remap**, unmatched→first stage, di balik feature flag; BE validasi bila ada data produksi | PM/BE |
 | OQ-03 | Lead-SLA (`overdueDays`) scope | **Global, configurable** di Settings Sales; per-pipeline/segment = v2 | PM |
 | OQ-04 | "Sales Area Context" visibility | **Assignee/team scope** (role model existing), tanpa entity "Sales Area" baru | PM |
@@ -175,3 +175,4 @@ Semua di-decide ke rekomendasi A (PM Dany Christian).
 |------|--------|--------|
 | 2026-11-11 | Initial brief — classify replacement modul Sales, lock scope containment (Sales only; Auth/shell/role/contact/SLA = consume) | Analyst (Dany Christian) |
 | 2026-11-11 | OQ-01..04 di-resolve ke rekomendasi A (PM-decided); status → Ready for PRD, OQ no longer blocking. PRD bumped v1.0→v1.1. | Analyst (Dany Christian) |
+| 2026-11-24 | Dua divergensi PRD↔UAT (DIV-01 FR-11/UAT-13 far jump; DIV-02 FR-13+OQ-01/UAT-15 terminal-backward) di-resolve **sesuai prototype** (PM-decided): DIV-01 → far jump diizinkan, UAT-13 expected dikoreksi; DIV-02 → terminal lock penuh di v1, request→approval pindah ke v1.1, OQ-01 amended. PRD v1.2→v1.3 (v1.2 archived), UAT revision v1.1. | Analyst (Dany Christian) |

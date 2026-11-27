@@ -804,7 +804,7 @@ Source: S1 v0.3 FR-102 (`S1-package-catalog.md:76`), FR-111..118 (`:85-89`, `:17
 | Add-on member | Rp 99k/149k/199k per member per month by active tier, max 100, separate from package quota (FR-107 `S1:81`; §11.1 `:163`; AC-13, AC-17, AC-21) | `isAddon:true`, `type: member` |
 | Channel activation (new user) | WA Web locked default + exactly 1 extra from {IG, FB, Widget, WA API (Pro/Business only), Email}; initial pick locked after activation (FR-116 `S1:168-174`; FR-117 `S1:173`; AC-16 `S1:180`) | Activation writes initial channel set; the initial pick is immutable (FR-117). Changes only via add-on or remove-add-on |
 | In-app add-on | Existing active subscriber adds or removes add-ons from Settings > Subscription. Effective next billing period, recurring line-item, payment through the APIBayar widget (FR-118 `S1:189-234`; AC-19..23) | Mutation endpoint + audit row (§7.1). Removal credits from next period, no mid-period refund (AC-23) |
-| Span-time | 1/6/12 months. 6 pays 5, 12 pays 11. Applies to subscribe and renewal (FR-115 `S1:89`; §2 table `:62-66`) | §6.7.1c below |
+| Span-time | 1/6/12 months. 6 pays 5, 12 pays 10. Applies to subscribe and renewal (FR-115 `S1:89`; §2 table `:62-66`) | §6.7.1c below |
 
 #### 6.7.1b MUV counter engine (new, S1 FR-112, money path)
 
@@ -824,8 +824,8 @@ Source: S1 v0.3 FR-102 (`S1-package-catalog.md:76`), FR-111..118 (`:85-89`, `:17
 
 #### 6.7.1c Span-time prepay model (new, S1 FR-115, FR-609)
 
-- `Subscription.durationMonths` ∈ {1, 6, 12}. Billed units: `{1: 1, 6: 5, 12: 11}`.
-- Subtotal = `billedUnits × basePrice`. Example: Pro 12 months = 11 × 699.000 = 7.689.000 (S6 AC-9, `S6:58`).
+- `Subscription.durationMonths` ∈ {1, 6, 12}. Billed units: `{1: 1, 6: 5, 12: 10}`.
+- Subtotal = `billedUnits × basePrice`. Example: Pro 12 months = 10 × 699.000 = 6.990.000 (S6 AC-9, `S6:58`).
 - The discount is an explicit prepay credit line-item on the invoice, so the invoice shows base, discount, and net (S1 §2 `:67`).
 - PPN is computed on net, after the prepay discount (FR-609, `S6:43`).
 - **Mid-term rules (A-14 CLOSED, PM 2026-11-06, LOCKED; v0.6):**
@@ -939,7 +939,7 @@ Source: S6 FR-608 (`S6:42`, AC-8 `:57`), FR-610 (`S6:44`, AC-10 `:59`).
 
 Source: S6 FR-609 (`S6:43`), AC-9 (`S6:58`).
 
-- Expressed as effective price: 6 months = 5 × base, 12 months = 11 × base. PPN on net after the prepay discount. Applies to subscribe and renewal.
+- Expressed as effective price: 6 months = 5 × base, 12 months = 10 × base. PPN on net after the prepay discount. Applies to subscribe and renewal.
 - Interaction with credit-note (FR-604): a mis-charged span is corrected by a credit-note negative line-item, not by editing the original invoice. Partial-span cancellation: no refund and no credit for unused time (A-14 CLOSED v0.6, §6.7.1c). A credit-note still corrects a mis-charge; it is not a cancellation credit.
 
 #### 6.9.5 FR-601 / FR-602 / FR-607 — invoice assembly order (v0.8, DECIDED)
@@ -1263,7 +1263,7 @@ Legend: **T** = automated test (§9), **M** = manual, **B** = blocked (§12.2), 
 | FR-112 (S1 v0.3) | §6.7.1b | T counter unique per companyId+periodKey; reset 00:00 WIB day 1; T kill between marker insert and `$inc` gives count = distinct markers ([REV F-03]); T key rotation at boundary only ([REV F-05]); T marker TTL 90 d ([REV F-06]); T per-platform dedup: same sender on platforms A and B gives +2, same sender twice on platform A (or on two accounts of platform A) gives +1, `visitorCount` = Σ `perPlatformCount` | Designed; A-13 RESOLVED + A-13 follow-up CLOSED (v0.11, per platform) |
 | FR-113 (S1 v0.3) | §6.7.1a | T add-on channel-open gate Basic/Pro only; Business disabled (AC-22) | Designed |
 | FR-114 (S1 v0.3) | §6.7.1a | T add-on akun max per type (AC-14), only open types (AC-15) | Designed |
-| FR-115 (S1 v0.3) | §6.7.1c | T span-time 1/6/12 subtotal = units × base (6→5, 12→11) | Designed; A-14 CLOSED (v0.6): mid-term rules in §6.7.1c |
+| FR-115 (S1 v0.3) | §6.7.1c | T span-time 1/6/12 subtotal = units × base (6→5, 12→10) | Designed; A-14 CLOSED (v0.6): mid-term rules in §6.7.1c |
 | FR-116 (S1 v0.3) | §6.7.1a, §6.4.7 | T AC-16 WA Web locked + exactly 1 extra | Designed |
 | FR-117 (S1 v0.3) | §6.7.1a | T initial channel immutable after activation | Designed |
 | FR-118 (S1 v0.3) | §6.7.1a, §6.11 | T AC-19..23 in-app add-on, effective next period; T every mutation writes an append-only `subscription_addon_audit` row with actor ([REV F-11]) | Designed (FE screen + BE mutation) |
@@ -1274,7 +1274,7 @@ Legend: **T** = automated test (§9), **M** = manual, **B** = blocked (§12.2), 
 | FR-601..605, FR-607 | §6.9 | T per AC-1..5, AC-7 | Designed; PRD addendum needed for patches. FR-606 is traced in its own extension row below (one row per FR) |
 | FR-606 (S6 v0.2, ext) | §6.9.2 | T BROADCAST and MUV reset 00:00 WIB day 1 | Designed; **B** on code conflict §12.1 for BROADCAST anchor |
 | FR-608 (S6 v0.2) | §6.9.3 | T AC-8 MUV 520/500 → Rp 6.000 line, PPN applied | Designed |
-| FR-609 (S6 v0.2) | §6.9.4 | T AC-9 Pro 12 bln = 11 × 699k, PPN on net; T renewal re-run inserts one span-prepay line ([REV F-07]) | Designed |
+| FR-609 (S6 v0.2) | §6.9.4 | T AC-9 Pro 12 bln = 10 × 699k, PPN on net; T renewal re-run inserts one span-prepay line ([REV F-07]) | Designed |
 | FR-610 (S6 v0.2) | §6.9.3 | T AC-10 add-on lines separate and taxable; T renewal re-run inserts one line per `addon:{subscriptionId}:{addonType}:{periodKey}` ([REV F-07]) | Designed |
 | NFR-001 | §8.3 | Perf and cache | Designed |
 | NFR-002 | §6.4, X-D5 | Atomic and idempotent mutations | Designed |
@@ -1508,7 +1508,7 @@ The orchestrator should stamp the **shared decisions** below into both backend a
 5. Error codes: `OWNER_CEILING_EXCEEDED`, `ROLE_NOT_ASSIGNABLE`, `SUBSCRIPTION_REQUIRED`, `FEATURE_NOT_ENABLED`, `EXISTING_USER` (existing), `BUSINESS_CATEGORY_OTHER_REQUIRED`, `CUSTOM_ALREADY_EXISTS`, `TOKEN_EXPIRED`, `TOKEN_INVALID`.
 6. Naming: runtime package names `Basic`, `Pro`, `Business`, `Custom` (locked, PM 2026-11-04, P4 v0.2 P4-N9 `P4:73`). External IdP name is OQ-4 (do not use "Lincah" in code identifiers until decided).
 7. (v0.2) MUV counter and overage: collection names `muv_usage_counter`, `muv_visitor_marker`, `billing_arrears_line` (§7.1). Idempotency key `muv-overage:{companyId}:{periodKey}`. Overage is a next-period invoice line-item, never a wallet deduct (S4 FR-405).
-8. (v0.2) Span-time units `{1: 1, 6: 5, 12: 11}`, PPN on net (S6 FR-609). Add-on lines are `isAddon:true` with `type` in `{member, channel-open, channel-akun}` (S6 FR-610).
+8. (v0.2) Span-time units `{1: 1, 6: 5, 12: 10}`, PPN on net (S6 FR-609). Add-on lines are `isAddon:true` with `type` in `{member, channel-open, channel-akun}` (S6 FR-610).
 9. (v0.13) Pending payment: TTL 24h, sweep cron every 15 min, config `payment.pendingTtlHours` / `payment.pendingSweepCron` (OQ-21); on expiry the reserved voucher slot is released (`releasePendingRedemptions`).
 10. (v0.13) Subscription route: the subscription area is **`/settings/subscriptions/*`** (OQ-6 CLOSED 2026-11-09, code wins). Wherever this TRD set, its diagrams or the PRD say `/subscription` (gate redirect target, route-lock allow-list, post-register redirect), read it as `/settings/subscriptions/*`. No FE route migration and no `proxy.ts` route rename.
 11. (v0.13) Session timing: refresh lifetime **24h** (`.env.example:38`, OQ-1/OQ-2 CLOSED); session `expiresAt` window and [REV F-20] key-retirement / legacy-revoke window = 24h; refresh-reuse grace window **30 s** (OQ-18); FE subscription-claim staleness ≤15 min, Redis-enforced (OQ-19).

@@ -2,6 +2,7 @@
 
 - **Apps Name:** SatuInbox — Sales Module (prototype)
 - **Version:** prototype 1.0
+- **Revision:** v1.1 (2026-11-24) — expected UAT-13 dikoreksi sesuai perilaku prototype (far jump diizinkan; PRD v1.3 DIV-01). UAT-15 tetap.
 - **Date:** 2026-09-29
 - **PM:** Dany Christian
 - **QA Name:** Dany Christian
@@ -24,7 +25,7 @@
 | 10 | Detail | Buka detail lead | Klik satu kartu/baris lead. | Modal detail terbuka: summary, stepper status, kontak, aktivitas, visit. |  |  |
 | 11 | Detail | Inline-edit field | Edit field (mis. nilai/assignee) di detail lalu blur. | Nilai tersimpan otomatis (blur-save); toast konfirmasi; persist. |  |  |
 | 12 | Detail | Tambah komentar/aktivitas | Isi form aktivitas lalu simpan. | Aktivitas baru muncul di timeline; toast konfirmasi. |  |  |
-| 13 | Status Guard | Transisi forward hanya next stage | Buka popover status di detail, coba pindah maju. | Hanya next stage yang bisa dipilih untuk maju; lompat jauh diblok. |  |  |
+| 13 | Status Guard | Transisi forward (far jump diizinkan) | Buka popover status di detail, coba pindah maju ke stage yang lebih maju (bukan next). | Semua stage non-terminal yang lebih maju tersedia dan bisa dipilih (far jump diizinkan, mengikuti forward map). Opsi mundur tetap terkunci (butuh approval). |  |  |
 | 14 | Status Guard | Won/Lost butuh alasan | Pilih status terminal (Won/Lost). | Wajib isi reason sebelum konfirmasi; tanpa reason tidak bisa lanjut. |  |  |
 | 15 | Status Guard | Terminal tidak bisa balik | Lead yang sudah Won/Lost, coba ubah status. | Status terminal terkunci / tidak bisa kembali ke stage aktif. |  |  |
 | 16 | Create | Toggle varian A/B/C | Buka Create Lead, klik toggle A, B, C. | Body form berubah (A detail-style, B ringkas, C sederhana); isian terjaga saat ganti varian. |  |  |

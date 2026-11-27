@@ -15,7 +15,7 @@ Semua sub-PRD = **PRE-BRIEF** (bypass `change_intake_brief`/`reviewer_gates`/`re
 
 **Naming LOCKED (PM 2026-11-04):** Basic (199k) · Pro (699k) · Business (1.499k) · Custom (sales). Sebelumnya Flow/Connect/Command.
 
-**Perubahan 2026-11-04 (money path):** +MUV (kuota 300/500/1000, overage Rp 300/visitor post-paid arrears, sumber semua channel), +add-on channel (Rp 300k Basic&Pro) & akun channel (Rp 25k semua tier), +span-time 1/6/12 bln (6→bayar 5, 12→bayar 11). Broadcast Rp 100/pesan **TETAP** (entity terpisah). Brief: `Assessments/audit/subscription/subscription-muv-addon-spantime-change-intake-brief.md`.
+**Perubahan 2026-11-04 (money path):** +MUV (kuota 300/500/1000, overage Rp 300/visitor post-paid arrears, sumber semua channel), +add-on channel (Rp 300k Basic&Pro) & akun channel (Rp 25k semua tier), +span-time 1/6/12 bln (6→bayar 5, 12→bayar 10). Broadcast Rp 100/pesan **TETAP** (entity terpisah). Brief: `Assessments/audit/subscription/subscription-muv-addon-spantime-change-intake-brief.md`.
 
 **Design (in-app):** `design-spec-subscription-inapp.md` (v1.1, sinkron canvas 2026-10-30) — **6 screen pen ada**: Subscription Page overview `BMIQW` · Manage Paket grid `RHLV9` · Wallet & Top Up (modal popup) `XwnuQ` · Custom Provisioning `b7uvTJ` · Cancel `d7A0o` · Proration `wG7SQ`. **Hilang vs v1.0:** Upgrade (di-superseded grid `RHLV9`), Invoice & Billing, Dunning/Suspend — kandidat rebuild. Surface onboarding (pilih paket/bayar) ada di `../design-spec/auth-subscription-design-spec.md`.
 

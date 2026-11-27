@@ -63,17 +63,25 @@ const statusWeight = (s) => (STATUS_WEIGHT[s] != null ? STATUS_WEIGHT[s] : 45);
 // Difficulty driven by Effort + Testing only (how hard to build+test), not Impact.
 // Score H=3,M=2,L=1; "-"/missing skipped. avg≥2.5 Hard, ≥1.5 Medium, <1.5 Easy.
 // No parsable Effort/Testing → "Unknown".
-function wpDifficulty(wp) {
-  const desc = wp.description || wp.rawDescription || "";
-  const m = desc.match(/Impact\/Effort\/Testing:\s*([^\n<]+)/i);
-  if (!m) return "Unknown";
-  const parts = m[1].split("/").map(s => s.trim().toUpperCase());
-  if (parts.length !== 3) return "Unknown";
+function diffFromIet(effort, testing) {
   const S = { H: 3, M: 2, L: 1 };
-  const scores = [parts[1], parts[2]].map(v => S[v]).filter(v => v != null);
+  const scores = [effort, testing].map(v => S[String(v || "").trim().toUpperCase()]).filter(v => v != null);
   if (!scores.length) return "Unknown";
   const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
   return avg >= 2.5 ? "Hard" : avg >= 1.5 ? "Medium" : "Easy";
+}
+function wpDifficulty(wp, ietOverlay) {
+  const desc = wp.description || wp.rawDescription || "";
+  const m = desc.match(/Impact\/Effort\/Testing:\s*([^\n<]+)/i);
+  if (m) {
+    const parts = m[1].split("/").map(s => s.trim().toUpperCase());
+    if (parts.length === 3) return diffFromIet(parts[1], parts[2]); // baris OP menang, meski nilainya tak terbaca
+  }
+  // FALLBACK (2026-11-24): IET yang diisi di Roadmap tapi belum di-push ke OP.
+  // Sumber: overlay roadmap_op_edits_v1 (.roadmap-seed.json). OP tetap menang bila barisnya ada.
+  const ed = ietOverlay && ietOverlay[String(wp.id)];
+  if (ed && (ed.effort || ed.testing)) return diffFromIet(ed.effort, ed.testing);
+  return "Unknown";
 }
 // ── version ordering: ascending by numeric segments (2.8.3 < 2.8.4 < 2.8.10), then by name ──
 function verSortKey(name) {
@@ -288,6 +296,25 @@ function TrackerPage() {
     })();
     return () => { dead = true; };
   }, [selVers.map(v => v.id).sort((a, b) => a - b).join(",")]);
+  // ── IET overlay fallback (2026-11-24): roadmap edits (roadmap_op_edits_v1) yang belum di-push ke OP.
+  // Dipakai wpDifficulty saat deskripsi OP tidak punya baris Impact/Effort/Testing. OP tetap menang.
+  const [ietOverlay, setIetOverlay] = React.useState({});
+  React.useEffect(() => {
+    let dead = false;
+    (async () => {
+      try {
+        let raw = null;
+        if (window.loadRoadmapIDB) raw = await window.loadRoadmapIDB("roadmap_op_edits_v1");
+        if (!raw || typeof raw !== "object") {
+          const p = window.RM_SEED_PATH || "Assessments/audit/00-Timeline/.roadmap-seed.json";
+          const r = await fetch("/api/files/content?path=" + encodeURIComponent(p));
+          if (r.ok) raw = (JSON.parse(await r.text()) || {})["roadmap_op_edits_v1"];
+        }
+        if (!dead && raw && typeof raw === "object") setIetOverlay(raw);
+      } catch (_) {}
+    })();
+    return () => { dead = true; };
+  }, []);
   // fetch WPs when selected versions change
   const verIdsKey = selVers.map(v => v.id).sort((a, b) => a - b).join(",");
   React.useEffect(() => {
@@ -487,7 +514,7 @@ function TrackerPage() {
   );
   // difficulty from ROADMAP-META Effort+Testing in description (not priority)
   const diffGroups = { Easy: 0, Medium: 0, Hard: 0, Unknown: 0 };
-  filtered.forEach(wp => { diffGroups[wpDifficulty(wp)]++; });
+  filtered.forEach(wp => { diffGroups[wpDifficulty(wp, ietOverlay)]++; });
   return (
     <div style={dv2Root}>
       {/* sub-header strip — matched to image: Project Tracker · version · date range + time/user filters */}
@@ -583,6 +610,8 @@ function TrackerPage() {
               initialVer: verView === "all" ? "all" : String(verView),
               wps: wps.map(w => ({ id: w.id, subject: w.subject, description: w.description, statusId: w.statusId, priorityName: w.priorityName, assigneeName: w.assigneeName, typeName: w.typeName, parentName: w.parentName, spentTime: w.spentTime, estimatedTime: w.estimatedTime, updatedAt: w.updatedAt, createdAt: w.createdAt, versionId: w.versionId, versionName: w.versionName })),
               initialPeriod: periodMap[timeFilter] || "all",
+              // IET overlay fallback untuk Difficulty slide — trim ke 3 field biar snapshot tidak bengkak
+              ietOverlay: (() => { const o = {}; Object.keys(ietOverlay || {}).forEach((id) => { const e = ietOverlay[id] || {}; if (e.impact || e.effort || e.testing) o[String(id)] = { impact: e.impact || "", effort: e.effort || "", testing: e.testing || "" }; }); return o; })(),
               // category sync with Roadmap: manual override + active vocab maps (functions can't cross tabs)
               catOverride,
               catName: RM_CAT_NAME, catTier: RM_CAT_TIER, catOrder: RM_CAT_ORDER,
@@ -777,7 +806,7 @@ function TrackerPage() {
         const rowGrid = { display: "grid", gridTemplateColumns: "1fr 120px 96px 90px 80px 56px", alignItems: "start", gap: 10, padding: "9px 0", borderBottom: "1px solid " + DV2.BORDER, fontSize: 13, color: DV2.T1 };
         const taskRow = ({ wp, st, ver }, showCat) => {
           const pr = prioFromOp(wp.priorityName);
-          const diff = wpDifficulty(wp);
+          const diff = wpDifficulty(wp, ietOverlay);
           const open = !!mbOpen[wp.id];
           return (
             <div key={wp.id} style={rowGrid}>

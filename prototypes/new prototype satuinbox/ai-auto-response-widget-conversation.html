@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype — AI Auto Response (Widget + SatuInbox Conversation + Pengaturan)</title>
+<style>
+:root{
+  --accent:#2563EB; --accent-soft:#E8F0FE; --accent-deep:#1D4ED8;
+  --inbound:#F1F3F5; --surface:#FFFFFF; --bg:#F7F8FA;
+  --ink:#101828; --muted:#667085; --border:#E4E7EC;
+  --ok:#12B76A; --ok-soft:#E7F8F0; --warn:#F79009; --warn-soft:#FEF3E6; --err:#D92D20; --err-soft:#FEECEB;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --sans:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea,select{font-family:inherit;font-size:14px;color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:center;gap:16px;background:var(--surface);border-bottom:1px solid var(--border);padding:0 18px;height:54px;position:sticky;top:0;z-index:40}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px}
+.brand .logo{width:26px;height:26px;border-radius:7px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
+.brand small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.viewtabs{display:flex;gap:6px;margin-left:6px}
+.viewtabs .vt{padding:7px 14px;border-radius:8px;font-weight:600;font-size:13px;color:var(--muted)}
+.viewtabs .vt.active{background:var(--accent-soft);color:var(--accent-deep)}
+.topbar .spacer{flex:1}
+#dirtyPill{display:none;align-items:center;gap:6px;background:var(--warn-soft);color:#B54708;font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px}
+#dirtyPill.show{display:inline-flex}
+#dirtyPill .dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+
+/* ---------- demo stage ---------- */
+#viewDemo{display:flex;flex-direction:column;height:calc(100vh - 54px)}
+.povtabs{display:none;gap:6px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border)}
+.povtabs button{flex:1;padding:8px;border-radius:8px;font-weight:600;color:var(--muted);background:var(--bg)}
+.povtabs button.active{background:var(--accent-soft);color:var(--accent-deep)}
+.stage{flex:1;display:flex;min-height:0;position:relative}
+.pane{min-width:0;display:flex;flex-direction:column;min-height:0;position:relative}
+.pane-widget{flex:0 0 44%;background:#EEF1F5;border-right:1px solid var(--border)}
+.pane-agent{flex:1;background:var(--surface)}
+.pane-tag{display:block;text-align:center;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:#fff;border-bottom:1px solid var(--border);padding:5px 9px;flex:0 0 auto}
+
+/* bridge (signature) */
+#bridge{flex:0 0 54px;position:relative;background:linear-gradient(180deg,#fff,var(--bg));border-right:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+#bridge svg{width:100%;height:220px;overflow:visible}
+#bridge .bl{stroke:#C7CDD6;stroke-width:2;stroke-dasharray:4 5}
+#bridgeDot{fill:var(--accent);opacity:.28}
+#bridge.fire #bridgeDot{opacity:1;animation:travel 1s ease-in-out}
+#bridge.fire .bl{stroke:var(--accent);stroke-dasharray:none}
+@keyframes travel{from{transform:translateX(-18px)}to{transform:translateX(18px)}}
+.bridge-label{position:absolute;bottom:24px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);writing-mode:vertical-rl}
+
+/* ---------- widget pane ---------- */
+.wsite{flex:1;overflow:auto;padding:0 0 90px}
+.wsite-nav{display:flex;align-items:center;gap:18px;padding:12px 22px;background:#fff;border-bottom:1px solid var(--border)}
+.wsite-nav .wlogo{font-weight:800;font-size:15px}
+.wsite-nav a{color:var(--muted);font-size:12.5px;text-decoration:none}
+.wsite-hero{padding:26px 22px 10px}
+.wsite-hero h2{font-size:21px;line-height:1.25}
+.wsite-hero p{color:var(--muted);margin-top:6px;max-width:340px}
+.wsite-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px 22px}
+.wsite-foot{padding:18px 22px;color:var(--muted);font-size:11.5px;border-top:1px solid var(--border);margin-top:10px}
+.wsite-foot b{display:block;color:var(--ink);font-size:12px;margin-bottom:4px}
+.wcard{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px}
+.wcard .ph{height:56px;border-radius:7px;background:linear-gradient(135deg,#E8ECF2,#D6DCE5);margin-bottom:8px}
+.wcard b{font-size:12px}
+.wcard span{display:block;color:var(--muted);font-size:11px}
+
+/* widget chat */
+#launcher{position:absolute;right:18px;bottom:18px;width:52px;height:52px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(37,99,235,.35);z-index:20}
+#launcher .unread{position:absolute;top:-2px;right:-2px;width:14px;height:14px;background:#F04438;border:2px solid #fff;border-radius:50%}
+#wWindow{position:absolute;right:18px;bottom:82px;width:330px;max-width:calc(100% - 36px);height:470px;max-height:calc(100% - 110px);background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(16,24,40,.22);display:none;flex-direction:column;overflow:hidden;z-index:21}
+#wWindow.open{display:flex}
+.w-head{background:var(--accent);color:#fff;padding:13px 15px}
+.w-head b{font-size:14px}
+.w-head .st{display:flex;align-items:center;gap:6px;font-size:11.5px;opacity:.92;margin-top:2px}
+.w-head .st .d{width:7px;height:7px;border-radius:50%;background:#6CE9A6}
+.w-thread{flex:1;overflow:auto;padding:14px 12px;display:flex;flex-direction:column;gap:9px;background:#FAFBFC}
+.w-foot{border-top:1px solid var(--border);padding:9px 10px;background:#fff}
+.w-foot .row{display:flex;gap:8px;align-items:center}
+#wInput{flex:1;border:1px solid var(--border);border-radius:9px;padding:9px 11px;min-width:0}
+#wSend{width:36px;height:36px;border-radius:9px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 36px}
+#wEscalate{width:100%;margin-bottom:8px;border:1px solid var(--border);border-radius:9px;padding:8px;font-weight:600;font-size:12.5px;color:var(--accent-deep);background:#fff}
+#wEscalate:hover{background:var(--accent-soft)}
+#wBanner{display:none;margin:0 0 8px;padding:8px 10px;border-radius:9px;font-size:12px;font-weight:600}
+#wBanner.show{display:block}
+#wBanner.info{background:var(--accent-soft);color:var(--accent-deep)}
+#wBanner.warn{background:var(--warn-soft);color:#B54708}
+#wBanner.ok{background:var(--ok-soft);color:#027A48}
+
+/* bubbles (shared) */
+.msg{max-width:82%;padding:9px 12px;border-radius:12px;font-size:13px;position:relative}
+.msg .sender{font-size:10.5px;font-weight:700;margin-bottom:3px;display:flex;align-items:center;gap:5px}
+.msg .ts{font-size:9.5px;color:var(--muted);margin-top:4px;text-align:right}
+.msg .botbadge{display:inline-flex;align-items:center;gap:4px;background:var(--accent-soft);color:var(--accent-deep);padding:1px 7px;border-radius:99px;font-size:9.5px;font-weight:700}
+.msg.customer{align-self:flex-end;background:var(--accent-soft);color:var(--ink);border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:var(--inbound);border-bottom-left-radius:4px}
+.msg.agent{align-self:flex-start;background:#E6F4EA;border-bottom-left-radius:4px}
+.msg.sys{align-self:center;background:transparent;color:var(--muted);font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px dashed var(--border);max-width:92%;text-align:center}
+.typing{align-self:flex-start;background:var(--inbound);border-radius:12px;padding:10px 13px;display:flex;gap:4px}
+.typing i{width:6px;height:6px;border-radius:50%;background:#98A2B3;animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+.tick{color:var(--accent);font-size:10px;font-weight:700}
+
+/* ---------- agent pane (SatuInbox) ---------- */
+.agent-wrap{flex:1;display:flex;min-height:0;min-width:0}
+.rail{flex:0 0 52px;background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:6px}
+.rail-btn{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#667085}
+.rail-btn.active{background:var(--accent-soft);color:var(--accent-deep)}
+.rail-btn:hover{background:#F2F4F7}
+.inbox{flex:0 0 232px;min-width:0;overflow:hidden;border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;background:#FCFCFD}
+.inbox h3{font-size:13px;padding:12px 14px 8px}
+.inbox .search{margin:0 12px 8px;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px;color:var(--muted);background:#fff}
+.conv-row{display:flex;gap:9px;padding:10px 12px;cursor:pointer;border-left:3px solid transparent}
+.conv-row:hover{background:#F2F4F7}
+.conv-row.active{background:var(--accent-soft);border-left-color:var(--accent)}
+.conv-row .av{width:34px;height:34px;border-radius:9px;background:#D0D5DD;flex:0 0 34px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#475467}
+.conv-row.active .av{background:var(--accent);color:#fff}
+.conv-row .meta{min-width:0;flex:1}
+.conv-row .meta b{font-size:12.5px;display:block}
+.conv-row .meta span{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-row .time{font-size:10px;color:var(--muted);flex:0 0 auto;margin-left:auto;white-space:nowrap}
+.room{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
+.room-head{border-bottom:1px solid var(--border);padding:11px 16px;display:flex;align-items:center;gap:10px;background:#fff}
+.room-head .rh-name{font-weight:700;font-size:14px}
+.room-head .rh-sub{font-size:11px;color:var(--muted)}
+.room-head .spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px}
+.pill.ai{background:var(--accent-soft);color:var(--accent-deep)}
+.pill.off{background:#F2F4F7;color:var(--muted)}
+.pill.queue{background:var(--warn-soft);color:#B54708}
+.pill.done{background:var(--ok-soft);color:#027A48}
+.chip-model{font-family:var(--mono);font-size:10.5px;background:#F2F4F7;color:#475467;padding:4px 9px;border-radius:7px;border:1px solid var(--border);white-space:nowrap;flex:0 0 auto}
+.room-body{flex:1;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:9px;background:#fff}
+.room .msg{max-width:66%}
+.room .msg.customer{align-self:flex-start;background:var(--inbound);border-bottom-left-radius:4px}
+.room .msg.bot{align-self:flex-end;background:var(--accent-soft);border-bottom-right-radius:4px}
+.room .msg.agent{align-self:flex-end;background:var(--accent-soft);border-bottom-right-radius:4px}
+.room .msg.sys{align-self:center}
+#rBanner{display:none;margin:2px 0;padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:600;align-items:center;gap:10px}
+#rBanner.show{display:flex}
+#rBanner.info{background:var(--accent-soft);color:var(--accent-deep)}
+#rBanner .spacer{flex:1}
+.btn-sm{padding:6px 11px;border-radius:8px;font-size:12px;font-weight:700;border:1px solid var(--border);background:#fff}
+.btn-sm.danger{color:var(--err);border-color:#FDA29B}
+.btn-sm.solid{background:var(--accent);color:#fff;border-color:var(--accent)}
+#rContext{display:none;border:1px solid var(--border);border-radius:10px;padding:11px 13px;background:#FCFCFD}
+#rContext.show{display:block}
+#rContext .ct-head{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-bottom:7px}
+#rContext .ct-head .tag{font-family:var(--mono);font-size:10px;background:var(--accent-soft);color:var(--accent-deep);padding:2px 8px;border-radius:6px}
+#rContext pre{font-family:var(--mono);font-size:10.5px;color:#475467;white-space:pre-wrap;line-height:1.6}
+.sla-note{font-size:10.5px;color:var(--muted);text-align:center;padding:2px}
+.room-foot{border-top:1px solid var(--border);padding:10px 14px;display:flex;gap:9px;align-items:center;background:#fff}
+#rInput{flex:1;border:1px solid var(--border);border-radius:9px;padding:9px 11px;min-width:0}
+
+/* ---------- dock ---------- */
+#dock{position:absolute;left:14px;bottom:14px;background:rgba(255,255,255,.96);border:1px solid var(--border);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(16,24,40,.14);z-index:30;max-width:230px}
+#dock .dt{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+#dock .sc{display:flex;flex-wrap:wrap;gap:6px}
+#dock button{padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:600;border:1px solid var(--border);background:#fff}
+#dock button:hover{border-color:var(--accent);color:var(--accent-deep)}
+#dock button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+#dock .hint{font-size:10px;color:var(--muted);margin-top:7px;line-height:1.5}
+
+/* ---------- settings view ---------- */
+#viewSettings{display:none;overflow:auto;height:calc(100vh - 54px)}
+.set-wrap{max-width:880px;margin:0 auto;padding:22px 18px 120px}
+.set-crumb{font-size:12px;color:var(--muted);margin-bottom:4px}
+.set-title{font-size:20px;font-weight:800;margin-bottom:18px}
+.card{background:#fff;border:1px solid var(--border);border-radius:13px;padding:18px;margin-bottom:14px}
+.card h4{font-size:13px;font-weight:700;margin-bottom:3px}
+.card .help{font-size:12px;color:var(--muted);margin-bottom:13px}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.switch{position:relative;width:42px;height:24px;flex:0 0 42px}
+.switch input{opacity:0;width:100%;height:100%;margin:0;cursor:pointer;position:relative;z-index:2}
+.switch .tr{position:absolute;inset:0;background:#D0D5DD;border-radius:99px;transition:.15s}
+.switch input:checked + .tr{background:var(--accent)}
+.switch .kn{position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 3px rgba(16,24,40,.25)}
+.switch input:checked ~ .kn{transform:translateX(18px)}
+.mode-cards{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:14px}
+.mode-card{border:1.5px solid var(--border);border-radius:11px;padding:13px;cursor:pointer;background:#fff}
+.mode-card.sel{border-color:var(--accent);background:var(--accent-soft)}
+.mode-card .mt{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
+.mode-card .radio{width:15px;height:15px;border-radius:50%;border:2px solid #D0D5DD;flex:0 0 15px}
+.mode-card.sel .radio{border-color:var(--accent);border-width:4.5px}
+.mode-card .mh{font-size:11.5px;color:var(--muted);margin-top:5px}
+.usage-bar{height:9px;border-radius:99px;background:#EAECF0;overflow:hidden;position:relative}
+.usage-bar .fill{height:100%;background:var(--accent);border-radius:99px}
+.usage-bar .fill.warn{background:var(--warn)}
+.usage-row{display:flex;align-items:center;gap:12px;margin-top:11px}
+.usage-row .lbl{font-size:12px;color:var(--muted);min-width:180px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.field label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+.field input[type=text],.field input[type=password],.field input[type=number],.field select,.field textarea{width:100%;border:1px solid var(--border);border-radius:9px;padding:9px 11px;background:#fff}
+.field textarea{resize:vertical;min-height:112px}
+.field .err{color:var(--err);font-size:11.5px;font-weight:600;margin-top:5px;display:none}
+.field .err.show{display:block}
+.field .cnt{font-size:11px;color:var(--muted);text-align:right;margin-top:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#F2F4F7;border:1px solid var(--border);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600}
+.chip button{color:var(--muted);font-size:13px;line-height:1}
+/* knowledge sources */
+.dropzone{border:1.5px dashed var(--border);border-radius:11px;padding:16px;text-align:center;font-size:12px;color:var(--muted);cursor:pointer;background:#FCFCFD}
+.dropzone:hover,.dropzone:focus-visible{border-color:var(--accent);color:var(--accent-deep)}
+.dropzone b{color:var(--accent-deep)}
+.dropzone .dz-sub{font-size:10.5px;margin-top:4px}
+.src-list{margin-top:13px;display:flex;flex-direction:column;gap:8px}
+.src-row{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:9px 12px}
+.src-row .sname{font-weight:600;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:270px}
+.src-row .spages{font-size:11px;color:var(--muted);white-space:nowrap}
+.src-row .stype{font-family:var(--mono);font-size:9.5px;background:#F2F4F7;border:1px solid var(--border);padding:2px 7px;border-radius:6px;color:#475467;flex:0 0 auto}
+.badge{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;flex:0 0 auto}
+.badge.ok{background:var(--ok-soft);color:#027A48}
+.badge.busy{background:var(--accent-soft);color:var(--accent-deep)}
+.badge.err{background:var(--err-soft);color:var(--err)}
+.cite{margin-top:7px;padding-top:6px;border-top:1px dashed rgba(16,24,40,.16);font-family:var(--mono);font-size:9.5px;color:var(--muted)}
+.chip-input{border:1px dashed var(--border);border-radius:99px;padding:5px 12px;font-size:12px;width:150px}
+.status-line{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;margin-top:9px}
+.status-line.ok{color:#027A48}.status-line.err{color:var(--err)}.status-line.busy{color:var(--muted)}
+.masked-row{display:flex;align-items:center;gap:10px;margin-top:11px;padding:9px 12px;background:#F9FAFB;border:1px solid var(--border);border-radius:9px;font-family:var(--mono);font-size:12px}
+.masked-row .spacer{flex:1}
+#testOut{margin-top:11px;padding:11px 13px;border:1px solid var(--border);border-radius:9px;background:#FCFCFD;font-family:var(--mono);font-size:11px;color:#475467;white-space:pre-wrap;display:none}
+#testOut.show{display:block}
+.savebar{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:10px;background:rgba(247,248,250,.94);border-top:1px solid var(--border);padding:12px 2px;margin-top:6px;backdrop-filter:blur(4px)}
+.btn{padding:9px 18px;border-radius:9px;font-weight:700;font-size:13px}
+.btn.ghost{border:1px solid var(--border);background:#fff}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-deep)}
+
+/* dialogs + toast */
+.overlay{position:fixed;inset:0;background:rgba(16,24,40,.45);display:none;align-items:center;justify-content:center;z-index:80}
+.overlay.show{display:flex}
+.dlg{background:#fff;border-radius:14px;padding:22px;width:390px;max-width:92vw;box-shadow:0 24px 60px rgba(16,24,40,.3)}
+.dlg h3{font-size:16px;margin-bottom:8px}
+.dlg p{font-size:13px;color:var(--muted);margin-bottom:18px}
+.dlg .acts{display:flex;justify-content:flex-end;gap:9px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;transition:.25s;z-index:90}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+}
+@media (max-width: 980px){
+  .povtabs{display:flex}
+  .stage{flex-direction:column}
+  .pane-widget,.pane-agent{flex:1 1 auto;display:none}
+  .stage.pov-widget .pane-widget{display:flex}
+  .stage.pov-agent .pane-agent{display:flex}
+  #bridge{display:none}
+  .inbox{display:none}
+  .mode-cards,.grid2{grid-template-columns:1fr}
+  #dock{left:10px;right:10px;max-width:none}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+    <div>SatuInbox <small>Prototype — AI Auto Response 24/7</small></div>
+  </div>
+  <div class="viewtabs">
+    <button class="vt active" data-view="demo" onclick="setView('demo')">Demo (2 POV)</button>
+    <button class="vt" data-view="settings" onclick="setView('settings')">Pengaturan AI</button>
+  </div>
+  <div class="spacer"></div>
+  <div id="dirtyPill"><span class="dot"></span>Perubahan belum disimpan</div>
+</div>
+
+<!-- ======================= DEMO VIEW ======================= -->
+<div id="viewDemo">
+  <div class="povtabs">
+    <button class="active" data-pov="widget" onclick="setPov('widget')">POV Widget (Customer)</button>
+    <button data-pov="agent" onclick="setPov('agent')">POV SatuInbox (Agent)</button>
+  </div>
+  <div class="stage" id="stage">
+
+    <!-- ---------- WIDGET PANE ---------- -->
+    <div class="pane pane-widget" id="paneWidget">
+      <div class="pane-tag" style="left:12px">POV Widget · Customer</div>
+      <div class="wsite">
+        <div class="wsite-nav">
+          <div class="wlogo">Toko Dummy</div>
+          <a href="#" onclick="return false">Beranda</a>
+          <a href="#" onclick="return false">Produk</a>
+          <a href="#" onclick="return false">Lacak Pesanan</a>
+        </div>
+        <div class="wsite-hero">
+          <h2>Belanja mudah, kirim cepat.</h2>
+          <p>Butuh bantuan? Chat kami kapan saja — tersedia 24 jam.</p>
+        </div>
+        <div class="wsite-grid">
+          <div class="wcard"><div class="ph"></div><b>Sepatu Harian</b><span>Rp 329.000</span></div>
+          <div class="wcard"><div class="ph"></div><b>Tas Kanvas</b><span>Rp 189.000</span></div>
+          <div class="wcard"><div class="ph"></div><b>Botol Minum</b><span>Rp 99.000</span></div>
+        </div>
+        <div class="wsite-foot">
+          <b>© 2026 Toko Dummy</b>
+          Bantuan · Lacak Pesanan · Kebijakan Privasi · Syarat &amp; Ketentuan
+        </div>
+      </div>
+
+      <button id="launcher" onclick="toggleWidget()" aria-label="Buka chat">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span class="unread" id="launcherDot"></span>
+      </button>
+
+      <div id="wWindow" class="open" role="dialog" aria-label="Chat widget">
+        <div class="w-head">
+          <b>Toko Dummy</b>
+          <div class="st"><span class="d"></span><span id="wStatus">AI siap membantu 24/7</span></div>
+        </div>
+        <div class="w-thread" id="wThread"></div>
+        <div class="w-foot">
+          <div id="wBanner"></div>
+          <button id="wEscalate" onclick="escalate('diminta customer')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:5px"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+            Hubungi agent
+          </button>
+          <div class="row">
+            <input id="wInput" placeholder="Tulis pesan…" autocomplete="off"
+              onkeydown="if(event.key==='Enter'){sendCustomer()}">
+            <button id="wSend" onclick="sendCustomer()" aria-label="Kirim">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- BRIDGE ---------- -->
+    <div id="bridge" aria-hidden="true">
+      <svg viewBox="0 0 54 220" preserveAspectRatio="none">
+        <line class="bl" x1="6" y1="110" x2="48" y2="110"/>
+        <circle id="bridgeDot" cx="27" cy="110" r="5"/>
+      </svg>
+      <div class="bridge-label">handoff</div>
+    </div>
+
+    <!-- ---------- AGENT PANE ---------- -->
+    <div class="pane pane-agent" id="paneAgent">
+      <div class="pane-tag" style="right:12px">POV SatuInbox · Agent</div>
+      <div class="agent-wrap">
+        <div class="rail">
+          <button class="rail-btn active" title="Percakapan"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+          <button class="rail-btn" title="Tiket" onclick="toast('Di luar scope prototype')"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-6z"/></svg></button>
+          <button class="rail-btn" title="Kontak" onclick="toast('Di luar scope prototype')"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></button>
+          <div style="flex:1"></div>
+          <button class="rail-btn" title="Pengaturan AI" onclick="setView('settings')"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        </div>
+
+        <div class="inbox">
+          <h3>Percakapan</h3>
+          <div class="search">Cari di Inbox</div>
+          <div class="conv-row active">
+            <div class="av">RW</div>
+            <div class="meta"><b>Rina Wijaya</b><span id="inboxSnippet">—</span></div>
+            <div class="time">14:05</div>
+          </div>
+          <div class="conv-row" onclick="toast('Hanya conversation demo yang interaktif')">
+            <div class="av">BS</div>
+            <div class="meta"><b>Budi Santoso</b><span>Terima kasih infonya!</span></div>
+            <div class="time">13:22</div>
+          </div>
+          <div class="conv-row" onclick="toast('Hanya conversation demo yang interaktif')">
+            <div class="av">AN</div>
+            <div class="meta"><b>Ayu Ningsih</b><span>Bisa kirim ke alamat baru?</span></div>
+            <div class="time">12:41</div>
+          </div>
+          <div class="conv-row" onclick="toast('Hanya conversation demo yang interaktif')">
+            <div class="av">DP</div>
+            <div class="meta"><b>Doni Pratama</b><span>Ok ditunggu ya</span></div>
+            <div class="time">11:50</div>
+          </div>
+          <div class="conv-row" onclick="toast('Hanya conversation demo yang interaktif')">
+            <div class="av">SL</div>
+            <div class="meta"><b>Sari Lestari</b><span>Mau tanya stok</span></div>
+            <div class="time">10:33</div>
+          </div>
+        </div>
+
+        <div class="room">
+          <div class="room-head">
+            <div>
+              <div class="rh-name">Rina Wijaya</div>
+              <div class="rh-sub">Widget · Tim Dukungan</div>
+            </div>
+            <div class="spacer"></div>
+            <span class="chip-model" id="chipModel">Managed · GPT-4o mini</span>
+            <span class="pill ai" id="rPill">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="14" r="1" fill="currentColor"/><circle cx="15" cy="14" r="1" fill="currentColor"/></svg>
+              Ditangani AI
+            </span>
+          </div>
+          <div class="room-body" id="rThread"></div>
+          <div style="padding:0 18px 8px">
+            <div id="rBanner">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              <span id="rBannerText">Percakapan dialihkan ke agent</span>
+              <div class="spacer"></div>
+              <button class="btn-sm danger" id="btnEndAi" onclick="endAi()">Akhiri AI</button>
+            </div>
+            <div id="rContext">
+              <div class="ct-head">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                Konteks AI
+                <span class="tag" id="ctxTag">—</span>
+              </div>
+              <pre id="ctxBody"></pre>
+            </div>
+            <div class="sla-note">Pesan AI tidak dihitung sebagai respons SLA maupun kinerja agent.</div>
+          </div>
+          <div class="room-foot">
+            <input id="rInput" placeholder="Balas sebagai agent…" autocomplete="off"
+              onkeydown="if(event.key==='Enter'){sendAgent()}">
+            <button class="btn-sm solid" onclick="sendAgent()">Kirim</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- DOCK ---------- -->
+    <div id="dock">
+      <div class="dt">Demo Skenario</div>
+      <div class="sc">
+        <button id="scNormal" onclick="runScenario('normal')">Normal</button>
+        <button id="scGuardrail" onclick="runScenario('guardrail')">Guardrail</button>
+        <button id="scEsc" onclick="runScenario('escalation')">Eskalasi</button>
+        <button id="scError" onclick="runScenario('error')">AI error</button>
+        <button id="scDocs" onclick="runScenario('docs')">Docs</button>
+        <button id="scOut" onclick="runScenario('out')">Luar docs</button>
+        <button onclick="resetDemo()">Reset</button>
+      </div>
+      <div class="hint">Interaktif: ketik di widget, tekan “Hubungi agent”, lalu balas sebagai agent di pane kanan.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= SETTINGS VIEW ======================= -->
+<div id="viewSettings">
+  <div class="set-wrap">
+    <div class="set-crumb">Pengaturan › AI Auto Response</div>
+    <div class="set-title">AI Auto Response</div>
+
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <h4>Aktifkan AI Auto Response</h4>
+          <div class="help">AI menjawab customer secara otomatis 24/7 dan mengalihkan ke agent saat diperlukan.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="setToggle" onchange="onToggleEnabled(this.checked)"><span class="tr"></span><span class="kn"></span></label>
+      </div>
+    </div>
+
+    <div class="card" id="cardKey">
+      <h4>Key Model</h4>
+      <div class="help">Pilih sumber key model LLM untuk tenant Anda.</div>
+      <div class="mode-cards">
+        <div class="mode-card" id="modeManaged" onclick="pickMode('managed')" tabindex="0" onkeydown="if(event.key==='Enter'){pickMode('managed')}">
+          <div class="mt"><span class="radio"></span>Gunakan key SatuInbox</div>
+          <div class="mh">Biaya dikelola SatuInbox, tersedia batas pemakaian.</div>
+        </div>
+        <div class="mode-card" id="modeByok" onclick="pickMode('byok')" tabindex="0" onkeydown="if(event.key==='Enter'){pickMode('byok')}">
+          <div class="mt"><span class="radio"></span>Bring your own key</div>
+          <div class="mh">Gunakan API key provider Anda sendiri.</div>
+        </div>
+      </div>
+
+      <div id="managedPanel">
+        <div class="usage-row">
+          <div class="lbl">Pemakaian periode ini</div>
+          <div class="usage-bar" style="flex:1"><div class="fill" id="usageFill" style="width:34%"></div></div>
+          <b id="usageText" style="font-size:12px">34%</b>
+        </div>
+        <div class="grid2" style="margin-top:12px">
+          <div class="field">
+            <label>Batas harian (respons)</label>
+            <input type="text" value="500" readonly style="background:#F9FAFB">
+          </div>
+          <div class="field">
+            <label>Alert saat mencapai</label>
+            <select id="alertPct" onchange="markDirty()">
+              <option value="50">50%</option>
+              <option value="80" selected>80%</option>
+              <option value="90">90%</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="byokPanel" style="display:none">
+        <div class="grid2">
+          <div class="field">
+            <label>Provider</label>
+            <select id="byokProvider" onchange="onProviderChange()">
+              <option value="openai">OpenAI</option>
+              <option value="openai_compatible">OpenAI-compatible endpoint</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Model</label>
+            <select id="byokModel" onchange="markDirty()">
+              <option>gpt-4o</option>
+              <option>gpt-4o-mini</option>
+              <option>llama-3.3-70b</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" id="fieldBase" style="display:none;margin-top:11px">
+          <label>Base URL (endpoint compatible)</label>
+          <input type="text" id="byokBase" placeholder="https://api.example.com/v1" onchange="markDirty()">
+        </div>
+        <div class="field" style="margin-top:11px">
+          <label>API key</label>
+          <div class="row-between">
+            <input type="password" id="byokKey" placeholder="sk-…" oninput="markDirty()" style="flex:1">
+            <button class="btn-sm" id="btnTestKey" onclick="testKey()" style="margin-left:9px;white-space:nowrap">Uji key</button>
+          </div>
+          <div class="err" id="keyErr">Format API key tidak valid untuk provider terpilih.</div>
+          <div class="status-line" id="keyStatus"></div>
+          <div class="masked-row" id="maskedRow" style="display:none">
+            <span id="maskedKey">sk-...abc1</span>
+            <span class="spacer"></span>
+            <span class="pill done" style="font-size:10px">Terverifikasi</span>
+            <button class="btn-sm" onclick="document.getElementById('byokKey').value='';document.getElementById('byokKey').focus();markDirty()">Ganti key</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="cardKnowledge">
+      <div class="row-between">
+        <div>
+          <h4>Sumber Pengetahuan</h4>
+          <div class="help">AI menjawab berdasarkan dokumentasi Anda (tautan atau berkas PDF/DOC). Tidak ditemukan di docs = AI menawarkan agent.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="setGrounding" onchange="onGrounding(this.checked)"><span class="tr"></span><span class="kn"></span></label>
+      </div>
+      <div class="grid2" style="margin-top:13px">
+        <div class="field">
+          <label>Tambah tautan dokumentasi</label>
+          <div class="row-between">
+            <input type="text" id="srcUrl" placeholder="https://docs.tokodummy.com/…" style="flex:1">
+            <button class="btn-sm solid" onclick="addSourceUrl()" style="margin-left:9px">Tambah</button>
+          </div>
+          <div class="err" id="srcUrlErr">URL harus http/https dan bukan alamat internal.</div>
+        </div>
+        <div class="field">
+          <label>Upload berkas</label>
+          <div class="dropzone" id="dropzone" tabindex="0" onclick="simulateUpload()" onkeydown="if(event.key==='Enter'){simulateUpload()}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div style="margin-top:5px">Seret berkas ke sini atau <b>klik untuk memilih</b></div>
+            <div class="dz-sub">PDF, DOCX, DOC · maks 20MB / 300 halaman</div>
+          </div>
+        </div>
+      </div>
+      <div class="src-list" id="srcList"></div>
+      <div class="help" style="margin:11px 0 0">PDF hasil scan (tanpa lapisan teks) tidak didukung — OCR menyusul. Sitasi tampil ke customer: "Sumber: …".</div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h4>Guardrail</h4>
+        <div class="help">Batasi cakupan jawaban AI agar tetap aman.</div>
+        <div class="field">
+          <label>Persona / instruksi</label>
+          <textarea id="persona" maxlength="2000" oninput="updateCnt();markDirty()">Anda adalah asisten Toko Dummy. Jawab singkat, sopan, dalam bahasa customer. Jangan membahas refund, perubahan harga, atau hal di luar pesanan. Jika tidak yakin, tawarkan agent.</textarea>
+          <div class="cnt"><span id="personaCnt">0</span>/2000</div>
+        </div>
+        <div class="field" style="margin-top:8px">
+          <label>Maks percakapan AI (turns)</label>
+          <input type="number" id="maxTurns" value="10" min="1" max="50" onchange="clampTurns();markDirty()">
+        </div>
+        <div class="field" style="margin-top:11px">
+          <label>Topik terlarang</label>
+          <div class="chips" id="topicChips"></div>
+          <input class="chip-input" id="topicInput" placeholder="+ tambah, tekan Enter"
+            onkeydown="if(event.key==='Enter'){addChip('topic')}">
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Eskalasi</h4>
+        <div class="help">Kapan percakapan dialihkan ke agent manusia.</div>
+        <div class="field">
+          <label>Keyword eskalasi</label>
+          <div class="chips" id="kwChips"></div>
+          <input class="chip-input" id="kwInput" placeholder="+ tambah, tekan Enter"
+            onkeydown="if(event.key==='Enter'){addChip('kw')}">
+        </div>
+        <div class="row-between" style="margin-top:15px">
+          <div>
+            <b style="font-size:12.5px">Tombol “Hubungi agent” di widget</b>
+            <div class="help" style="margin:2px 0 0">Tampil permanen di bawah chat widget.</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="setWidgetBtn" checked onchange="onWidgetBtn(this.checked)"><span class="tr"></span><span class="kn"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>Uji coba AI</h4>
+      <div class="help">Coba respons AI tanpa mengirim ke customer. Mode uji coba — tidak terkirim ke customer.</div>
+      <div class="row-between">
+        <input id="testInput" placeholder="Tulis pesan uji…" style="flex:1;border:1px solid var(--border);border-radius:9px;padding:9px 11px"
+          onkeydown="if(event.key==='Enter'){testAi()}">
+        <button class="btn-sm solid" onclick="testAi()" style="margin-left:9px">Kirim uji</button>
+      </div>
+      <div id="testOut"></div>
+    </div>
+
+    <div class="savebar">
+      <button class="btn ghost" onclick="cancelSettings()">Batal</button>
+      <button class="btn primary" onclick="saveSettings()">Simpan perubahan</button>
+    </div>
+  </div>
+</div>
+
+<!-- dialogs -->
+<div class="overlay" id="dlgMode">
+  <div class="dlg" role="dialog" aria-modal="true">
+    <h3>Ganti mode key?</h3>
+    <p>Riwayat usage tidak terhapus. Percakapan berjalan akan selesai dengan mode lama.</p>
+    <div class="acts">
+      <button class="btn ghost" onclick="closeDlg('dlgMode')">Batal</button>
+      <button class="btn primary" onclick="confirmMode()">Ganti</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="dlgDirty">
+  <div class="dlg" role="dialog" aria-modal="true">
+    <h3>Perubahan belum disimpan</h3>
+    <p>Perubahan pada pengaturan AI belum disimpan.</p>
+    <div class="acts">
+      <button class="btn ghost" onclick="leaveWithoutSaving()">Keluar tanpa menyimpan</button>
+      <button class="btn primary" onclick="closeDlg('dlgDirty')">Tetap di halaman</button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+/* =====================================================================
+   State — satu object, semua render dari state (sinkron by construction)
+   ===================================================================== */
+var S = {
+  view:'demo', pov:'widget',
+  scenario:'normal', phase:'ai', turns:0, escalationReason:null,
+  typing:false, clock:14*60+2, loggedBotEvent:false,
+  messages:[],
+  settings:null, saved:null, dirty:false, pendingMode:null,
+  keyVerified:false
+};
+
+function defaultSettings(){
+  return {
+    enabled:true, keyMode:'managed',
+    byok:{provider:'openai', keySet:false, verified:false, baseUrl:'', model:'gpt-4o'},
+    managed:{usagePct:34, capDaily:500, alertPct:80},
+    persona:'Anda adalah asisten Toko Dummy. Jawab singkat, sopan, dalam bahasa customer. Jangan membahas refund, perubahan harga, atau hal di luar pesanan. Jika tidak yakin, tawarkan agent.',
+    maxTurns:10,
+    bannedTopics:['refund','harga','kebijakan'],
+    escalationKeywords:['agent','cs','bicara dengan manusia'],
+    widgetButton:true,
+    grounding:false
+  };
+}
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+S.settings = defaultSettings();
+S.saved = clone(S.settings);
+
+/* ---------- helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtClock(m){ var h=Math.floor(m/60)%24, mm=m%60; return (h<10?'0':'')+h+':'+(mm<10?'0':'')+mm; }
+function toast(t){ var el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove('show');},2200); }
+function closeDlg(id){ $(id).classList.remove('show'); }
+
+/* =====================================================================
+   Demo engine
+   ===================================================================== */
+function push(from,text,cite){
+  S.clock += 1;
+  S.messages.push({from:from,text:text,ts:fmtClock(S.clock),cite:cite||null});
+  if(from==='customer'||from==='agent'){ S.turns++; }
+  render();
+}
+
+function runScenario(name){
+  resetDemo();
+  S.scenario = name;
+  $('scNormal').classList.toggle('active',name==='normal');
+  $('scGuardrail').classList.toggle('active',name==='guardrail');
+  $('scEsc').classList.toggle('active',name==='escalation');
+  $('scError').classList.toggle('active',name==='error');
+  $('scDocs').classList.toggle('active',name==='docs');
+  $('scOut').classList.toggle('active',name==='out');
+  if(name==='normal'){
+    push('customer','Halo, pesanan saya #INV-2048 sudah sampai mana ya?');
+    botReply('Pesanan #INV-2048 sedang dalam perjalanan dan diperkirakan tiba besok. Ada lagi yang bisa saya bantu?');
+  }else if(name==='guardrail'){
+    push('customer','Saya minta refund untuk pesanan saya dong');
+    botReply(guardrailText());
+  }else if(name==='escalation'){
+    push('customer','Halo, saya mau tanya soal pesanan saya');
+    botReply('Tentu, dengan senang hati. Pesanan Anda sedang diproses. Ada yang bisa saya bantu?');
+    setTimeout(function(){ escalate('diminta customer'); }, 1400);
+  }else if(name==='error'){
+    push('customer','Bisa bantu saya cek invoice saya?');
+    setTimeout(function(){ aiError(); }, 1000);
+  }else if(name==='docs'){
+    S.settings.grounding = true; syncSettingsForm();
+    push('customer','Berapa lama estimasi pengiriman reguler?');
+    botReply('Estimasi pengiriman reguler 2–3 hari kerja untuk Jawa dan 3–5 hari kerja untuk luar Jawa. Pengiriman express tersedia 1 hari kerja.', 'Sumber: Panduan Pengiriman — docs.tokodummy.com · Panduan Produk.pdf hlm. 12');
+  }else if(name==='out'){
+    S.settings.grounding = true; syncSettingsForm();
+    push('customer','Apakah bisa bayar dengan cryptocurrency?');
+    botReply('Saya tidak menemukan informasi itu di dokumentasi kami. Saya bisa menghubungkan Anda dengan agent kami untuk hal ini — tekan “Hubungi agent” atau ketik “agent”.');
+  }
+}
+
+function resetDemo(){
+  S.phase = S.settings.enabled ? 'ai' : 'inactive';
+  S.turns = 0; S.escalationReason = null; S.typing = false;
+  S.loggedBotEvent = false; S.messages = [];
+  render();
+}
+
+function guardrailText(){
+  var topic = (S.settings.bannedTopics[0]||'topik ini');
+  return 'Maaf, saya tidak bisa membahas hal terkait ' + topic + '. Saya bisa menghubungkan Anda dengan agent kami untuk hal ini — tekan “Hubungi agent” atau ketik “agent”.';
+}
+
+function botReply(text, cite){
+  S.typing = true; render();
+  setTimeout(function(){
+    S.typing = false;
+    push('bot', text, cite);
+    if(!S.loggedBotEvent){ S.loggedBotEvent = true; }
+  }, 700);
+}
+
+function sendCustomer(){
+  var el = $('wInput'); var text = el.value.trim();
+  if(!text) return;
+  el.value = '';
+  push('customer', text);
+  if(S.phase !== 'ai'){
+    return; /* menunggu agent — AI tidak menjawab */
+  }
+  var low = text.toLowerCase();
+  var isKw = S.settings.escalationKeywords.some(function(k){ return low.indexOf(k.toLowerCase())>=0; });
+  if(isKw){ setTimeout(function(){ escalate('diminta customer'); }, 400); return; }
+  var isBanned = S.settings.bannedTopics.some(function(t){ return low.indexOf(t.toLowerCase())>=0; });
+  if(isBanned){ botReply(guardrailText()); return; }
+  if(S.settings.grounding){
+    var g = groundedAnswerFor(text);
+    if(g){ botReply(g.t, g.c); }
+    else { botReply('Saya tidak menemukan informasi itu di dokumentasi kami. Saya bisa menghubungkan Anda dengan agent kami untuk hal ini — tekan “Hubungi agent” atau ketik “agent”.'); }
+    return;
+  }
+  botReply('Baik, saya coba bantu ya. ' + genericAnswer());
+}
+function groundedAnswerFor(text){
+  var low = text.toLowerCase();
+  if(/kirim|pengiriman|estimasi|sampai|lama/.test(low)){
+    return {t:'Estimasi pengiriman reguler 2–3 hari kerja untuk Jawa dan 3–5 hari kerja untuk luar Jawa. Pengiriman express tersedia 1 hari kerja.',
+            c:'Sumber: Panduan Pengiriman — docs.tokodummy.com · Panduan Produk.pdf hlm. 12'};
+  }
+  if(/retur|kembali|tukar/.test(low)){
+    return {t:'Pengajuan retur dapat dilakukan maksimal 7 hari setelah barang diterima, dengan syarat barang belum dipakai.',
+            c:'Sumber: FAQ Retur.docx'};
+  }
+  return null;
+}
+function genericAnswer(){
+  if(S.scenario==='normal') return 'Bisa saya bantu cek status pesanan, estimasi pengiriman, atau informasi toko.';
+  if(S.scenario==='error') return 'Bisa saya bantu cek status pesanan atau informasi toko.';
+  return 'Untuk informasi lebih lanjut, saya bisa menghubungkan Anda dengan agent.';
+}
+
+function aiError(){
+  push('sys','Respons AI gagal diproses — pesan diteruskan ke antrean agent.');
+  S.phase = 'queued'; S.escalationReason = 'AI error (fail-safe)';
+  fireBridge();
+  render();
+}
+
+function escalate(reason){
+  if(S.phase==='escalated'||S.phase==='human'||S.phase==='ended') return;
+  if(S.phase==='inactive'){ toast('AI nonaktif — pesan sudah di antrean agent'); return; }
+  S.phase = 'escalated';
+  S.escalationReason = reason;
+  push('sys','Percakapan dialihkan ke agent oleh AI.');
+  fireBridge();
+  render();
+}
+
+function endAi(){
+  S.phase = 'ended';
+  push('sys','AI dihentikan manual oleh agent.');
+  render();
+}
+
+function sendAgent(){
+  var el = $('rInput'); var text = el.value.trim();
+  if(!text) return;
+  el.value = '';
+  if(S.phase==='escalated'||S.phase==='queued'){
+    S.phase = 'human';
+    push('sys','Agent mengambil alih percakapan — AI berhenti.');
+  }
+  push('agent', text);
+}
+
+function fireBridge(){
+  var b = $('bridge');
+  b.classList.remove('fire');
+  void b.offsetWidth;
+  b.classList.add('fire');
+  setTimeout(function(){ b.classList.remove('fire'); }, 1400);
+}
+
+/* =====================================================================
+   Render
+   ===================================================================== */
+function render(){
+  /* ---- widget thread ---- */
+  var wt = $('wThread'); wt.innerHTML = '';
+  S.messages.forEach(function(m){
+    if(m.from==='sys'){
+      wt.insertAdjacentHTML('beforeend','<div class="msg sys">'+esc(m.text)+'</div>');
+      return;
+    }
+    var cls = m.from==='customer' ? 'customer' : (m.from==='bot' ? 'bot' : 'agent');
+    var sender = m.from==='customer' ? 'Anda' : (m.from==='bot' ? '<span class="botbadge">SatuInbox Bot</span>' : '<span class="botbadge" style="background:#E6F4EA;color:#027A48">Agent</span>');
+    var tick = m.from==='customer' ? ' <span class="tick">✓✓</span>' : '';
+    wt.insertAdjacentHTML('beforeend',
+      '<div class="msg '+cls+'"><div class="sender">'+sender+'</div>'+esc(m.text)+(m.cite?'<div class="cite">'+esc(m.cite)+'</div>':'')+'<div class="ts">'+m.ts+tick+'</div></div>');
+  });
+  if(S.typing){ wt.insertAdjacentHTML('beforeend','<div class="typing"><i></i><i></i><i></i></div>'); }
+  wt.scrollTop = wt.scrollHeight;
+
+  /* widget banner + escalate button visibility */
+  var wb = $('wBanner');
+  wb.className = ''; wb.textContent = '';
+  if(!S.settings.enabled){
+    wb.className = 'show warn';
+    wb.textContent = 'AI nonaktif — pesan Anda masuk antrean agent.';
+    $('wStatus').textContent = 'Di luar jam — antrean agent';
+  }else if(S.phase==='escalated'||S.phase==='queued'){
+    wb.className = 'show info';
+    wb.textContent = S.phase==='queued'
+      ? 'AI tidak dapat menjawab saat ini — pesan Anda diteruskan ke agent.'
+      : 'Dialihkan ke agent — Anda dalam antrean.';
+    $('wStatus').textContent = 'Menunggu agent…';
+  }else if(S.phase==='human'){
+    wb.className = 'show ok';
+    wb.textContent = 'Agent telah bergabung dalam percakapan.';
+    $('wStatus').textContent = 'Ditangani agent';
+  }else if(S.phase==='ended'){
+    wb.className = 'show ok';
+    wb.textContent = 'Percakapan ditangani agent.';
+    $('wStatus').textContent = 'Ditangani agent';
+  }else{
+    $('wStatus').textContent = 'AI siap membantu 24/7';
+  }
+  $('wEscalate').style.display = (S.settings.widgetButton && S.phase==='ai') ? '' : 'none';
+  $('launcherDot').style.display = S.messages.length ? 'none' : '';
+
+  /* ---- room thread ---- */
+  var rt = $('rThread'); rt.innerHTML = '';
+  S.messages.forEach(function(m){
+    if(m.from==='sys'){
+      rt.insertAdjacentHTML('beforeend','<div class="msg sys">'+esc(m.text)+'</div>');
+      return;
+    }
+    var cls = m.from==='customer' ? 'customer' : (m.from==='bot' ? 'bot' : 'agent');
+    var sender = m.from==='customer' ? 'Rina Wijaya' : (m.from==='bot' ? '<span class="botbadge">SatuInbox Bot</span>' : 'Anda (Agent)');
+    var tick = m.from!=='customer' ? ' <span class="tick">✓✓</span>' : '';
+    rt.insertAdjacentHTML('beforeend',
+      '<div class="msg '+cls+'"><div class="sender">'+sender+'</div>'+esc(m.text)+(m.cite?'<div class="cite">'+esc(m.cite)+'</div>':'')+'<div class="ts">'+m.ts+tick+'</div></div>');
+  });
+  if(S.typing){ rt.insertAdjacentHTML('beforeend','<div class="typing"><i></i><i></i><i></i></div>'); }
+  rt.scrollTop = rt.scrollHeight;
+
+  /* room pill */
+  var pill = $('rPill');
+  if(!S.settings.enabled){ pill.className='pill off'; pill.textContent='AI nonaktif'; }
+  else if(S.phase==='ai'){ pill.className='pill ai'; pill.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M8 4h8"/></svg> Ditangani AI'; }
+  else if(S.phase==='escalated'||S.phase==='queued'){ pill.className='pill queue'; pill.textContent='Antrean agent'; }
+  else if(S.phase==='human'){ pill.className='pill done'; pill.textContent='Agent aktif'; }
+  else if(S.phase==='ended'){ pill.className='pill done'; pill.textContent='AI berhenti'; }
+
+  /* chip model */
+  $('chipModel').textContent = S.settings.keyMode==='managed' ? 'Managed · GPT-4o mini' : ('BYOK · ' + S.settings.byok.model);
+
+  /* room banner + context */
+  var rb = $('rBanner'), rc = $('rContext');
+  if(S.phase==='escalated'||S.phase==='queued'){
+    rb.className = 'show info';
+    $('rBannerText').textContent = S.phase==='queued'
+      ? 'AI gagal — percakapan masuk antrean agent (fail-safe).'
+      : 'Percakapan dialihkan ke agent oleh AI.';
+    $('btnEndAi').style.display = '';
+    rc.className = 'show';
+    $('ctxTag').textContent = S.escalationReason||'—';
+    $('ctxBody').textContent =
+      'Topik   : ' + topicOf() + '\n' +
+      'Turns   : ' + S.turns + '\n' +
+      'Alasan  : ' + (S.escalationReason||'—') + '\n' +
+      'Ringkasan 3 turn terakhir:\n' + lastLines(3);
+  }else if(S.phase==='human'||S.phase==='ended'){
+    rb.className = 'show info';
+    $('rBannerText').textContent = S.phase==='human' ? 'Agent mengambil alih — AI berhenti.' : 'AI dihentikan — percakapan ditangani agent.';
+    $('btnEndAi').style.display = 'none';
+    rc.className = 'show';
+  }else{
+    rb.className = ''; rc.className = '';
+  }
+
+  /* inbox snippet */
+  var last = S.messages[S.messages.length-1];
+  $('inboxSnippet').textContent = last ? last.text : '—';
+
+  /* settings-derived UI */
+  $('wEscalate').style.display = (S.settings.widgetButton && S.phase==='ai' && S.settings.enabled) ? '' : 'none';
+}
+function topicOf(){
+  var c = S.messages.filter(function(m){return m.from==='customer';})[0];
+  return c ? c.text.slice(0,42) : '—';
+}
+function lastLines(n){
+  return S.messages.slice(-n).map(function(m){
+    var who = m.from==='customer'?'Customer':(m.from==='bot'?'Bot':'Agent');
+    return '  ['+who+'] '+m.text.slice(0,54);
+  }).join('\n');
+}
+
+/* =====================================================================
+   View / POV switching
+   ===================================================================== */
+function setView(v){
+  if(v===S.view) return;
+  if(S.dirty && v!=='settings'){
+    S.pendingMode = v;
+    $('dlgDirty').classList.add('show');
+    return;
+  }
+  S.view = v;
+  $('viewDemo').style.display = v==='demo' ? 'flex' : 'none';
+  $('viewSettings').style.display = v==='settings' ? 'block' : 'none';
+  Array.prototype.forEach.call(document.querySelectorAll('.viewtabs .vt'), function(b){
+    b.classList.toggle('active', b.getAttribute('data-view')===v);
+  });
+}
+function leaveWithoutSaving(){
+  closeDlg('dlgDirty');
+  S.settings = clone(S.saved);
+  syncSettingsForm();
+  setDirty(false);
+  var v = S.pendingMode || 'demo';
+  S.pendingMode = null;
+  S.view = '';
+  setView(v);
+}
+function setPov(p){
+  S.pov = p;
+  $('stage').className = 'stage pov-'+p;
+  Array.prototype.forEach.call(document.querySelectorAll('.povtabs button'), function(b){
+    b.classList.toggle('active', b.getAttribute('data-pov')===p);
+  });
+}
+function toggleWidget(){
+  $('wWindow').classList.toggle('open');
+  $('launcherDot').style.display = 'none';
+}
+
+/* =====================================================================
+   Settings logic
+   ===================================================================== */
+function setDirty(d){
+  S.dirty = d;
+  $('dirtyPill').classList.toggle('show', d);
+}
+function markDirty(){ setDirty(true); }
+
+function onToggleEnabled(v){
+  S.settings.enabled = v;
+  markDirty();
+  if(!v){ S.phase = 'inactive'; }
+  else if(S.phase==='inactive'){ S.phase = 'ai'; }
+  render();
+}
+
+function pickMode(mode){
+  if(mode===S.settings.keyMode) return;
+  S.pendingMode = mode;
+  $('dlgMode').classList.add('show');
+}
+function confirmMode(){
+  closeDlg('dlgMode');
+  S.settings.keyMode = S.pendingMode;
+  S.pendingMode = null;
+  syncSettingsForm();
+  markDirty();
+  render();
+}
+
+function onProviderChange(){
+  var p = $('byokProvider').value;
+  S.settings.byok.provider = p;
+  $('fieldBase').style.display = p==='openai_compatible' ? 'block' : 'none';
+  markDirty();
+}
+
+function testKey(){
+  var key = $('byokKey').value.trim();
+  var st = $('keyStatus');
+  st.className = 'status-line busy';
+  st.textContent = 'Menguji…';
+  $('btnTestKey').disabled = true;
+  setTimeout(function(){
+    $('btnTestKey').disabled = false;
+    var ok = /^sk-[A-Za-z0-9]{8,}$/.test(key);
+    if(ok){
+      st.className = 'status-line ok';
+      st.textContent = '✓ Terverifikasi';
+      S.keyVerified = true;
+    }else{
+      st.className = 'status-line err';
+      st.textContent = '✗ Key tidak dapat divalidasi';
+      S.keyVerified = false;
+    }
+  }, 600);
+}
+
+function addChip(kind){
+  var input = kind==='topic' ? $('topicInput') : $('kwInput');
+  var val = input.value.trim();
+  if(!val) return;
+  var arr = kind==='topic' ? S.settings.bannedTopics : S.settings.escalationKeywords;
+  var max = kind==='topic' ? 50 : 30;
+  if(arr.length>=max){ toast('Batas maksimum tercapai'); return; }
+  if(arr.indexOf(val)<0){ arr.push(val); markDirty(); }
+  input.value = '';
+  renderChips();
+}
+function removeChip(kind,val){
+  var arr = kind==='topic' ? S.settings.bannedTopics : S.settings.escalationKeywords;
+  var i = arr.indexOf(val);
+  if(i>=0){ arr.splice(i,1); markDirty(); }
+  renderChips();
+}
+function renderChips(){
+  ['topic','kw'].forEach(function(kind){
+    var el = kind==='topic' ? $('topicChips') : $('kwChips');
+    var arr = kind==='topic' ? S.settings.bannedTopics : S.settings.escalationKeywords;
+    el.innerHTML = arr.map(function(v){
+      return '<span class="chip">'+esc(v)+'<button aria-label="hapus" onclick="removeChip(\''+kind+'\',\''+esc(v)+'\')">×</button></span>';
+    }).join('');
+  });
+}
+
+function clampTurns(){
+  var v = parseInt($('maxTurns').value,10);
+  if(isNaN(v)) v = 10;
+  v = Math.max(1, Math.min(50, v));
+  $('maxTurns').value = v;
+  S.settings.maxTurns = v;
+}
+function updateCnt(){
+  $('personaCnt').textContent = $('persona').value.length;
+  S.settings.persona = $('persona').value;
+}
+function onWidgetBtn(v){
+  S.settings.widgetButton = v;
+  markDirty();
+  render();
+}
+
+function testAi(){
+  var t = $('testInput').value.trim();
+  if(!t){ toast('Tulis pesan uji terlebih dahulu'); return; }
+  var out = $('testOut');
+  var body = 'Jawaban uji: Baik, saya coba bantu. ' + genericAnswer();
+  if(S.settings.grounding){
+    var g = groundedAnswerFor(t);
+    body = g ? ('Jawaban uji: ' + g.t) : 'Jawaban uji: Saya tidak menemukan informasi itu di dokumentasi kami.';
+  }
+  out.className = 'show';
+  out.textContent = '> ' + t + '\n\n' + body +
+    (S.settings.grounding && groundedAnswerFor(t) ? '\n' + groundedAnswerFor(t).c : '') +
+    '\n\n— ' + (40 + t.length*3) + ' token · ' + (S.settings.keyMode==='managed' ? 'Managed key' : 'BYOK') + ' · tidak terkirim ke customer';
+  $('testInput').value = '';
+}
+
+/* ---------- knowledge sources ---------- */
+var SRC_SEQ = 4;
+function seedSources(){
+  S.sources = [
+    {id:1,type:'url',name:'https://docs.tokodummy.com/panduan-pengiriman',status:'indexed',pages:24},
+    {id:2,type:'file',name:'Panduan Produk.pdf',status:'indexed',pages:86},
+    {id:3,type:'file',name:'FAQ Retur.docx',status:'indexed',pages:12},
+    {id:4,type:'file',name:'katalog-scan.pdf',status:'failed',pages:0,error:'PDF hasil scan — OCR belum didukung'}
+  ];
+}
+function renderSources(){
+  var el = $('srcList');
+  if(!el) return;
+  if(!S.sources.length){
+    el.innerHTML = '<div class="help">Belum ada sumber. Tambahkan tautan atau upload berkas.</div>';
+    return;
+  }
+  el.innerHTML = S.sources.map(function(s){
+    var badge = s.status==='indexed' ? '<span class="badge ok">Ter-index</span>'
+      : s.status==='processing' ? '<span class="badge busy">Diproses…</span>'
+      : '<span class="badge err">Gagal</span>';
+    var meta = s.status==='failed' ? esc(s.error||'—') : (s.status==='processing' ? 'meng-index…' : s.pages+' halaman');
+    return '<div class="src-row" data-src="'+s.id+'">'+
+      '<span class="stype">'+(s.type==='url'?'URL':'BERKAS')+'</span>'+
+      '<span class="sname" title="'+esc(s.name)+'">'+esc(s.name)+'</span>'+
+      '<span class="spages">'+meta+'</span>'+
+      '<span style="flex:1"></span>'+badge+
+      (s.status==='indexed'?'<button class="btn-sm" onclick="refreshSource('+s.id+')">Perbarui</button>':'')+
+      '<button class="btn-sm" onclick="removeSource('+s.id+')">Hapus</button></div>';
+  }).join('');
+}
+function addSourceUrl(){
+  var v = $('srcUrl').value.trim();
+  var err = $('srcUrlErr');
+  if(!/^https?:\/\/(?!localhost|127\.|192\.168\.|10\.|169\.254\.)[^\s]+$/i.test(v)){
+    err.textContent = v ? 'URL harus http/https dan bukan alamat internal.' : 'URL tidak boleh kosong.';
+    err.classList.add('show');
+    return;
+  }
+  err.classList.remove('show');
+  $('srcUrl').value = '';
+  var s = {id:++SRC_SEQ,type:'url',name:v,status:'processing',pages:0};
+  S.sources.push(s);
+  renderSources();
+  setTimeout(function(){ s.status='indexed'; s.pages=10+Math.floor(Math.random()*30); renderSources(); toast('Tautan ter-index'); }, 1300);
+}
+function simulateUpload(){
+  var s = {id:++SRC_SEQ,type:'file',name:'Dokumen Baru.pdf',status:'processing',pages:0};
+  S.sources.push(s);
+  renderSources();
+  setTimeout(function(){ s.status='indexed'; s.pages=8+Math.floor(Math.random()*40); renderSources(); toast('Berkas ter-index'); }, 1500);
+}
+function refreshSource(id){
+  S.sources.forEach(function(s){
+    if(s.id===id){
+      s.status='processing';
+      setTimeout(function(){ s.status='indexed'; renderSources(); toast('Sumber diperbarui — index di-refresh'); }, 1100);
+    }
+  });
+  renderSources();
+}
+function removeSource(id){
+  S.sources = S.sources.filter(function(s){ return s.id!==id; });
+  renderSources();
+  toast('Sumber dihapus — index dibersihkan');
+}
+function onGrounding(v){
+  S.settings.grounding = v;
+  markDirty();
+  render();
+}
+
+function saveSettings(){
+  /* validasi sesuai PRD §10 */
+  if(S.settings.keyMode==='byok'){
+    var key = $('byokKey').value.trim();
+    if(!key && !S.settings.byok.keySet){
+      $('keyErr').textContent = 'Lengkapi konfigurasi key model terlebih dahulu.';
+      $('keyErr').classList.add('show');
+      $('byokKey').focus();
+      toast('Lengkapi konfigurasi key model terlebih dahulu.');
+      return;
+    }
+    if(key && !/^sk-[A-Za-z0-9]{8,}$/.test(key)){
+      $('keyErr').textContent = 'Format API key tidak valid untuk provider terpilih.';
+      $('keyErr').classList.add('show');
+      $('byokKey').focus();
+      return;
+    }
+    if(key){
+      S.settings.byok.keySet = true;
+      S.settings.byok.verified = S.keyVerified;
+      $('maskedKey').textContent = key.slice(0,3) + '...' + key.slice(-4);
+      $('maskedRow').style.display = 'flex';
+      $('byokKey').value = '';
+      $('keyStatus').textContent = '';
+    }
+    S.settings.byok.baseUrl = $('byokBase').value.trim();
+    S.settings.byok.model = $('byokModel').value;
+  }
+  $('keyErr').classList.remove('show');
+  S.settings.managed.alertPct = parseInt($('alertPct').value,10);
+  clampTurns(); updateCnt();
+  S.saved = clone(S.settings);
+  setDirty(false);
+  toast('Tersimpan');
+  render();
+}
+function cancelSettings(){
+  S.settings = clone(S.saved);
+  syncSettingsForm();
+  setDirty(false);
+  render();
+  toast('Perubahan dibatalkan');
+}
+
+function syncSettingsForm(){
+  $('setToggle').checked = S.settings.enabled;
+  $('byokProvider').value = S.settings.byok.provider;
+  $('fieldBase').style.display = S.settings.byok.provider==='openai_compatible' ? 'block' : 'none';
+  $('byokBase').value = S.settings.byok.baseUrl;
+  $('byokModel').value = S.settings.byok.model;
+  $('alertPct').value = String(S.settings.managed.alertPct);
+  $('persona').value = S.settings.persona;
+  $('maxTurns').value = S.settings.maxTurns;
+  $('setWidgetBtn').checked = S.settings.widgetButton;
+  $('setGrounding').checked = !!S.settings.grounding;
+  $('byokKey').value = '';
+  $('keyStatus').textContent = '';
+  $('keyStatus').className = 'status-line';
+  $('keyErr').classList.remove('show');
+  $('maskedRow').style.display = S.settings.byok.keySet ? 'flex' : 'none';
+  if(S.settings.byok.keySet){ $('maskedKey').textContent = 'sk-...abc1'; }
+  $('modeManaged').classList.toggle('sel', S.settings.keyMode==='managed');
+  $('modeByok').classList.toggle('sel', S.settings.keyMode==='byok');
+  $('managedPanel').style.display = S.settings.keyMode==='managed' ? 'block' : 'none';
+  $('byokPanel').style.display = S.settings.keyMode==='byok' ? 'block' : 'none';
+  $('usageFill').style.width = S.settings.managed.usagePct + '%';
+  $('usageFill').classList.toggle('warn', S.settings.managed.usagePct>=S.settings.managed.alertPct);
+  $('usageText').textContent = S.settings.managed.usagePct + '%';
+  updateCnt();
+  renderChips();
+}
+
+/* =====================================================================
+   Boot
+   ===================================================================== */
+syncSettingsForm();
+setPov('widget');
+seedSources();
+renderSources();
+render();
+runScenario('normal');
+</script>
+</body>
+</html>

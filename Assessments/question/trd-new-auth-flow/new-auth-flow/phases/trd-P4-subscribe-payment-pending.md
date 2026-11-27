@@ -192,7 +192,7 @@ Source: P4 v0.2 `P4:74`, S1 §11.1 (`S1:164-166`), FR-107 (`S1:81`), FR-113/114 
 Source: P4 v0.2 `P4:75`; S1 FR-115 (`S1:89`); table `S1:61-65`; S6 FR-609 (`S6:43`, AC-9 `S6:58`).
 
 - D4 offers 1, 6 and 12 months. 6 months bills 5 months of base price. 12 months bills 11 months.
-- D5 summary shows duration and effective prepay price, for example Pro 12 months = 11 × 699k = Rp 7.689.000 before PPN (PPN on net, FR-609).
+- D5 summary shows duration and effective prepay price, for example Pro 12 months = 10 × 699k = Rp 6.990.000 before PPN (PPN on net, FR-609).
 - **Mid-term rules (A-14 CLOSED, PM 2026-11-06, LOCKED; v0.6):**
   - Cancel mid-term: no refund and no credit for the unused time; no credit-ledger row. Access continues until the end of the paid period; no renewal after that.
   - Upgrade mid-term: prorate only the remaining days of the current period with the existing `calculateProrata` (`backend/apps/payment-service/src/app/services/payment.service.ts:1237-1249`). Charge = price difference (new minus old effective price) for the remaining days.
@@ -329,7 +329,7 @@ Source §9.4, mapped to test plan batch 1 (P0).
 - **P4-N12 MUV disclosure**: D4 and D5 display the tier MUV quota and overage rule; assert no charge is created at subscribe (`P4:76`).
 - **P4-N10 activation**: WA Web locked; exactly 1 extra channel required; WA API rejected for Basic (AC-16, AC-4 pattern, `S1:180`).
 - **P4-N10 add-on**: stepper rejects > 100 members (AC-13); akun rejects > per-type max (AC-14); akun offered only for open types (AC-15); Business channel add-on disabled (AC-22).
-- **P4-N11 span-time**: 6 months → subtotal 5 × base; 12 months → 11 × base; PPN on net (S6 AC-9 `S6:58`).
+- **P4-N11 span-time**: 6 months → subtotal 5 × base; 12 months → 10 × base; PPN on net (S6 AC-9 `S6:58`).
 - **Mid-term span transition**: cancel (no refund or credit, access to period end, no renewal) and upgrade (prorata of remaining days = price difference) per §3.11. **The upgrade assertion must use `totalDays` = the full paid span (OQ-NEW-A14 residual CLOSED, human ruling 2026-11-09); the `calculateProrata` span-input refactor is a GAP, see §3.11.**
 
 Scenario IDs `SIX-AUTH-NNN` assigned when cases are generated (not here).
@@ -371,7 +371,7 @@ These are product or policy items. They stay open and are not decided here.
 5. **P4-N5**: confirm the as-built cancel path first. If a new RPC is needed, name it in `backend/proto/payment.proto` and run `npm run generate-proto-types`.
 6. Do not change R4-1..R4-8 code paths (`subscription.service.ts`, `payment.service.ts:516` [UNVERIFIED (not re-checked)], `:777-788`, `quota-usage.service.ts`, `voucher.service.ts:280` [UNVERIFIED (not re-checked)]).
 7. **P4-N10 (P1, v0.2)**: activation endpoint writes the initial channel set once (FR-117, immutable after activation) and enforces the tier rule (WA API only Pro and Business) through the FR-120 resolver. Add-on quote endpoint returns add-on lines (`isAddon:true`, `type` in `{member, channel-open, channel-akun}`) and totals. Owner service for the activation endpoint is not fixed by S1 FR-116 (open, see §9). Proto-first if a new RPC is needed (`backend/proto/payment.proto`, then `npm run generate-proto-types`).
-8. **P4-N11 (P1, v0.2)**: span-time units `{1: 1, 6: 5, 12: 11}` on the quote and on the subscribe path. Persist `durationMonths` on `Subscription` and `PaymentLog`. PPN on net (FR-609). Mid-term span transitions follow §3.11 (A-14 CLOSED, v0.6).
+8. **P4-N11 (P1, v0.2)**: span-time units `{1: 1, 6: 5, 12: 10}` on the quote and on the subscribe path. Persist `durationMonths` on `Subscription` and `PaymentLog`. PPN on net (FR-609). Mid-term span transitions follow §3.11 (A-14 CLOSED, v0.6).
 9. **P4-N12 (P2, v0.2)**: read-only quota and overage display from the S1 catalog config. Create no charge at subscribe time. Overage money is S4 FR-405 (§6.9.1).
 10. Backend rules to follow (`.claude/rules/backend-*.md`): gRPC typed exceptions with `internalCode`; every query scoped by `companyId` (+ `organizationId`); no Mongoose outside repositories; no hardcoded values (TTL via ConfigService with default).
 

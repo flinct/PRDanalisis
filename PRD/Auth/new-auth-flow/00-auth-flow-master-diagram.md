@@ -34,8 +34,8 @@
 | OAuth Lincah | `authorize` + `callback` (state+PKCE); email_verified → skip D2 | P8-N2 |
 | role subset owner? | **owner-ceiling**: role member ⊆ permission owner | P3-N1 |
 | Gabung Organisasi | member set fullName + username + password via token | P3-N3 |
-| Aktifkan Channel | WA Web terkunci + pilih 1 channel (canvas `I7PVC`) | P4-N10 |
-| Add-on opsional | member / channel / akun channel (canvas `pjtSY`), skippable | P4-N10 |
+| Benefit & add-on | Satu halaman: WA Web terkunci + kuota channel gratis per tier (Basic 1 / Pro 2 / Business semua; opsional, terkunci) + add-on collapsible; peringatan sebelum bayar (canvas `I7PVC`/`pjtSY` superseded) | P4-N10/N13/N14 |
+| Add-on opsional | member / channel / akun channel — kartu collapsible di halaman Benefit & add-on (canvas `pjtSY` superseded), skippable | P4-N10 |
 | D5 Widget APIBayar | metode bayar **di dalam widget** (SatuInbox tak build UI metode) | D-P4-1 |
 | Subscription state? | gating via JWT claim + cache (zero-perf) | P5-N1/N2/N12 |
 | Force /subscription | semua route diblok kecuali /subscription + logout | P5-N1 |

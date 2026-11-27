@@ -1,0 +1,394 @@
+[
+ {
+  "id": 1,
+  "type": "file",
+  "name": "_test-panduan.pdf",
+  "status": "indexed",
+  "pages": 2,
+  "addedAt": "2026-11-26T12:47:57.787Z"
+ },
+ {
+  "id": 2,
+  "type": "file",
+  "name": "_test-faq.docx",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T12:47:57.896Z"
+ },
+ {
+  "id": 3,
+  "type": "file",
+  "name": "assignment.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T13:57:51.708Z"
+ },
+ {
+  "id": 4,
+  "type": "file",
+  "name": "multi-pembayaran.txt",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:04:22.202Z"
+ },
+ {
+  "id": 5,
+  "type": "file",
+  "name": "multi-pengiriman.txt",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:04:22.206Z"
+ },
+ {
+  "id": 6,
+  "type": "file",
+  "name": "multi-faq.txt",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:04:22.208Z"
+ },
+ {
+  "id": 7,
+  "type": "file",
+  "name": "analitik-role.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.548Z"
+ },
+ {
+  "id": 8,
+  "type": "file",
+  "name": "autentikasi.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.559Z"
+ },
+ {
+  "id": 9,
+  "type": "file",
+  "name": "broadcast-analitik.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.565Z"
+ },
+ {
+  "id": 10,
+  "type": "file",
+  "name": "broadcast-ringkasan.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.570Z"
+ },
+ {
+  "id": 11,
+  "type": "file",
+  "name": "changelog.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.577Z"
+ },
+ {
+  "id": 12,
+  "type": "file",
+  "name": "broadcast-kirim.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.581Z"
+ },
+ {
+  "id": 13,
+  "type": "file",
+  "name": "channel-ringkasan.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.619Z"
+ },
+ {
+  "id": 14,
+  "type": "file",
+  "name": "chat-list.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.623Z"
+ },
+ {
+  "id": 15,
+  "type": "file",
+  "name": "chat-room.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.628Z"
+ },
+ {
+  "id": 16,
+  "type": "file",
+  "name": "coming-soon.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.633Z"
+ },
+ {
+  "id": 17,
+  "type": "file",
+  "name": "csat.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.637Z"
+ },
+ {
+  "id": 18,
+  "type": "file",
+  "name": "detail-percakapan.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.643Z"
+ },
+ {
+  "id": 19,
+  "type": "file",
+  "name": "filter-cari.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.679Z"
+ },
+ {
+  "id": 20,
+  "type": "file",
+  "name": "email-ig-messenger.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.683Z"
+ },
+ {
+  "id": 21,
+  "type": "file",
+  "name": "faq-troubleshooting.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.686Z"
+ },
+ {
+  "id": 22,
+  "type": "file",
+  "name": "konsep-istilah.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.692Z"
+ },
+ {
+  "id": 23,
+  "type": "file",
+  "name": "livechat-widget.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.698Z"
+ },
+ {
+  "id": 24,
+  "type": "file",
+  "name": "kontak.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.703Z"
+ },
+ {
+  "id": 25,
+  "type": "file",
+  "name": "langganan.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.737Z"
+ },
+ {
+  "id": 26,
+  "type": "file",
+  "name": "notifikasi.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.740Z"
+ },
+ {
+  "id": 27,
+  "type": "file",
+  "name": "leads.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.745Z"
+ },
+ {
+  "id": 28,
+  "type": "file",
+  "name": "organisasi.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.749Z"
+ },
+ {
+  "id": 29,
+  "type": "file",
+  "name": "overview.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.754Z"
+ },
+ {
+  "id": 30,
+  "type": "file",
+  "name": "README.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.759Z"
+ },
+ {
+  "id": 31,
+  "type": "file",
+  "name": "open-api.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.790Z"
+ },
+ {
+  "id": 32,
+  "type": "file",
+  "name": "peran-akses.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.793Z"
+ },
+ {
+  "id": 33,
+  "type": "file",
+  "name": "pengenalan.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.798Z"
+ },
+ {
+  "id": 34,
+  "type": "file",
+  "name": "related-merge.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.803Z"
+ },
+ {
+  "id": 35,
+  "type": "file",
+  "name": "ticket-detail.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.808Z"
+ },
+ {
+  "id": 36,
+  "type": "file",
+  "name": "quick-start.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.815Z"
+ },
+ {
+  "id": 37,
+  "type": "file",
+  "name": "template.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.840Z"
+ },
+ {
+  "id": 38,
+  "type": "file",
+  "name": "ticket-workflow-setting.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.843Z"
+ },
+ {
+  "id": 39,
+  "type": "file",
+  "name": "sla-percakapan.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.846Z"
+ },
+ {
+  "id": 40,
+  "type": "file",
+  "name": "ticket-list.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.850Z"
+ },
+ {
+  "id": 41,
+  "type": "file",
+  "name": "tim-shift.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.854Z"
+ },
+ {
+  "id": 42,
+  "type": "file",
+  "name": "team-inbox.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.858Z"
+ },
+ {
+  "id": 43,
+  "type": "file",
+  "name": "wa-api.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.899Z"
+ },
+ {
+  "id": 44,
+  "type": "file",
+  "name": "ticket-sla.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.904Z"
+ },
+ {
+  "id": 45,
+  "type": "file",
+  "name": "ticket-ringkasan.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.909Z"
+ },
+ {
+  "id": 46,
+  "type": "file",
+  "name": "visit.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.914Z"
+ },
+ {
+  "id": 47,
+  "type": "file",
+  "name": "webhook-transkrip.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.918Z"
+ },
+ {
+  "id": 48,
+  "type": "file",
+  "name": "webhook-ticket.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.925Z"
+ },
+ {
+  "id": 49,
+  "type": "file",
+  "name": "wa-web.md",
+  "status": "indexed",
+  "pages": 1,
+  "addedAt": "2026-11-26T14:06:55.977Z"
+ }
+]
