@@ -815,6 +815,31 @@
         }
       }
 
+      // ─── WORKSPACE SWITCHER (Fase A) ─────────────────────────────────────────
+      // Sumber dokumen aktif. "default" = SatuInbox. Saat "default", wsP() TIDAK
+      // mengubah URL apa pun → perilaku identik dengan single-workspace lama.
+      window.__QB_ACTIVE_WS = "default";
+      function wsP(url) {
+        const w = window.__QB_ACTIVE_WS;
+        if (!w || w === "default") return url;
+        return url + (url.includes("?") ? "&" : "?") + "ws=" + encodeURIComponent(w);
+      }
+      // Fase E: auto-append ?ws= ke SEMUA fetch /api/ sesuai workspace aktif, supaya
+      // modul dashboard (planner/tracker/roadmap/new-request) ikut ter-scope otomatis.
+      (function () {
+        const orig = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+          try {
+            const w = window.__QB_ACTIVE_WS;
+            const url = typeof input === "string" ? input : input && input.url;
+            if (w && w !== "default" && typeof input === "string" && url && url.indexOf("/api/") === 0 && url.indexOf("ws=") === -1) {
+              return orig(url + (url.indexOf("?") >= 0 ? "&" : "?") + "ws=" + encodeURIComponent(w), init);
+            }
+          } catch {}
+          return orig(input, init);
+        };
+      })();
+
       // ─── SECTION CONFIG ───────────────────────────────────────────────────────────
       const KNOWN_SECTIONS = [
         {
@@ -3375,15 +3400,32 @@
             // Save TSV via API (filePath) or legacy fileHandle
             const tsvContent = serializeCardToTSV(cases);
             if (filePath) {
+              // Optimistic lock (C4): tolak bila file berubah sejak dibuka.
+              const rev = window._qbFileRev || {};
               const r = await fetch(
-                "/api/files/content?path=" + encodeURIComponent(filePath),
+                wsP("/api/files/content?path=" + encodeURIComponent(filePath)),
                 {
                   method: "PUT",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ content: tsvContent }),
+                  body: JSON.stringify({
+                    content: tsvContent,
+                    updatedAt: rev.path === filePath ? rev.mtime : undefined,
+                  }),
                 },
               );
-              if (!r.ok) throw new Error(await r.text());
+              const d = await r.json().catch(() => ({}));
+              if (r.status === 409) {
+                // JANGAN majukan rev ke versi lawan — biarkan basi supaya simpan
+                // ulang tetap ditolak sampai user benar-benar muat ulang file.
+                throw new Error(
+                  d.error ||
+                    "File telah diubah user lain — muat ulang lalu ulangi simpan.",
+                );
+              }
+              if (!r.ok)
+                throw new Error(d.error || "Save failed (HTTP " + r.status + ")");
+              if (rev.path === filePath && d.updatedAt)
+                window._qbFileRev.mtime = String(d.updatedAt);
             } else if (fileHandle) {
               await writeFile(fileHandle, tsvContent);
             }
@@ -5097,16 +5139,32 @@
             td.use(turndownPluginGfm.gfm);
             const markdown = td.turndown(mdRef.current.innerHTML);
             if (filePath) {
-              // API-based save (server mode)
+              // API-based save (server mode) + optimistic lock (C4)
+              const rev = window._qbFileRev || {};
               const r = await fetch(
-                "/api/files/content?path=" + encodeURIComponent(filePath),
+                wsP("/api/files/content?path=" + encodeURIComponent(filePath)),
                 {
                   method: "PUT",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ content: markdown }),
+                  body: JSON.stringify({
+                    content: markdown,
+                    updatedAt: rev.path === filePath ? rev.mtime : undefined,
+                  }),
                 },
               );
-              if (!r.ok) throw new Error(await r.text());
+              const d = await r.json().catch(() => ({}));
+              if (r.status === 409) {
+                // JANGAN majukan rev ke versi lawan — biarkan basi supaya simpan
+                // ulang tetap ditolak sampai user benar-benar muat ulang file.
+                throw new Error(
+                  d.error ||
+                    "File telah diubah user lain — muat ulang lalu ulangi simpan.",
+                );
+              }
+              if (!r.ok)
+                throw new Error(d.error || "Save failed (HTTP " + r.status + ")");
+              if (rev.path === filePath && d.updatedAt)
+                window._qbFileRev.mtime = String(d.updatedAt);
             } else if (fileHandle) {
               // Legacy File System Access API fallback
               const w = await fileHandle.createWritable();
@@ -5910,8 +5968,7 @@
                   lineHeight: 1.6,
                 }}
               >
-                Default: <code>admin/***REDACTED***</code> ·{" "}
-                <code>viewer/***REDACTED***</code>
+                Hubungi superadmin jika belum punya akun atau lupa password.
               </div>
             </div>
           </div>
@@ -7133,7 +7190,45 @@
             return null;
           }
         });
+        // Validasi sesi server saat load: localStorage masih ada tapi sesi
+        // server sudah mati (expired/logout) → paksa tampilan login lagi.
+        useEffect(() => {
+          if (!user) return;
+          fetch("/api/me")
+            .then((r) => r.json())
+            .then((d) => {
+              if (!d || !d.user) {
+                try {
+                  localStorage.removeItem("qa_user");
+                } catch {}
+                setUser(null);
+              }
+            })
+            .catch(() => {});
+        }, []);
+        // Setelah login sukses: muat ulang data yang gagal diambil saat belum
+        // login (fetch boot di atas berjalan tanpa sesi -> 401, state kosong).
+        useEffect(() => {
+          if (!user) return;
+          loadTree();
+          loadGDocs();
+          loadTestcaseStats();
+          loadWorkspaces();
+        }, [user]);
         const [loginErr, setLoginErr] = useState("");
+        const [pwModal, setPwModal] = useState(null); // modal ganti password sendiri
+        const pwInput = {
+          width: "100%",
+          fontSize: 11,
+          padding: "6px 8px",
+          borderRadius: 6,
+          border: "1px solid var(--border-1)",
+          background: "var(--deep-bg)",
+          color: "var(--text-1)",
+          outline: "none",
+          fontFamily: "inherit",
+          boxSizing: "border-box",
+        };
 
         const DEFAULT_REQUEST_BLOCKS = [
           {
@@ -7175,7 +7270,8 @@
           error: "",
           rev: 0,
         });
-        const canAdminEdit = user?.role === "admin";
+        const canAdminEdit = user?.role === "admin" || user?.role === "superAdmin";
+        const canSuperAdmin = user?.role === "superAdmin";
         const themeRef = useRef(null);
 
         useEffect(() => {
@@ -7286,11 +7382,39 @@
           );
         }
 
+        // ── Workspace switcher (Fase A) — pilih sumber dokumen aktif ──────────────
+        const [wsList, setWsList] = useState([]);
+        const [activeWs, setActiveWs] = useState(
+          window.__QB_ACTIVE_WS || "default",
+        );
+        async function loadWorkspaces() {
+          try {
+            const d = await fetch("/api/workspaces").then((r) => r.json());
+            if (Array.isArray(d && d.workspaces)) setWsList(d.workspaces);
+          } catch {}
+        }
+        function switchWorkspace(id) {
+          window.__QB_ACTIVE_WS = id; // dipakai wsP() di semua fetch file
+          setActiveWs(id);
+          // Reset tampilan — cegah kebocoran state antar sumber dokumen.
+          setSelected(null);
+          setFileData(null);
+          setWorkspaceNav(null);
+          setActiveSection(null);
+          loadTree();
+        }
+        useEffect(() => {
+          loadWorkspaces();
+        }, []);
+
         // ── Load file tree from API ──────────────────────────────────────────────────
         async function loadTree() {
           try {
-            const res = await fetch("/api/files");
+            const res = await fetch(wsP("/api/files"));
             const data = await res.json();
+            // Guard: body error/401 bukan array — jangan masukkan ke state
+            // (crash render saat spread [...sections]). Hanya terima array.
+            if (!Array.isArray(data)) return;
             setSections(data);
             // expand first section that has content
             const first = data.find((s) => s.tree?.length > 0);
@@ -7303,7 +7427,7 @@
         // ── Quiet tree refresh (sidebar only — never touches selection/open file) ─────
         async function refreshTree() {
           try {
-            const data = await fetch("/api/files").then((r) => r.json());
+            const data = await fetch(wsP("/api/files")).then((r) => r.json());
             if (Array.isArray(data)) setSections(data);
           } catch {}
         }
@@ -7314,7 +7438,7 @@
           setCreatingBusy(true);
           try {
             if (type === "folder") {
-              const r = await fetch("/api/files/mkdir", {
+              const r = await fetch(wsP("/api/files/mkdir"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ path: `${creating.path}/${name}` }),
@@ -7324,7 +7448,7 @@
               const fp = `${creating.path}/${name.replace(/\.tsv$/i, "")}.tsv`;
               const tpl = serializeCardToTSV([{ ...EMPTY_TC(), id: "TC-001" }]);
               const r = await fetch(
-                "/api/files/content?path=" + encodeURIComponent(fp),
+                wsP("/api/files/content?path=" + encodeURIComponent(fp)),
                 {
                   method: "PUT",
                   headers: { "Content-Type": "application/json" },
@@ -7372,7 +7496,7 @@
             const data = await fetch("/api/testcases/stats").then((r) =>
               r.json(),
             );
-            setTcStats(data);
+            setTcStats(data && !data.error ? data : null);
           } catch {
             setTcStats(null);
           }
@@ -7452,14 +7576,20 @@
                 path: node.path,
                 ext: node.ext,
                 openUrl:
-                  "/api/files/open?path=" + encodeURIComponent(node.path),
+                  wsP("/api/files/open?path=" + encodeURIComponent(node.path)),
               });
               setLoading(false);
               return;
             }
-            const text = await fetch(
-              "/api/files/content?path=" + encodeURIComponent(node.path),
-            ).then((r) => r.text());
+            const _r = await fetch(
+              wsP("/api/files/content?path=" + encodeURIComponent(node.path)),
+            );
+            // Optimistic lock (C4): ingat versi file saat dibuka.
+            window._qbFileRev = {
+              path: node.path,
+              mtime: _r.headers.get("x-file-mtime") || null,
+            };
+            const text = await _r.text();
             if (node.ext === "md") {
               setFileData({ type: "md", content: text, path: node.path });
             } else {
@@ -7596,7 +7726,7 @@
         useEffect(() => {
           let es;
           try {
-            es = new EventSource("/api/files/events");
+            es = new EventSource(wsP("/api/files/events"));
             es.onmessage = () => refreshTree();
           } catch {}
           return () => {
@@ -8094,7 +8224,7 @@
             }
           : null;
         const allSections = gdocsSection
-          ? [...sections, gdocsSection]
+          ? [...(Array.isArray(sections) ? sections : []), gdocsSection]
           : sections;
 
         useEffect(() => {
@@ -8134,6 +8264,9 @@
           { id: "monitoring", label: "Monitoring", icon: "◉" },
           { id: "memory", label: "Memory", icon: "⚡" },
         ];
+        // Fase E: featureFlags per workspace — sembunyikan modul flag-false (mis. ERP/contoh).
+        const activeFlags = (wsList.find((w) => w.id === activeWs) || {}).flags || {};
+        const flagOn = (name) => (activeFlags || {})[name] !== false;
         const navItemStyle = (id) => ({
           display: "flex",
           alignItems: "center",
@@ -8434,14 +8567,14 @@
         // ── Workspace rooms view ────────────────────────────────────────────
         function renderRoomsView() {
           return window.WorkspaceModule.renderRoomsView({
-            WORKSPACE_SUB,
+            WORKSPACE_SUB: WORKSPACE_SUB.filter((item) => item.id !== "google-docs" || flagOn("gdocs")),
             workspaceNav,
             setWorkspaceNav,
           });
         }
         function renderWorkspaceSubView() {
           return window.WorkspaceModule.renderWorkspaceSubView({
-            WORKSPACE_SUB,
+            WORKSPACE_SUB: WORKSPACE_SUB.filter((item) => item.id !== "google-docs" || flagOn("gdocs")),
             workspaceNav,
             setWorkspaceNav,
             tcStats,
@@ -8546,7 +8679,7 @@
                 >
                   ◈ <span style={{ color: "var(--text-2)" }}>QA Browser</span>
                 </div>
-                {NAV_ITEMS.map((n) => (
+                {NAV_ITEMS.filter((n) => n.id !== "bigpic" || flagOn("roadmap")).map((n) => (
                   <div
                     key={n.id}
                     onClick={() => {
@@ -8561,6 +8694,30 @@
                     <span>{n.label}</span>
                   </div>
                 ))}
+                {/* Workspace switcher (Fase A) — hanya tampil bila >1 sumber dokumen */}
+                {wsList.length > 1 && (
+                  <select
+                    value={activeWs}
+                    onChange={(e) => switchWorkspace(e.target.value)}
+                    style={{
+                      marginLeft: 10,
+                      fontSize: 11,
+                      padding: "5px 8px",
+                      borderRadius: 6,
+                      background: "var(--elevated-bg)",
+                      color: "var(--text-1)",
+                      border: "1px solid var(--border-1)",
+                      cursor: "pointer",
+                    }}
+                    title="Sumber dokumen aktif"
+                  >
+                    {wsList.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
               {/* User + role + Logout + Settings (horizontal) */}
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -8599,10 +8756,28 @@
                   </div>
                 )}
                 <button
+                  onClick={() =>
+                    setPwModal({ cur: "", new: "", conf: "", busy: false, msg: "" })
+                  }
+                  style={{
+                    fontSize: 10,
+                    background: "transparent",
+                    border: "1px solid var(--border-1)",
+                    color: "var(--text-3)",
+                    borderRadius: 4,
+                    padding: "4px 10px",
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  🔑 Ganti Password
+                </button>
+                <button
                   onClick={() => {
                     try {
                       localStorage.removeItem("qa_user");
                     } catch {}
+                    fetch("/api/logout", { method: "POST" }).catch(() => {});
                     setUser(null);
                     setLoginErr("");
                   }}
@@ -8619,6 +8794,183 @@
                 >
                   ↩ Logout
                 </button>
+                {pwModal && (
+                  <div
+                    onClick={() => setPwModal(null)}
+                    style={{
+                      position: "fixed",
+                      inset: 0,
+                      zIndex: 300,
+                      background: "#00000080",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      style={{
+                        background: "var(--elevated-bg)",
+                        border: "1px solid var(--border-1)",
+                        borderRadius: 10,
+                        padding: 20,
+                        width: 330,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 10,
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: "var(--text-1)",
+                        }}
+                      >
+                        🔑 Ganti Password Saya
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 11,
+                          color: "var(--text-3)",
+                          lineHeight: 1.6,
+                        }}
+                      >
+                        Ganti password akunmu sendiri — wajib tahu password
+                        lama. Lupa password? Hubungi superadmin untuk reset.
+                      </div>
+                      <input
+                        type="password"
+                        placeholder="Password lama"
+                        value={pwModal.cur}
+                        onChange={(e) =>
+                          setPwModal({ ...pwModal, cur: e.target.value })
+                        }
+                        style={pwInput}
+                      />
+                      <input
+                        type="password"
+                        placeholder="Password baru (min 8 karakter)"
+                        value={pwModal.new}
+                        onChange={(e) =>
+                          setPwModal({ ...pwModal, new: e.target.value })
+                        }
+                        style={pwInput}
+                      />
+                      <input
+                        type="password"
+                        placeholder="Ulangi password baru"
+                        value={pwModal.conf}
+                        onChange={(e) =>
+                          setPwModal({ ...pwModal, conf: e.target.value })
+                        }
+                        style={pwInput}
+                      />
+                      {pwModal.msg && (
+                        <div
+                          style={{
+                            fontSize: 11,
+                            color: pwModal.msg.startsWith("⚠")
+                              ? "#f87171"
+                              : "#4ade80",
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {pwModal.msg}
+                        </div>
+                      )}
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: 8,
+                          justifyContent: "flex-end",
+                        }}
+                      >
+                        <button
+                          onClick={() => setPwModal(null)}
+                          style={{
+                            fontSize: 10,
+                            padding: "5px 12px",
+                            borderRadius: 6,
+                            cursor: "pointer",
+                            border: "1px solid var(--border-1)",
+                            background: "transparent",
+                            color: "var(--text-3)",
+                          }}
+                        >
+                          Batal
+                        </button>
+                        <button
+                          disabled={pwModal.busy}
+                          onClick={async () => {
+                            if ((pwModal.new || "").length < 8) {
+                              setPwModal({
+                                ...pwModal,
+                                msg: "⚠ Password baru minimal 8 karakter",
+                              });
+                              return;
+                            }
+                            if (pwModal.new !== pwModal.conf) {
+                              setPwModal({
+                                ...pwModal,
+                                msg: "⚠ Ulangi password baru tidak sama",
+                              });
+                              return;
+                            }
+                            setPwModal({ ...pwModal, busy: true, msg: "" });
+                            try {
+                              const r = await fetch("/api/change-password", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  currentPassword: pwModal.cur,
+                                  newPassword: pwModal.new,
+                                }),
+                              });
+                              const d = await r.json();
+                              if (!r.ok) {
+                                setPwModal({
+                                  ...pwModal,
+                                  busy: false,
+                                  msg:
+                                    "⚠ " +
+                                    (d.error || "Gagal mengganti password"),
+                                });
+                                return;
+                              }
+                              setPwModal({
+                                ...pwModal,
+                                busy: false,
+                                cur: "",
+                                new: "",
+                                conf: "",
+                                msg: "✓ Password diganti. Sesi login lain untuk akun ini sudah dikeluarkan.",
+                              });
+                            } catch (e) {
+                              setPwModal({
+                                ...pwModal,
+                                busy: false,
+                                msg: "⚠ " + e.message,
+                              });
+                            }
+                          }}
+                          style={{
+                            fontSize: 10,
+                            padding: "5px 12px",
+                            borderRadius: 6,
+                            cursor: "pointer",
+                            border: "1px solid #3b82f6",
+                            background: "#3b82f6",
+                            color: "#fff",
+                            fontWeight: 700,
+                          }}
+                        >
+                          {pwModal.busy ? "Menyimpan…" : "Simpan"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -8739,7 +9091,7 @@
                           : null;
                       };
                       const renderHeader = (item, isActive) => {
-                        const sec = resolve(item);
+                        const sec = item.sec;
                         const count = sec?.tree
                           ? sec.tree.reduce((s, n) => s + countFiles(n), 0)
                           : 0;
@@ -8799,7 +9151,7 @@
                         );
                       };
                       const renderBody = (item) => {
-                        const sec = resolve(item);
+                        const sec = item.sec;
                         return (
                           <div style={{ padding: "2px 0 6px" }}>
                             {sec && sec.tree?.length > 0 ? (
@@ -8841,19 +9193,40 @@
                           </div>
                         );
                       };
-                      const activeItem = WORKSPACE_SUB.find(
+                      // Fase A: bangun daftar sidebar dari section AKTIF workspace
+                      // (allSections), bukan taksonomi hardcode. Section yang id-nya
+                      // dikenal (SatuInbox) pakai label+urutan canonical → default
+                      // tetap identik; section kustom (mis. ERP: panduan/templates/
+                      // examples) tampil apa adanya sesudah yang canonical.
+                      const secIdToNav = {};
+                      for (const it of WORKSPACE_SUB) {
+                        const sid = sectionIdMap[it.id];
+                        if (sid) secIdToNav[sid] = it;
+                      }
+                      const wsSub = (Array.isArray(allSections) ? allSections : [])
+                        .map((sec) => {
+                          const nav = secIdToNav[sec.id];
+                          return {
+                            id: nav ? nav.id : sec.id,
+                            label: nav ? nav.label : sec.label,
+                            sec,
+                            ord: nav ? WORKSPACE_SUB.indexOf(nav) : 999,
+                          };
+                        })
+                        .sort((a, b) => a.ord - b.ord);
+                      const activeItem = wsSub.find(
                         (item) => workspaceNav === item.id,
                       );
                       if (!activeItem) {
                         return (
                           <div style={{ flex: 1, overflowY: "auto" }}>
-                            {WORKSPACE_SUB.map((item) =>
+                            {wsSub.map((item) =>
                               renderHeader(item, false),
                             )}
                           </div>
                         );
                       }
-                      const others = WORKSPACE_SUB.filter(
+                      const others = wsSub.filter(
                         (item) => item.id !== activeItem.id,
                       );
                       return (
@@ -8892,7 +9265,7 @@
               {/* ── Dashboard v2 tier-2 sub-nav. ponytail: only renders for dashboard-v2; other modules unaffected. ── */}
               {mainNav === "dashboard-v2" ? (
                 <div style={{ display: "flex", gap: 4, alignItems: "center", padding: "6px 20px", background: "var(--app-bg)", borderBottom: "1px solid var(--border-1)", flexShrink: 0 }}>
-                  {[["overview", "Overview"], ["roadmap", "Roadmap"], ["planner", "Planner"], ["tracker", "Tracker"], ["cost", "Cost"]].map(([id, lbl]) => (
+                  {[["overview", "Overview"], ["roadmap", "Roadmap"], ["planner", "Planner"], ["tracker", "Tracker"], ["cost", "Cost"]].filter(([id]) => id === "overview" || flagOn(id)).map(([id, lbl]) => (
                     <div key={id} onClick={() => setDashV2Sub(id)}
                       style={{ cursor: "pointer", padding: "6px 12px", borderRadius: 6, fontSize: 12, whiteSpace: "nowrap", fontWeight: id === dashV2Sub ? 600 : 400, color: id === dashV2Sub ? "var(--text-1)" : "var(--text-3)", background: id === dashV2Sub ? "var(--elevated-bg)" : "transparent", transition: "background 0.1s, color 0.1s" }}>
                       {lbl}

@@ -124,14 +124,17 @@ function normalizeStatus(s) {
 }
 
 // ─── MAIN IMPORT ─────────────────────────────────────────────────────────────
-function importAll(BASE, db) {
-  const testDir = path.join(BASE, 'Test');
+function importAll(BASE, db, wsList) {
+  // Fase E: scan test cases (.tsv) per workspace → tag workspace_id.
+  // wsList = [{id, root, sections}]; default (tanpa wsList) = scan BASE/Test (backward-compat).
   let tcCount = 0, prdCount = 0, skipped = 0;
+  const conflicts = []; // id case yang tabrakan antar project (id harus unik GLOBAL)
+  const findExisting = db.prepare("SELECT workspace_id FROM test_cases WHERE id = ?");
 
   // Prepare statements
   const upsertTC = db.prepare(`
-    INSERT INTO test_cases (id, file_path, module, scenario, description, url, precondition, test_type, steps, expected, status_dev, status_staging, status_prod, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    INSERT INTO test_cases (id, file_path, module, scenario, description, url, precondition, test_type, steps, expected, status_dev, status_staging, status_prod, workspace_id, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
     ON CONFLICT(id) DO UPDATE SET
       file_path=excluded.file_path,
       module=excluded.module,
@@ -146,6 +149,7 @@ function importAll(BASE, db) {
       status_staging=excluded.status_staging,
       status_prod=excluded.status_prod,
       updated_at=excluded.updated_at
+    WHERE test_cases.workspace_id = excluded.workspace_id
   `);
 
   const upsertPRD = db.prepare(`
@@ -157,27 +161,45 @@ function importAll(BASE, db) {
   // node:sqlite doesn't have db.transaction() — use manual BEGIN/COMMIT
   db.exec('BEGIN IMMEDIATE');
   try {
-    if (fs.existsSync(testDir)) {
-      walkFiles(testDir, '', file => {
-        if (!/\.tsv$/i.test(file.name)) return;
-        const rel    = path.relative(BASE, file.full).replace(/\\/g, '/');
-        const module = extractModule(rel);
-        let text;
-        try { text = fs.readFileSync(file.full, 'utf8'); } catch { skipped++; return; }
-        const lines = text.split(/\r?\n/);
-        const cases = parseCardBlocks(lines);
-        for (const tc of cases) {
-          if (!tc.id) { skipped++; continue; }
-          upsertTC.run(
-            tc.id, rel, module,
-            tc.scenario, tc.description, tc.url, tc.precondition, tc.test_type,
-            JSON.stringify(tc.steps), JSON.stringify(tc.expected),
-            tc.status_dev, tc.status_staging, tc.status_prod,
-            tc.created_at || null,
-          );
-          tcCount++;
-        }
-      });
+    // Scan .tsv per workspace (Fase E). Default = section 'Test' (identik dengan behavior lama).
+    const lists = wsList && wsList.length
+      ? wsList
+      : [{ id: 'default', rootAbs: BASE, sections: [{ folderName: 'Test' }] }];
+    for (const ws of lists) {
+      if (!ws || !ws.rootAbs) continue;
+      const sections = ws.sections && ws.sections.length ? ws.sections : [{ folderName: 'Test' }];
+      for (const section of sections) {
+        const folder = typeof section === 'string' ? section : section.folderName;
+        const secDir = path.join(ws.rootAbs, folder);
+        if (!fs.existsSync(secDir)) continue;
+        walkFiles(secDir, '', file => {
+          if (!/\.tsv$/i.test(file.name)) return;
+          const rel    = path.relative(BASE, file.full).replace(/\\/g, '/');
+          const module = extractModule(rel);
+          let text;
+          try { text = fs.readFileSync(file.full, 'utf8'); } catch { skipped++; return; }
+          const lines = text.split(/\r?\n/);
+          const cases = parseCardBlocks(lines);
+          for (const tc of cases) {
+            if (!tc.id) { skipped++; continue; }
+            // Unik global: tolak bila id sudah dipakai project LAIN (jangan timpa / diam-diam skip).
+            const ex = findExisting.get(tc.id);
+            if (ex && ex.workspace_id !== ws.id) {
+              conflicts.push({ id: tc.id, usedBy: ex.workspace_id, project: ws.id });
+              continue;
+            }
+            upsertTC.run(
+              tc.id, rel, module,
+              tc.scenario, tc.description, tc.url, tc.precondition, tc.test_type,
+              JSON.stringify(tc.steps), JSON.stringify(tc.expected),
+              tc.status_dev, tc.status_staging, tc.status_prod,
+              ws.id,
+              tc.created_at || null,
+            );
+            tcCount++;
+          }
+        });
+      }
     }
     for (const dir of ['PRD', 'BRD']) {
       const d = path.join(BASE, dir);
@@ -197,7 +219,7 @@ function importAll(BASE, db) {
     throw e;
   }
 
-  return { test_cases: tcCount, prd_files: prdCount, skipped };
+  return { test_cases: tcCount, prd_files: prdCount, skipped, conflicts };
 }
 
 function walkFiles(dir, base, cb) {

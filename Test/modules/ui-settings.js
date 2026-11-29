@@ -24,7 +24,8 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
     const [setupDraft, setSetupDraft] = useState({ manifest:null, rules:null, agents:null, workflows:null, pointers:null, saving:false, error:null });
     // confirm modal for save
     const [confirmOpen, setConfirmOpen] = useState(null); // {title, body, onOk, danger}
-    const canAdminEdit = user?.role === 'admin';
+    const canAdminEdit = user?.role === 'admin' || user?.role === 'superAdmin';
+    const canSuperAdmin = user?.role === 'superAdmin';
     // localhost detection (host browser → can edit). Updated via /api/health by useEffect below.
     const isLocalhost = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1|::1)$/.test(window.location.hostname);
     const [workflowModePick, setWorkflowModePick] = useState('full_lane');
@@ -34,6 +35,16 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
     const [workflowEdit, setWorkflowEdit] = useState({ enabled:false, modeKey:null, dirty:false, nodes:[], edges:[], error:null, saving:false });
     const [workflowNewNode, setWorkflowNewNode] = useState({ type:'agent', ref:'', label:'' });
     const [workflowNewAttachment, setWorkflowNewAttachment] = useState({ kind:'memory', value:'' });
+
+    // Users & Access (khusus admin) — kelola user + reset password user lain.
+    const [usersList, setUsersList] = useState({ loading:false, error:null, items:[] });
+    const [usersMsg, setUsersMsg] = useState(null); // {kind:'ok'|'err', text}
+    const [newUser, setNewUser] = useState({ username:'', name:'', role:'viewer', password:'' });
+    const [auditRows, setAuditRows] = useState([]); // audit_log terbaru (C3)
+    const [wsAll, setWsAll] = useState([]); // daftar workspace utk grant chip (Fase E)
+    useEffect(() => {
+      if (settingsSubview === 'users') { loadUsersList(); loadAudit(); loadWsAll(); }
+    }, [settingsSubview]);
 
     async function loadSetupCfg() {
       setSetupCfgState(s => ({ ...s, loading:true, error:null }));
@@ -386,6 +397,7 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
     const card = { background:'var(--elevated-bg)', border:'1px solid var(--border-1)', borderRadius:8, padding:'16px 18px', marginBottom:16 };
     const hd   = { fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:1, color:'var(--text-3)', marginBottom:12 };
     const btn  = bg => ({ fontSize:11, padding:'6px 14px', borderRadius:6, border:'none', background:bg, color:'#fff', cursor: busy ? 'default' : 'pointer' });
+    const inp  = { flex:1, minWidth:140, fontSize:11, padding:'6px 8px', borderRadius:6, border:'1px solid var(--border-1)', background:'var(--deep-bg)', color:'var(--text-1)', outline:'none', fontFamily:'inherit' };
 
     if (settingsSubview === 'setup') {
       const tabBtn = (active) => ({
@@ -1056,6 +1068,7 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
       { id:'import',     title:'Manual Import',         desc:'Scan ulang file TSV/MD ke SQLite dan sync index QA Browser.',                   cta:'Open Import Tools' },
       { id:'automation', title:'Automation (Playwright)', desc:'Set path repo automation (sixV2Automation) di mesin host.',                   cta:'Open Automation Settings' },
       { id:'execution',  title:'Execution',             desc:'Pilih run di host (central) atau di perangkat ini via runner.js.',             cta:'Open Execution Settings' },
+      { id:'users',      title:'Users & Access',        desc:'Kelola user & grant project (khusus superAdmin): tambah user, reset password, dan atur akses per project.',   cta:'Open Users & Access' },
       { id:'setup',      title:'Workflow & Agent Setup',desc:'Atur Rule, Agent, dan Workflow Agent untuk orchestration multi-agent tanpa menyimpan API key di dashboard.', cta:'Open Setup Dashboard', highlight:true },
     ];
     const tileStyle = (hl) => ({
@@ -1087,7 +1100,7 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
               Halaman settings QA Browser. Pilih kategori untuk mengatur masing-masing fitur.
             </div>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(280px, 1fr))', gap:14, gridAutoRows:'1fr' }}>
-              {TILES.map(t => (
+              {TILES.filter(t => t.id !== 'users' || canSuperAdmin).map(t => (
                 <div key={t.id} style={tileStyle(t.highlight)}>
                   <div style={{ fontSize:14, fontWeight:700, color:'var(--text-1)' }}>{t.title}</div>
                   <div style={{ fontSize:12, color:'var(--text-3)', lineHeight:1.6, flex:1 }}>{t.desc}</div>
@@ -1244,6 +1257,192 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
           </div>
         ) : (
           <div style={{ fontSize:11, color:'var(--text-4)', lineHeight:1.5 }}>Run dieksekusi di server host (pakai AUTOMATION_ROOT di atas). Cocok bila host yang punya repo + browser.</div>
+        )}
+      </div>
+    );
+
+    // ── Users & Access (admin) ───────────────────────────────────────────────
+    async function loadWsAll() {
+      // Daftar workspace (utk chip grant per user).
+      try {
+        const d = await fetch('/api/workspaces').then(r => r.json());
+        setWsAll(Array.isArray(d.workspaces) ? d.workspaces : []);
+      } catch {}
+    }
+    async function toggleUserWs(u, wsId) {
+      // Toggle akses user ke satu project → simpan langsung (superAdmin only).
+      const cur = Array.isArray(u.workspaces) ? u.workspaces : wsAll.map(w => w.id);
+      const next = cur.includes(wsId) ? cur.filter(x => x !== wsId) : [...cur, wsId];
+      try {
+        const r = await fetch('/api/users/' + encodeURIComponent(u.username) + '/workspaces', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ workspaces: next }),
+        });
+        if (!r.ok) throw new Error(await r.text());
+        setUsersMsg({ kind:'ok', text:'Akses ' + u.username + ' diperbarui.' });
+        loadUsersList();
+      } catch (e) {
+        setUsersMsg({ kind:'err', text:'Gagal ubah akses: ' + e.message });
+      }
+    }
+    async function loadAudit() {
+      // Audit log (C3): siapa, apa, kapan — dicatat server dari sesi login.
+      try {
+        const d = await fetch('/api/audit?limit=25').then(r => r.json());
+        setAuditRows(d.ok ? (d.rows || []) : []);
+      } catch {}
+    }
+    async function loadUsersList() {
+      setUsersList(s => ({ ...s, loading:true, error:null }));
+      try {
+        const d = await fetch('/api/users').then(r => r.json());
+        if (!d.ok) throw new Error(d.error || 'Gagal memuat daftar user');
+        setUsersList({ loading:false, error:null, items: d.users || [] });
+      } catch (e) {
+        setUsersList(s => ({ ...s, loading:false, error: e.message }));
+      }
+    }
+    async function addNewUser() {
+      setUsersMsg(null);
+      try {
+        const r = await fetch('/api/users', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newUser),
+        });
+        const d = await r.json();
+        if (!r.ok) { setUsersMsg({ kind:'err', text: d.error || 'Gagal membuat user' }); return; }
+        setUsersMsg({ kind:'ok', text: `User "${newUser.username}" dibuat.` });
+        setNewUser({ username:'', name:'', role:'viewer', password:'' });
+        loadUsersList();
+      } catch (e) { setUsersMsg({ kind:'err', text: e.message }); }
+    }
+    async function resetUserPassword(username) {
+      // Reset oleh admin: TANPA password lama, otomatis generate password
+      // sementara + putus semua sesi user target.
+      if (!window.confirm(`Reset password "${username}"?\n\nPassword sementara baru akan dibuat dan tampil sekali. Semua sesi login user tersebut akan dikeluarkan.`)) return;
+      setUsersMsg(null);
+      try {
+        const r = await fetch(`/api/users/${encodeURIComponent(username)}/reset-password`, { method: 'POST' });
+        const d = await r.json();
+        if (!r.ok) { setUsersMsg({ kind:'err', text: d.error || 'Gagal reset password' }); return; }
+        setUsersMsg({
+          kind:'ok',
+          text: d.tempPassword
+            ? `Password "${username}" di-reset. Berikan password sementara ini ke user (hanya tampil sekali): ${d.tempPassword}`
+            : `Password "${username}" di-reset.`,
+        });
+      } catch (e) { setUsersMsg({ kind:'err', text: e.message }); }
+    }
+
+    if (settingsSubview === 'users') return detailShell(
+      <div style={card}>
+        <div style={hd}>6 · Users & Access</div>
+        <div style={{ fontSize:12, color:'var(--text-3)', marginBottom:14, lineHeight:1.6 }}>
+          Khusus admin. Registrasi user dilakukan superadmin — member tidak bisa mendaftar sendiri.
+          <br />
+          <b>Reset password</b> di sini untuk user <i>lain</i> (tanpa password lama) dan langsung memutus sesi user tersebut.
+          Untuk ganti password akun sendiri, pakai tombol <b>🔑 Ganti Password</b> di menu atas.
+        </div>
+
+        {/* Daftar user */}
+        {usersList.loading && <div style={{ fontSize:11, color:'var(--text-4)' }}>Memuat user…</div>}
+        {usersList.error && <div style={{ fontSize:11, color:'#f87171' }}>⚠ {usersList.error}</div>}
+        {!usersList.loading && !usersList.error && (
+          <div style={{ display:'flex', flexDirection:'column', gap:6, marginBottom:16 }}>
+            {usersList.items.map(u => (
+              <div key={u.username} style={{
+                display:'flex', alignItems:'center', gap:10, padding:'8px 10px',
+                background:'var(--deep-bg)', border:'1px solid var(--border-1)', borderRadius:8,
+              }}>
+                <div style={{ flex:1, minWidth:0 }}>
+                  <div style={{ fontSize:12, fontWeight:700, color:'var(--text-1)' }}>{u.username}</div>
+                  <div style={{ fontSize:10, color:'var(--text-4)' }}>{u.name}</div>
+                  {/* Grant project per user (Fase E) — klik utk toggle akses */}
+                  <div style={{ display:'flex', gap:4, flexWrap:'wrap', marginTop:4 }}>
+                    {wsAll.map(w => {
+                      const on = Array.isArray(u.workspaces) ? u.workspaces.includes(w.id) : true;
+                      return (
+                        <button key={w.id} onClick={() => toggleUserWs(u, w.id)}
+                          title={on ? 'Klik utk cabut akses ' + w.name : 'Klik utk beri akses ' + w.name}
+                          style={{
+                            fontSize:9, padding:'2px 7px', borderRadius:10, cursor:'pointer',
+                            border:'1px solid ' + (on ? '#4ade80' : 'var(--border-1)'),
+                            background: on ? 'rgba(74,222,128,0.12)' : 'transparent',
+                            color: on ? '#4ade80' : 'var(--text-4)',
+                          }}>{w.name}</button>
+                      );
+                    })}
+                    {!wsAll.length && <span style={{ fontSize:9, color:'var(--text-5)' }}>—</span>}
+                  </div>
+                </div>
+                <div style={{
+                  fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:20,
+                  border:`1px solid ${u.role === 'admin' ? '#93c5fd' : 'var(--border-1)'}`,
+                  color: u.role === 'admin' ? '#93c5fd' : 'var(--text-3)',
+                }}>{u.role}</div>
+                <button onClick={() => resetUserPassword(u.username)} style={{
+                  fontSize:10, padding:'5px 10px', borderRadius:6, cursor:'pointer',
+                  border:'1px solid #f59e0b', background:'transparent', color:'#f59e0b', whiteSpace:'nowrap',
+                }}>Reset Password</button>
+              </div>
+            ))}
+            {!usersList.items.length && (
+              <div style={{ fontSize:11, color:'var(--text-4)' }}>Belum ada user.</div>
+            )}
+          </div>
+        )}
+
+        {/* Tambah user */}
+        <div style={{ borderTop:'1px solid var(--border-1)', paddingTop:14 }}>
+          <div style={{ fontSize:12, fontWeight:700, color:'var(--text-1)', marginBottom:10 }}>Tambah user baru</div>
+          <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+            <input value={newUser.username} onChange={e=>setNewUser({...newUser, username:e.target.value})}
+              placeholder="Username" style={inp} />
+            <input value={newUser.name} onChange={e=>setNewUser({...newUser, name:e.target.value})}
+              placeholder="Nama lengkap" style={inp} />
+            <select value={newUser.role} onChange={e=>setNewUser({...newUser, role:e.target.value})}
+              style={{ ...inp, minWidth:110, flex:'0 0 auto' }}>
+              <option value="viewer">viewer</option>
+              <option value="admin">admin</option>
+            </select>
+            <input type="password" value={newUser.password} onChange={e=>setNewUser({...newUser, password:e.target.value})}
+              placeholder="Password (min 8)" style={inp} />
+            <button onClick={addNewUser} style={{ ...btn('#0f766e'), flex:'0 0 auto' }}>Tambah</button>
+          </div>
+        </div>
+
+        {/* Audit log (C3) — siapa, apa, kapan; dari sesi server, bukan input client */}
+        <div style={{ borderTop:'1px solid var(--border-1)', paddingTop:14, marginTop:14 }}>
+          <div style={{ fontSize:12, fontWeight:700, color:'var(--text-1)', marginBottom:4 }}>Aktivitas terakhir (audit)</div>
+          <div style={{ fontSize:10, color:'var(--text-4)', marginBottom:10, lineHeight:1.6 }}>
+            Dicatat otomatis oleh server dari sesi login (bukan input client). 25 aktivitas terakhir.
+          </div>
+          <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
+            {auditRows.map(r => (
+              <div key={r.id} style={{
+                display:'flex', alignItems:'center', gap:8, fontSize:10,
+                padding:'5px 8px', borderRadius:6, background:'var(--deep-bg)',
+                border:'1px solid var(--border-1)', color:'var(--text-3)',
+              }}>
+                <span style={{ color:'var(--text-4)', whiteSpace:'nowrap' }}>{r.at}</span>
+                <span style={{ fontWeight:700, color:'var(--text-2)', whiteSpace:'nowrap' }}>{r.username}</span>
+                <span style={{ flex:1, minWidth:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{r.method} {r.path}</span>
+                <span style={{ color: r.status >= 400 ? '#f87171' : '#4ade80' }}>{r.status}</span>
+              </div>
+            ))}
+            {!auditRows.length && <div style={{ fontSize:11, color:'var(--text-4)' }}>Belum ada aktivitas.</div>}
+          </div>
+        </div>
+
+        {usersMsg && (
+          <div style={{
+            fontSize:11, marginTop:12, lineHeight:1.6,
+            color: usersMsg.kind === 'err' ? '#f87171' : '#4ade80',
+            padding:'8px 10px', borderRadius:8,
+            border:`1px solid ${usersMsg.kind === 'err' ? 'rgba(248,113,113,0.3)' : 'rgba(74,222,128,0.3)'}`,
+          }}>
+            {usersMsg.text}
+          </div>
         )}
       </div>
     );

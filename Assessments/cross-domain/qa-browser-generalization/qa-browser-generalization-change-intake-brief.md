@@ -51,7 +51,8 @@
 |----|-----------|-------------------|----------|
 | A — Multi-workspace doc source | Registry workspace (root + taksonomi + feature flags), API & client scoped per workspace, SatuInbox = workspace default | Regresi UI/existing flow | Strangler: refactor berdampingan, default workspace = perilaku lama |
 | B — Doc intake generalisasi | Upload API, format file lebih luas (docx/pdf/xlsx), mapping skema TSV configurable, mount folder eksternal | Data model test_cases, parser | Additive per format |
-| C — Multi-user | Session token server-side, hash password, enforcement role di server, updatedBy dari sesi, optimistic lock, per-workspace ACL | Security + concurrent edit | Big-bang auth middleware (semua mutation terdampak) |
+| C — Multi-user | Session token server-side, hash password, enforcement role di server, updatedBy dari sesi, optimistic lock, per-workspace ACL — **varian cloud:** auth eksternal (Cloudflare Access free ≤50 user / Clerk) dapat ganti C1–C2, lihat Assessment Lampiran C | Security + concurrent edit | Big-bang auth middleware (semua mutation terdampak) |
+| D — Nav & URL restructure (ditambah 2026-11-27) | Struktur nav final (Dashboard sub Overview/Roadmap/Tracker · Big Picture · Workspace · Monitoring · Memory · Settings) + URL path per halaman (`#/...`, `?ws=`) | UX/routing — tanpa perubahan data | Independen — bisa dikerjakan duluan |
 
 ---
 
@@ -77,6 +78,6 @@
 
 ## 6. Routing Decision
 
-- Output sesi ini: **Assessment Report + plan** (`qa-browser-generalization-qa-assessment.md`) — sesuai request "plan dan analisa".
+- Output sesi ini: **Assessment Report + plan** (`qa-browser-generalization-qa-assessment.md`, kini v1.1) — sesuai request "plan dan analisa". Update 2026-11-27: workstream D (nav & URL) ditambahkan setelah audit ulang; penghapusan Tracker V1 + New Request sudah dieksekusi (Assessment B.4).
 - Implementasi: menunggu user memilih prioritas fase (A → C → B atau A → B → C). Rekomendasi ada di Assessment Report §7.
 - Tidak ada PRD produk yang dihasilkan/diubah (ini tooling internal).

@@ -1,0 +1,55 @@
+# QA Browser — Workspace Registry (Fase A: Multi-Workspace Doc Source)
+# Satu "workspace" = satu MASTER / sumber dokumen (proyek). 3 master saat ini:
+#   default (SatuInbox) · erp (ERP) · contoh-proyek (demo)
+#   id        : identitas unik (dipakai di URL ?ws= / /api/ws/:id/ dan audit)
+#   name      : label di switcher
+#   root      : folder akar dokumen (relatif terhadap root repo, atau absolut)
+#   sections  : taksonomi folder yang disajikan di sidebar (id/label/folderName/color)
+#   flags     : modul mana yang aktif untuk workspace ini
+#
+# KEAMANAN: setiap `root` WAJIB berada di dalam salah satu `allowedRoots` di bawah.
+# Loader MENOLAK root yang menembus keluar allowlist (mis. C:\Windows).
+# Workspace `default` = SatuInbox, perilakunya harus IDENTIK dengan hari ini.
+
+version: 1
+active: default
+
+allowedRoots:
+  - .                       # root repo ini (workspace default SatuInbox)
+  - ../Contoh-Proyek        # demo eksternal (folder saudara) — ganti dgn proyek asli
+
+workspaces:
+  - id: default
+    name: SatuInbox
+    root: .
+    flags: { roadmap: true, tracker: true, openproject: true, gdocs: true, planner: true, cost: true }
+    openproject: { projectId: 7 }
+    sections:
+      - { id: test,             folderName: "Test",            label: "Test Cases",   color: "#60a5fa" }
+      - { id: prd,              folderName: "PRD",             label: "PRD",          color: "#a78bfa" }
+      - { id: brd,              folderName: "BRD",             label: "BRD",          color: "#f9a8d4" }
+      - { id: assessments,      folderName: "Assessments",     label: "Assessments",  color: "#34d399" }
+      - { id: feature,          folderName: "Feature List",    label: "Feature List", color: "#fbbf24" }
+      - { id: incident-report,  folderName: "incident report", label: "Incident Report", color: "#f87171" }
+      - { id: summary,          folderName: "summary",         label: "Summary",      color: "#38bdf8" }
+      - { id: release-notes,    folderName: "Release notes",   label: "Release Notes", color: "#fb923c" }
+      - { id: uat,              folderName: "UAT",             label: "UAT",          color: "#c084fc" }
+      - { id: presentation,     folderName: "presentation",    label: "Presentation", color: "#f59e0b" }
+
+  - id: erp
+    name: ERP
+    root: ERP
+    flags: { roadmap: false, tracker: false, openproject: false, gdocs: false, planner: false, cost: false }
+    sections:
+      - { id: panduan,   folderName: "panduan",   label: "Panduan",   color: "#a78bfa" }
+      - { id: templates, folderName: "templates", label: "Templates", color: "#fbbf24" }
+      - { id: examples,  folderName: "examples",  label: "Examples",  color: "#34d399" }
+
+  - id: contoh-proyek
+    name: Contoh Proyek
+    root: ../Contoh-Proyek
+    flags: { roadmap: false, tracker: false, openproject: false, gdocs: false, planner: false, cost: false }
+    sections:
+      - { id: prd,           folderName: "PRD",            label: "PRD",           color: "#a78bfa" }
+      - { id: test,          folderName: "Test Cases",     label: "Test Cases",    color: "#60a5fa" }
+      - { id: release-notes, folderName: "Catatan Rilis",  label: "Catatan Rilis", color: "#fb923c" }

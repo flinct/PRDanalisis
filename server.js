@@ -5,6 +5,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
+const crypto = require("crypto");
 const { DatabaseSync } = require("node:sqlite");
 const https = require("https");
 const trackerSheets = require("./Scripts/tracker-sheets.js");
@@ -24,6 +25,112 @@ const OPENPROJECT_API_KEY =
 
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
+
+// ─── AUTH: SESSION GATE (2026-11-28) ─────────────────────────────────────────
+// Sebelumnya /api/* terbuka total: login hanya menyembunyikan UI (localStorage),
+// server tidak punya sesi — siapa pun yang punya URL bisa baca/tulis semua API
+// tanpa login (termasuk membaca Setup/users.yaml berisi password plaintext).
+// Sekarang: /api/login sukses → server keluarkan token sesi (cookie httpOnly
+// qb_session). SEMUA /api/* (kecuali login/logout/me), /tmp, dan /oauth2callback
+// WAJIB punya sesi valid, atau ditolak 401.
+function parseCookies(req) {
+  const out = {};
+  for (const part of String(req.headers.cookie || "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0)
+      out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // idle 12 jam → sesi kedaluwarsa
+function getSession(req) {
+  const tok = parseCookies(req).qb_session;
+  if (!tok) return null;
+  const row = db.prepare("SELECT * FROM sessions WHERE token = ?").get(tok);
+  if (!row) return null;
+  const now = Date.now();
+  if (now - row.last_seen > SESSION_TTL_MS) {
+    db.prepare("DELETE FROM sessions WHERE token = ?").run(tok);
+    return null;
+  }
+  db.prepare("UPDATE sessions SET last_seen = ? WHERE token = ?").run(now, tok);
+  return row;
+}
+function requireAuth(req, res, next) {
+  const s = getSession(req);
+  if (!s)
+    return res.status(401).json({ ok: false, error: "Not authenticated" });
+  req.user = { username: s.username, role: s.role, name: s.name };
+  next();
+}
+// Audit log (C3): catat semua mutasi API. Username diambil dari SESI server
+// (bukan input client). Body TIDAK dicatat supaya password tidak masuk log.
+function auditLog(req, res, next) {
+  if (
+    req.method === "POST" ||
+    req.method === "PUT" ||
+    req.method === "PATCH" ||
+    req.method === "DELETE"
+  ) {
+    res.on("finish", () => {
+      try {
+        const uname = req.user
+          ? req.user.username
+          : req.path === "/login"
+            ? "login-attempt"
+            : "unauthenticated";
+        db.prepare(
+          "INSERT INTO audit_log (at, username, method, path, status, ip) VALUES (datetime('now'),?,?,?,?,?)",
+        ).run(
+          uname,
+          req.method,
+          String(req.originalUrl || req.url || "").split("?")[0],
+          res.statusCode || 0,
+          String(req.ip || "").replace(/^::ffff:/, ""),
+        );
+      } catch (e) {
+        /* audit tidak boleh menggagalkan request */
+      }
+    });
+  }
+  next();
+}
+app.use("/api", auditLog);
+
+const AUTH_PUBLIC = new Set(["/login", "/logout", "/me"]);
+app.use("/api", (req, res, next) =>
+  AUTH_PUBLIC.has(req.path) ? next() : requireAuth(req, res, next),
+);
+app.use("/tmp", requireAuth);
+app.use("/oauth2callback", requireAuth);
+
+// Anti brute-force: 5x gagal login / 15 menit per IP+username → 429.
+const loginAttempts = new Map();
+function loginRateLimit(req, res, next) {
+  const key =
+    String(req.ip || "").replace(/^::ffff:/, "") +
+    "|" +
+    String((req.body && req.body.username) || "");
+  const rec = loginAttempts.get(key);
+  const now = Date.now();
+  if (rec && rec.count >= 5 && now - rec.start < 15 * 60 * 1000)
+    return res.status(429).json({
+      ok: false,
+      error: "Terlalu banyak percobaan login. Coba lagi dalam 15 menit.",
+    });
+  next();
+}
+function recordLoginFail(req) {
+  const key =
+    String(req.ip || "").replace(/^::ffff:/, "") +
+    "|" +
+    String((req.body && req.body.username) || "");
+  const rec = loginAttempts.get(key);
+  const now = Date.now();
+  if (!rec || now - rec.start >= 15 * 60 * 1000)
+    loginAttempts.set(key, { start: now, count: 1 });
+  else rec.count += 1;
+}
 
 // Serve the QA dashboard HTML
 app.use(
@@ -142,10 +249,79 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_runs_status  ON test_runs(status);
 `);
 
+// ─── MIGRATION: workspace_id (Fase A) — kolom + backfill, idempoten ──────────
+// Kolom ini menandai asal workspace tiap test case (default = SatuInbox).
+// Auto-import per-workspace + filter ?ws= menyusul bersama modul testcases;
+// untuk saat ini semua baris = 'default' → perilaku query tetap identik.
+try {
+  db.exec("ALTER TABLE test_cases ADD COLUMN workspace_id TEXT DEFAULT 'default'");
+} catch (_) {
+  /* kolom sudah ada */
+}
+db.exec(
+  "UPDATE test_cases SET workspace_id = 'default' WHERE workspace_id IS NULL",
+);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS sessions (
+    token       TEXT PRIMARY KEY,
+    username    TEXT NOT NULL,
+    role        TEXT,
+    name        TEXT,
+    created_at  INTEGER NOT NULL,
+    last_seen   INTEGER NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS audit_log (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    at        TEXT NOT NULL,
+    username  TEXT,
+    method    TEXT NOT NULL,
+    path      TEXT NOT NULL,
+    status    INTEGER,
+    ip        TEXT,
+    workspace TEXT DEFAULT 'default'
+  );
+`);
+
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
-function safePath(rel) {
-  const r = path.resolve(BASE, String(rel).replace(/\.\./g, ""));
-  if (!r.startsWith(BASE)) throw new Error("Path outside workspace");
+// ─── WORKSPACE REGISTRY (Fase A) ─────────────────────────────────────────────
+const { loadWorkspaces } = require("./Scripts/workspaces");
+const WS = loadWorkspaces(BASE);
+function wsFromReq(req) {
+  const id =
+    (req.params && req.params.wsId) || (req.query && req.query.ws) || "default";
+  return WS.get(id);
+}
+
+// Fase E: scope key app_state per workspace. Default = key lama (identik).
+function stateKey(base, wsId) {
+  return wsId && wsId !== "default" ? base + "::" + wsId : base;
+}
+
+// Fase E: OpenProject projectId per workspace (default 7 = SatuInbox).
+function wsProjectId(req) {
+  const ws = wsFromReq(req);
+  const pid = ws && ws.openproject ? Number(ws.openproject.projectId) : NaN;
+  return Number.isFinite(pid) && pid > 0 ? pid : 7;
+}
+
+// Fase E: root folder per workspace (untuk config per-project, mis. tracker/monitoring).
+function wsRoot(req) {
+  const ws = wsFromReq(req);
+  return (ws && ws.rootAbs) || BASE;
+}
+
+function safePath(rel, ws) {
+  const root = ws ? ws.rootAbs : BASE;
+  if (!root) throw new Error("Workspace tidak valid");
+  const clean = String(rel == null ? "" : rel).replace(/\\/g, "/");
+  if (clean.split("/").some((seg) => seg === ".."))
+    throw new Error("Path outside workspace");
+  const r = path.resolve(root, clean);
+  const rootSep = root.endsWith(path.sep) ? root : root + path.sep;
+  if (r !== root && !r.startsWith(rootSep))
+    throw new Error("Path outside workspace");
   return r;
 }
 
@@ -372,9 +548,9 @@ function fetchAllOpenProjectWorkPackagesCached(filters, sort) {
   return p;
 }
 
-function buildOpenProjectWpFilters(qs) {
+function buildOpenProjectWpFilters(qs, defaultProjectId = 7) {
   const filters = [];
-  const projectId = toIntOrNull(qs.projectId) || 7;
+  const projectId = toIntOrNull(qs.projectId) || defaultProjectId;
   const versionIds = String(qs.versionIds || qs.versionId || "")
     .split(",")
     .map((v) => toIntOrNull(v))
@@ -513,22 +689,94 @@ function walkDir(dir, base = "") {
 
 // ─── API: AUTH ────────────────────────────────────────────────────────────────
 const YAML = require("js-yaml");
-const USERS_PATH = path.join(BASE, "Setup", "users.yaml");
-app.post("/api/login", (req, res) => {
+const USERS_PATH = process.env.USERS_PATH || path.join(BASE, "Setup", "users.yaml");
+
+// ─── AUTH: PASSWORD HASHING (scrypt) — C2, 2026-11-28 ────────────────────────
+// Password disimpan sebagai hash scrypt (TANPA rotasi: password lama tetap
+// berlaku, hanya di-hash saat migrasi pertama kali server baru start).
+// Format di users.yaml:  password: scrypt$N$r$p$salt_hex$hash_hex
+const SCRYPT_N = 16384, SCRYPT_R = 8, SCRYPT_P = 1, SCRYPT_KEYLEN = 32;
+function hashPassword(plain) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(String(plain), salt, SCRYPT_KEYLEN, {
+    N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P,
+  });
+  return ["scrypt", SCRYPT_N, SCRYPT_R, SCRYPT_P, salt, hash.toString("hex")].join("$");
+}
+function isHashed(v) {
+  return typeof v === "string" && v.startsWith("scrypt$");
+}
+function verifyPassword(plain, stored) {
+  if (!isHashed(stored)) return String(stored) === String(plain); // legacy plaintext
+  const parts = String(stored).split("$");
+  if (parts.length !== 6) return false;
+  const [, N, r, p, salt, hashHex] = parts;
+  const calc = crypto.scryptSync(String(plain), salt, SCRYPT_KEYLEN, {
+    N: +N, r: +r, p: +p,
+  });
+  const a = Buffer.from(hashHex, "hex");
+  return a.length === calc.length && crypto.timingSafeEqual(a, calc);
+}
+function loadUsers() {
+  const doc = YAML.load(fs.readFileSync(USERS_PATH, "utf8")) || {};
+  return doc.users || [];
+}
+function saveUsers(users) {
+  fs.writeFileSync(USERS_PATH, YAML.dump({ users }), "utf8");
+}
+function migrateUsersToHashed() {
+  try {
+    const users = loadUsers();
+    let changed = 0;
+    for (const u of users) {
+      if (!isHashed(u.password)) {
+        u.password = hashPassword(u.password || "");
+        changed++;
+      }
+    }
+    if (changed) {
+      saveUsers(users);
+      console.log(`[auth] ${changed} password di-hash (scrypt) — users.yaml dimigrasi`);
+    }
+  } catch (e) {
+    console.error("[auth] migrasi hash password gagal:", e.message);
+  }
+}
+migrateUsersToHashed();
+app.post("/api/login", loginRateLimit, (req, res) => {
   const { username, password } = req.body || {};
   if (!username || !password)
     return res
       .status(400)
       .json({ ok: false, error: "Username & password required" });
   try {
-    const doc = YAML.load(fs.readFileSync(USERS_PATH, "utf8"));
-    const user = (doc.users || []).find(
-      (u) => u.username === username && u.password === password,
+    const users = loadUsers();
+    const user = users.find(
+      (u) => u.username === username && verifyPassword(password, u.password),
     );
-    if (!user)
+    if (!user) {
+      recordLoginFail(req);
       return res
         .status(401)
         .json({ ok: false, error: "Invalid username or password" });
+    }
+    // Login sukses → buat sesi server-side + set cookie httpOnly.
+    const token = crypto.randomBytes(32).toString("hex");
+    const now = Date.now();
+    db.prepare(
+      "INSERT INTO sessions (token, username, role, name, created_at, last_seen) VALUES (?,?,?,?,?,?)",
+    ).run(
+      token,
+      user.username,
+      user.role || "",
+      user.name || user.username,
+      now,
+      now,
+    );
+    res.setHeader(
+      "Set-Cookie",
+      `qb_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
+    );
     res.json({
       ok: true,
       username: user.username,
@@ -540,13 +788,232 @@ app.post("/api/login", (req, res) => {
   }
 });
 
-app.get("/api/new-request", (_req, res) => {
+// Logout: hapus sesi server + cookie
+app.post("/api/logout", (req, res) => {
+  const tok = parseCookies(req).qb_session;
+  if (tok) db.prepare("DELETE FROM sessions WHERE token = ?").run(tok);
+  res.setHeader(
+    "Set-Cookie",
+    "qb_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
+  );
+  res.json({ ok: true });
+});
+
+// Cek sesi aktif (dipanggil client saat load untuk deteksi sesi mati)
+app.get("/api/me", (req, res) => {
+  const s = getSession(req);
+  res.json({
+    ok: true,
+    user: s
+      ? { username: s.username, role: s.role, name: s.name }
+      : null,
+  });
+});
+
+// ─── AUTH: USER MANAGEMENT + DUA ALUR RESET PASSWORD (2026-11-28) ───────────
+// (1) /api/change-password          → user GANTI password SENDIRI, wajib tahu
+//                                     password lama. Semua role.
+// (2) /api/users/:username/reset-password → SUPERADMIN reset password ORANG
+//                                     LAIN tanpa password lama; sesi user
+//                                     target langsung diputus. Admin only.
+function requireAdmin(req, res, next) {
+  if (!req.user || (req.user.role !== "admin" && req.user.role !== "superAdmin"))
+    return res.status(403).json({ ok: false, error: "Khusus admin" });
+  next();
+}
+// Fase E: superAdmin = akses penuh + kelola user/grant (admin/viewer di-grant per project).
+function requireSuperAdmin(req, res, next) {
+  if (!req.user || req.user.role !== "superAdmin")
+    return res.status(403).json({ ok: false, error: "Khusus superAdmin" });
+  next();
+}
+// Grant workspace per user (null = semua). Cache agar tidak baca file tiap request.
+let _ucache = { mtime: 0, users: null };
+function usersCached() {
   try {
+    const st = fs.statSync(USERS_PATH);
+    if (_ucache.mtime !== st.mtimeMs)
+      _ucache = { mtime: st.mtimeMs, users: loadUsers() };
+    return _ucache.users;
+  } catch {
+    return [];
+  }
+}
+function userWorkspaces(username) {
+  const u = usersCached().find((x) => x.username === username);
+  return u && Array.isArray(u.workspaces) ? u.workspaces : null;
+}
+// Akses per-project: user hanya boleh akses ws yang di-grant (superAdmin = semua).
+function requireWsAccess(req, res, next) {
+  if (!req.user)
+    return res.status(401).json({ ok: false, error: "Not authenticated" });
+  const ws = wsFromReq(req);
+  if (req.user.role === "superAdmin") return next();
+  const granted = userWorkspaces(req.user.username);
+  if (granted === null || granted.includes(ws.id)) return next();
+  return res
+    .status(403)
+    .json({ ok: false, error: "Tidak punya akses ke project ini" });
+}
+function invalidateUserSessions(username, keepToken) {
+  if (keepToken)
+    db.prepare("DELETE FROM sessions WHERE username = ? AND token <> ?").run(
+      username,
+      keepToken,
+    );
+  else db.prepare("DELETE FROM sessions WHERE username = ?").run(username);
+}
+
+// Audit log (admin): siapa, apa, kapan — dari sesi server, bukan input client.
+app.get("/api/audit", requireAdmin, (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit, 10) || 100, 500);
+    const rows = db
+      .prepare(
+        "SELECT id, at, username, method, path, status, ip FROM audit_log ORDER BY id DESC LIMIT ?",
+      )
+      .all(limit);
+    res.json({ ok: true, rows });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// Daftar user (superAdmin) — tanpa password/hash; sertakan grant workspace.
+app.get("/api/users", requireSuperAdmin, (_req, res) => {
+  try {
+    const users = loadUsers().map((u) => ({
+      username: u.username,
+      role: u.role || "",
+      name: u.name || "",
+      workspaces: Array.isArray(u.workspaces) ? u.workspaces : null,
+    }));
+    res.json({ ok: true, users });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// Tambah user baru (superAdmin) — registrasi superAdmin-only.
+app.post("/api/users", requireSuperAdmin, (req, res) => {
+  const { username, password, role, name, workspaces } = req.body || {};
+  const uname = String(username || "").trim();
+  if (!/^[A-Za-z0-9._-]{2,32}$/.test(uname))
+    return res.status(400).json({
+      ok: false,
+      error: "Username tidak valid (2-32 karakter: huruf/angka/._-)",
+    });
+  if (!password || String(password).length < 8)
+    return res
+      .status(400)
+      .json({ ok: false, error: "Password minimal 8 karakter" });
+  try {
+    const users = loadUsers();
+    if (users.some((u) => u.username === uname))
+      return res
+        .status(409)
+        .json({ ok: false, error: "Username sudah dipakai" });
+    users.push({
+      username: uname,
+      role: role === "admin" ? "admin" : "viewer",
+      name: String(name || uname),
+      workspaces: Array.isArray(workspaces) ? workspaces : null,
+      password: hashPassword(password),
+    });
+    saveUsers(users);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// Reset password orang lain (superAdmin) — TANPA password lama; sesi target diputus.
+app.post("/api/users/:username/reset-password", requireSuperAdmin, (req, res) => {
+  const uname = String(req.params.username || "");
+  try {
+    const users = loadUsers();
+    const u = users.find((x) => x.username === uname);
+    if (!u)
+      return res
+        .status(404)
+        .json({ ok: false, error: "User tidak ditemukan" });
+    let newPass = String((req.body && req.body.newPassword) || "").trim();
+    let generated = false;
+    if (!newPass) {
+      newPass = crypto.randomBytes(6).toString("base64url"); // 8 karakter
+      generated = true;
+    }
+    if (newPass.length < 8)
+      return res
+        .status(400)
+        .json({ ok: false, error: "Password minimal 8 karakter" });
+    u.password = hashPassword(newPass);
+    saveUsers(users);
+    invalidateUserSessions(uname);
+    res.json({
+      ok: true,
+      generated,
+      ...(generated ? { tempPassword: newPass } : {}),
+    });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// Atur grant workspace per user (superAdmin) — daftar project yang boleh diakses.
+app.put("/api/users/:username/workspaces", requireSuperAdmin, (req, res) => {
+  const uname = String(req.params.username || "");
+  const { workspaces } = req.body || {};
+  try {
+    const users = loadUsers();
+    const u = users.find((x) => x.username === uname);
+    if (!u)
+      return res.status(404).json({ ok: false, error: "User tidak ditemukan" });
+    u.workspaces = Array.isArray(workspaces) ? workspaces : null;
+    saveUsers(users);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// Ganti password SENDIRI (semua role) — wajib password lama. Beda dari reset admin.
+app.post("/api/change-password", (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (!newPassword || String(newPassword).length < 8)
+    return res
+      .status(400)
+      .json({ ok: false, error: "Password baru minimal 8 karakter" });
+  try {
+    const users = loadUsers();
+    const u = users.find((x) => x.username === req.user.username);
+    if (!u)
+      return res
+        .status(404)
+        .json({ ok: false, error: "User tidak ditemukan" });
+    if (!verifyPassword(String(currentPassword || ""), u.password))
+      return res
+        .status(400)
+        .json({ ok: false, error: "Password lama salah" });
+    u.password = hashPassword(String(newPassword));
+    saveUsers(users);
+    // Putus sesi lain milik user ini (kecuali sesi yang sedang dipakai)
+    invalidateUserSessions(req.user.username, parseCookies(req).qb_session);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+app.get("/api/new-request", requireWsAccess, (req, res) => {
+  try {
+    const ws = wsFromReq(req);
+    const key = stateKey("new_request_blocks", ws.id);
     const row = db
       .prepare(
         "SELECT value, updated_at, updated_by FROM app_state WHERE key = ?",
       )
-      .get("new_request_blocks");
+      .get(key);
     const blocks = row
       ? JSON.parse(row.value)
       : [
@@ -568,23 +1035,35 @@ app.get("/api/new-request", (_req, res) => {
   }
 });
 
-app.put("/api/new-request", (req, res) => {
-  const { blocks, updatedBy } = req.body || {};
+app.put("/api/new-request", requireWsAccess, (req, res) => {
+  const { blocks, updatedAt } = req.body || {};
   if (!Array.isArray(blocks))
     return res.status(400).json({ ok: false, error: "blocks must be array" });
+  const ws = wsFromReq(req);
+  const key = stateKey("new_request_blocks", ws.id);
   try {
+    // Optimistic lock (C4): tolak bila data berubah sejak client membacanya.
+    const cur = db
+      .prepare("SELECT updated_at FROM app_state WHERE key = ?")
+      .get(key);
+    if (updatedAt && cur && String(cur.updated_at) !== String(updatedAt))
+      return res.status(409).json({
+        ok: false,
+        error: "Data berubah oleh user lain — muat ulang lalu ulangi simpan.",
+        updatedAt: cur.updated_at,
+      });
     db.prepare(
       `INSERT INTO app_state (key, value, updated_by, updated_at)
       VALUES (?, ?, ?, datetime('now'))
       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=datetime('now')`,
     ).run(
-      "new_request_blocks",
+      key,
       JSON.stringify(blocks),
-      String(updatedBy || "user"),
+      req.user.username, // updatedBy = sesi server (C3), input client diabaikan
     );
     const row = db
       .prepare("SELECT updated_at, updated_by FROM app_state WHERE key = ?")
-      .get("new_request_blocks");
+      .get(key);
     res.json({
       ok: true,
       updatedAt: row?.updated_at || null,
@@ -599,16 +1078,21 @@ app.put("/api/new-request", (req, res) => {
 // Per-version config: key = "planner_people_v1::<versionId>"; global/default = "planner_people_v1".
 // GET ?versionId=N → config version itu; kalau belum ada, CLONE global (migrasi sekali, OQ-4) dan kembalikan.
 const PLANNER_KEY = "planner_people_v1";
-const plannerKeyFor = (vid) => (vid != null && vid !== "" ? PLANNER_KEY + "::" + String(vid) : PLANNER_KEY);
-app.get("/api/dashboard/planner-people", (req, res) => {
+// Fase E: scope per workspace (default = key lama, backward-compat identik).
+const plannerKeyFor = (wsId, vid) => {
+  const base = wsId && wsId !== "default" ? PLANNER_KEY + "::" + wsId : PLANNER_KEY;
+  return vid != null && vid !== "" ? base + "::" + String(vid) : base;
+};
+app.get("/api/dashboard/planner-people", requireWsAccess, (req, res) => {
   try {
+    const ws = wsFromReq(req);
     const vid = req.query.versionId != null ? String(req.query.versionId) : null;
-    const key = plannerKeyFor(vid);
+    const key = plannerKeyFor(ws.id, vid);
     let row = db.prepare("SELECT value, updated_at, updated_by FROM app_state WHERE key = ?").get(key);
     let clonedFromGlobal = false;
-    // migrasi sekali: version belum punya config → clone dari global default
+    // migrasi sekali: version belum punya config → clone dari global default workspace
     if (!row && vid != null) {
-      const g = db.prepare("SELECT value FROM app_state WHERE key = ?").get(PLANNER_KEY);
+      const g = db.prepare("SELECT value FROM app_state WHERE key = ?").get(plannerKeyFor(ws.id, null));
       if (g) {
         db.prepare(
           `INSERT INTO app_state (key, value, updated_by, updated_at)
@@ -638,12 +1122,23 @@ app.get("/api/dashboard/planner-people", (req, res) => {
   }
 });
 
-app.put("/api/dashboard/planner-people", (req, res) => {
-  const { people, cap, workHoursPerDay, updatedBy, versionId } = req.body || {};
+app.put("/api/dashboard/planner-people", requireWsAccess, (req, res) => {
+  const { people, cap, workHoursPerDay, updatedAt, versionId } = req.body || {};
   if (!Array.isArray(people))
     return res.status(400).json({ ok: false, error: "people must be array" });
-  const key = plannerKeyFor(versionId);
+  const ws = wsFromReq(req);
+  const key = plannerKeyFor(ws.id, versionId);
   try {
+    // Optimistic lock (C4)
+    const cur = db
+      .prepare("SELECT updated_at FROM app_state WHERE key = ?")
+      .get(key);
+    if (updatedAt && cur && String(cur.updated_at) !== String(updatedAt))
+      return res.status(409).json({
+        ok: false,
+        error: "Data berubah oleh user lain — muat ulang lalu ulangi simpan.",
+        updatedAt: cur.updated_at,
+      });
     db.prepare(
       `INSERT INTO app_state (key, value, updated_by, updated_at)
       VALUES (?, ?, ?, datetime('now'))
@@ -658,7 +1153,7 @@ app.put("/api/dashboard/planner-people", (req, res) => {
             ? workHoursPerDay
             : 8,
       }),
-      String(updatedBy || "user"),
+      req.user.username, // updatedBy = sesi server (C3)
     );
     const row = db
       .prepare("SELECT updated_at, updated_by FROM app_state WHERE key = ?")
@@ -674,11 +1169,13 @@ app.put("/api/dashboard/planner-people", (req, res) => {
 // date-range reflects the roadmap's per-version schedule, not per-WP OP dates.
 // Shape: { [versionId]: { anchor: "YYYY-MM-DD"|null, target: "YYYY-MM-DD"|null, estEnd: "YYYY-MM-DD"|null } }
 //   anchor = start manual, target = deadline manual, estEnd = estimasi selesai dari jam (max qaEnd auto-scheduler)
-app.get("/api/dashboard/version-schedule", (_req, res) => {
+app.get("/api/dashboard/version-schedule", requireWsAccess, (req, res) => {
   try {
+    const ws = wsFromReq(req);
+    const key = stateKey("version_schedule_v1", ws.id);
     const row = db
       .prepare("SELECT value, updated_at, updated_by FROM app_state WHERE key = ?")
-      .get("version_schedule_v1");
+      .get(key);
     const data = row ? JSON.parse(row.value) : {};
     res.json({
       ok: true,
@@ -691,11 +1188,23 @@ app.get("/api/dashboard/version-schedule", (_req, res) => {
   }
 });
 
-app.put("/api/dashboard/version-schedule", (req, res) => {
-  const { schedule, updatedBy } = req.body || {};
+app.put("/api/dashboard/version-schedule", requireWsAccess, (req, res) => {
+  const { schedule, updatedAt } = req.body || {};
   if (!schedule || typeof schedule !== "object" || Array.isArray(schedule))
     return res.status(400).json({ ok: false, error: "schedule must be an object keyed by versionId" });
+  const ws = wsFromReq(req);
+  const key = stateKey("version_schedule_v1", ws.id);
   try {
+    // Optimistic lock (C4)
+    const cur = db
+      .prepare("SELECT updated_at FROM app_state WHERE key = ?")
+      .get(key);
+    if (updatedAt && cur && String(cur.updated_at) !== String(updatedAt))
+      return res.status(409).json({
+        ok: false,
+        error: "Data berubah oleh user lain — muat ulang lalu ulangi simpan.",
+        updatedAt: cur.updated_at,
+      });
     // normalize: keep only {anchor, target} string|null per version id
     const clean = {};
     for (const [vid, v] of Object.entries(schedule)) {
@@ -712,32 +1221,32 @@ app.put("/api/dashboard/version-schedule", (req, res) => {
       `INSERT INTO app_state (key, value, updated_by, updated_at)
       VALUES (?, ?, ?, datetime('now'))
       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=datetime('now')`,
-    ).run("version_schedule_v1", JSON.stringify(clean), String(updatedBy || "roadmap"));
+    ).run(key, JSON.stringify(clean), req.user.username); // updatedBy = sesi server (C3)
     const row = db
       .prepare("SELECT updated_at, updated_by FROM app_state WHERE key = ?")
-      .get("version_schedule_v1");
+      .get(key);
     res.json({ ok: true, schedule: clean, updatedAt: row?.updated_at || null, updatedBy: row?.updated_by || null });
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });
   }
 });
 
-app.get("/api/tracker", async (_req, res) => {
+app.get("/api/tracker", requireWsAccess, async (req, res) => {
   try {
     try {
-      const sheetData = await trackerSheets.readTracker(BASE);
+      const sheetData = await trackerSheets.readTracker(wsRoot(req));
       if (sheetData.enabled) {
         const now = new Date().toISOString();
         db.prepare(
           `INSERT INTO app_state (key, value, updated_by, updated_at)
           VALUES (?, ?, ?, ?)
           ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=excluded.updated_at`,
-        ).run("tracker_rows", JSON.stringify(sheetData.rows), "google-sheets", now);
+        ).run(stateKey("tracker_rows", wsFromReq(req).id), JSON.stringify(sheetData.rows), "google-sheets", now);
         db.prepare(
           `INSERT INTO app_state (key, value, updated_by, updated_at)
           VALUES (?, ?, ?, ?)
           ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=excluded.updated_at`,
-        ).run("tracker_sheet_meta", JSON.stringify({ spreadsheetId: sheetData.spreadsheetId, tabs: sheetData.tabs.map(tab => tab.title) }), "google-sheets", now);
+        ).run(stateKey("tracker_sheet_meta", wsFromReq(req).id), JSON.stringify({ spreadsheetId: sheetData.spreadsheetId, tabs: sheetData.tabs.map(tab => tab.title) }), "google-sheets", now);
         return res.json({
           ok: true,
           rows: sheetData.rows,
@@ -754,7 +1263,7 @@ app.get("/api/tracker", async (_req, res) => {
       .prepare(
         "SELECT value, updated_at, updated_by FROM app_state WHERE key = ?",
       )
-      .get("tracker_rows");
+      .get(stateKey("tracker_rows", wsFromReq(req).id));
     let rows = [];
     if (row?.value) {
       try {
@@ -790,7 +1299,8 @@ function parseCategory(key) {
   const message = (parts.slice(2).join(" | ") || "").trim();
   return { service, ctx: ctx === "-" ? "" : ctx, message };
 }
-app.get("/api/monitoring/errors", (_req, res) => {
+app.get("/api/monitoring/errors", requireWsAccess, (req, res) => {
+  const MONITORING_DIR = path.join(wsRoot(req), "monitoring", "grafana-errors"); // Fase E: per-project
   try {
     if (!fs.existsSync(MONITORING_DIR)) return res.json({ ok: true, runs: [] });
     const days = fs
@@ -828,75 +1338,75 @@ app.get("/api/monitoring/errors", (_req, res) => {
   }
 });
 
-app.get("/api/tracker/source", async (_req, res) => {
+app.get("/api/tracker/source", requireWsAccess, async (req, res) => {
   try {
-    res.json(await trackerSheets.status(BASE));
+    res.json(await trackerSheets.status(wsRoot(req)));
   } catch (e) {
     res.status(e.status || 500).json({ ok: false, error: e.message });
   }
 });
 
-app.get("/api/tracker/source/folders", async (_req, res) => {
+app.get("/api/tracker/source/folders", requireWsAccess, async (req, res) => {
   try {
-    res.json(await trackerSheets.listTrackerFolders(BASE));
+    res.json(await trackerSheets.listTrackerFolders(wsRoot(req)));
   } catch (e) {
     res.status(e.status || 500).json({ ok: false, error: e.message });
   }
 });
 
-app.put("/api/tracker/source/folder", async (req, res) => {
+app.put("/api/tracker/source/folder", requireWsAccess, async (req, res) => {
   try {
-    res.json(trackerSheets.saveTrackerFolder(BASE, req.body || {}));
+    res.json(trackerSheets.saveTrackerFolder(wsRoot(req), req.body || {}));
   } catch (e) {
     res.status(e.status || 500).json({ ok: false, error: e.message });
   }
 });
 
-app.get("/api/tracker/source/files", async (_req, res) => {
+app.get("/api/tracker/source/files", requireWsAccess, async (req, res) => {
   try {
-    res.json(await trackerSheets.listSpreadsheetsInScope(BASE));
+    res.json(await trackerSheets.listSpreadsheetsInScope(wsRoot(req)));
   } catch (e) {
     res.status(e.status || 500).json({ ok: false, error: e.message });
   }
 });
 
-app.get("/api/tracker/source/tabs", async (req, res) => {
+app.get("/api/tracker/source/tabs", requireWsAccess, async (req, res) => {
   try {
     const spreadsheetId = trackerSheets.spreadsheetIdFromUrl(req.query.spreadsheetId || '');
     if (!spreadsheetId) return res.status(400).json({ ok: false, error: 'spreadsheetId required' });
-    res.json(await trackerSheets.listSheetTabs(BASE, spreadsheetId));
+    res.json(await trackerSheets.listSheetTabs(wsRoot(req), spreadsheetId));
   } catch (e) {
     res.status(e.status || 500).json({ ok: false, error: e.message });
   }
 });
 
-app.put("/api/tracker/source", async (req, res) => {
+app.put("/api/tracker/source", requireWsAccess, async (req, res) => {
   try {
-    const saved = await trackerSheets.pickSpreadsheet(BASE, req.body || {});
+    const saved = await trackerSheets.pickSpreadsheet(wsRoot(req), req.body || {});
     res.json({ ok: true, ...saved });
   } catch (e) {
     res.status(e.status || 500).json({ ok: false, error: e.message });
   }
 });
 
-app.put("/api/tracker", async (req, res) => {
+app.put("/api/tracker", requireWsAccess, async (req, res) => {
   const { rows, updatedBy } = req.body || {};
   if (!Array.isArray(rows))
     return res.status(400).json({ ok: false, error: "rows must be array" });
   try {
     try {
-      const sheetData = await trackerSheets.saveTracker(BASE, rows);
+      const sheetData = await trackerSheets.saveTracker(wsRoot(req), rows);
       const now = new Date().toISOString();
       db.prepare(
         `INSERT INTO app_state (key, value, updated_by, updated_at)
         VALUES (?, ?, ?, ?)
         ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=excluded.updated_at`,
-      ).run("tracker_rows", JSON.stringify(sheetData.rows), String(updatedBy || "google-sheets"), now);
+      ).run(stateKey("tracker_rows", wsFromReq(req).id), JSON.stringify(sheetData.rows), String(updatedBy || "google-sheets"), now);
       db.prepare(
         `INSERT INTO app_state (key, value, updated_by, updated_at)
         VALUES (?, ?, ?, ?)
         ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=excluded.updated_at`,
-      ).run("tracker_sheet_meta", JSON.stringify({ spreadsheetId: sheetData.spreadsheetId, tabs: sheetData.tabs.map(tab => tab.title) }), String(updatedBy || "google-sheets"), now);
+      ).run(stateKey("tracker_sheet_meta", wsFromReq(req).id), JSON.stringify({ spreadsheetId: sheetData.spreadsheetId, tabs: sheetData.tabs.map(tab => tab.title) }), String(updatedBy || "google-sheets"), now);
       return res.json({
         ok: true,
         updatedAt: now,
@@ -911,10 +1421,10 @@ app.put("/api/tracker", async (req, res) => {
       `INSERT INTO app_state (key, value, updated_by, updated_at)
       VALUES (?, ?, ?, datetime('now'))
       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=datetime('now')`,
-    ).run("tracker_rows", JSON.stringify(rows), String(updatedBy || "user"));
+    ).run(stateKey("tracker_rows", wsFromReq(req).id), JSON.stringify(rows), String(updatedBy || "user"));
     const row = db
       .prepare("SELECT updated_at, updated_by FROM app_state WHERE key = ?")
-      .get("tracker_rows");
+      .get(stateKey("tracker_rows", wsFromReq(req).id));
     res.json({
       ok: true,
       updatedAt: row?.updated_at || null,
@@ -941,13 +1451,33 @@ const SECTIONS = [
   { id: "uat", folderName: "UAT", label: "UAT", color: "#c084fc" },
   { id: "presentation", folderName: "presentation", label: "Presentation", color: "#f59e0b" },
 ];
-app.get("/api/files", (_req, res) => {
-  const result = SECTIONS.map((s) => {
-    const dir = path.join(BASE, s.folderName);
+// Daftar workspace (untuk switcher di client)
+app.get("/api/workspaces", (req, res) => {
+  const superAdmin = req.user && req.user.role === "superAdmin";
+  const granted = superAdmin ? null : userWorkspaces(req.user.username);
+  const list = WS.list.filter((w) => granted === null || granted.includes(w.id));
+  res.json({
+    active: "default",
+    workspaces: list.map((w) => ({
+      id: w.id,
+      name: w.name,
+      valid: w.valid,
+      flags: w.flags,
+      sections: w.sections,
+    })),
+  });
+});
+
+function filesTree(req, res) {
+  const ws = wsFromReq(req);
+  const result = ws.sections.map((s) => {
+    const dir = path.join(ws.rootAbs, s.folderName);
     return { ...s, tree: fs.existsSync(dir) ? walkDir(dir, s.folderName) : [] };
   });
   res.json(result);
-});
+}
+app.get("/api/files", requireWsAccess, filesTree);
+app.get("/api/ws/:wsId/files", requireWsAccess, filesTree);
 
 // PRD author classification — scans first 500 chars for "Product Manager" field
 app.get("/api/prd/authors", (_req, res) => {
@@ -976,22 +1506,27 @@ app.get("/api/prd/authors", (_req, res) => {
   res.json(groups);
 });
 
-app.get("/api/files/content", (req, res) => {
+function filesContentGet(req, res) {
   try {
-    const fp = safePath(req.query.path || "");
+    const ws = wsFromReq(req);
+    const fp = safePath(req.query.path || "", ws);
     if (!fs.existsSync(fp)) return res.status(404).json({ error: "Not found" });
     if (/\.pptx$/i.test(fp)) {
       return res.status(400).json({ error: "Binary file. Use /api/files/open for download/open." });
     }
+    res.setHeader("X-File-Mtime", String(Math.round(fs.statSync(fp).mtimeMs)));
     res.type("text/plain").send(fs.readFileSync(fp, "utf8"));
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
-});
+}
+app.get("/api/files/content", requireWsAccess, filesContentGet);
+app.get("/api/ws/:wsId/files/content", requireWsAccess, filesContentGet);
 
-app.get("/api/files/open", (req, res) => {
+function filesOpen(req, res) {
   try {
-    const fp = safePath(req.query.path || "");
+    const ws = wsFromReq(req);
+    const fp = safePath(req.query.path || "", ws);
     if (!fs.existsSync(fp)) return res.status(404).json({ error: "Not found" });
     res.sendFile(fp, {
       headers: {
@@ -1001,30 +1536,52 @@ app.get("/api/files/open", (req, res) => {
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
-});
+}
+app.get("/api/files/open", requireWsAccess, filesOpen);
+app.get("/api/ws/:wsId/files/open", requireWsAccess, filesOpen);
 
-app.put("/api/files/content", (req, res) => {
+function filesContentPut(req, res) {
   try {
-    const fp = safePath(req.query.path || "");
+    const ws = wsFromReq(req);
+    const fp = safePath(req.query.path || "", ws);
+    // Optimistic lock (C4): client kirim updatedAt (dari header X-File-Mtime
+    // saat file dibuka). Bila file sudah berubah sejak itu → tolak 409,
+    // perubahan client TIDAK menimpa tulisan user lain.
+    const updatedAt = req.body && req.body.updatedAt;
+    if (updatedAt && fs.existsSync(fp)) {
+      const cur = Math.round(fs.statSync(fp).mtimeMs);
+      if (String(cur) !== String(updatedAt)) {
+        return res.status(409).json({
+          error:
+            "File telah diubah user lain sejak kamu membukanya. Muat ulang file, lalu ulangi simpan (perubahanmu tidak ditimpa).",
+          updatedAt: cur,
+        });
+      }
+    }
     fs.mkdirSync(path.dirname(fp), { recursive: true });
     fs.writeFileSync(fp, req.body.content || "", "utf8");
-    res.json({ ok: true });
+    res.json({ ok: true, updatedAt: Math.round(fs.statSync(fp).mtimeMs) });
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
-});
+}
+app.put("/api/files/content", requireWsAccess, filesContentPut);
+app.put("/api/ws/:wsId/files/content", requireWsAccess, filesContentPut);
 
 // Create a folder (collection) from the dashboard
-app.post("/api/files/mkdir", (req, res) => {
+function filesMkdir(req, res) {
   try {
-    const dir = safePath((req.body && req.body.path) || "");
+    const ws = wsFromReq(req);
+    const dir = safePath((req.body && req.body.path) || "", ws);
     fs.mkdirSync(dir, { recursive: true });
     broadcastTreeChange();
     res.json({ ok: true });
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
-});
+}
+app.post("/api/files/mkdir", requireWsAccess, filesMkdir);
+app.post("/api/ws/:wsId/files/mkdir", requireWsAccess, filesMkdir);
 
 // ─── Sidebar tree live updates (SSE) ─────────────────────────────────────────
 const treeClients = new Set();
@@ -1035,7 +1592,7 @@ function broadcastTreeChange() {
     } catch {}
   }
 }
-app.get("/api/files/events", (req, res) => {
+function filesEvents(req, res) {
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
@@ -1044,12 +1601,14 @@ app.get("/api/files/events", (req, res) => {
   res.write("retry: 3000\n\n");
   treeClients.add(res);
   req.on("close", () => treeClients.delete(res));
-});
+}
+app.get("/api/files/events", filesEvents);
+app.get("/api/ws/:wsId/files/events", filesEvents);
 
 // ─── API: OPENPROJECT DASHBOARD ─────────────────────────────────────────────
 app.get("/api/dashboard/openproject/meta", async (req, res) => {
   try {
-    const projectId = toIntOrNull(req.query.projectId) || 7;
+    const projectId = toIntOrNull(req.query.projectId) || wsProjectId(req);
     const [versions, statuses, types, priorities] = await Promise.all([
       fetchOpenProjectCollection(
         `/api/v3/projects/${projectId}/versions?pageSize=100`,
@@ -1114,7 +1673,7 @@ app.get("/api/dashboard/openproject/work-packages", async (req, res) => {
     );
     const page = Math.max(Number(req.query.page) || 1, 1);
     const offset = (page - 1) * pageSize;
-    const filters = buildOpenProjectWpFilters(req.query);
+    const filters = buildOpenProjectWpFilters(req.query, wsProjectId(req));
     // One cached aggregate fetch serves BOTH the paged slice and the full list:
     // the old code fetched page 1 separately with identical filters+sort (redundant
     // round-trip), and the paged slice below is equivalent to that OP query.
@@ -1124,7 +1683,7 @@ app.get("/api/dashboard/openproject/work-packages", async (req, res) => {
     let outRows = aggregate.rows;
     if (String(req.query.withTimesheet) === "1") {
       try {
-        const tsMap = await fetchTimeEntriesByWp(toIntOrNull(req.query.projectId) || 7);
+        const tsMap = await fetchTimeEntriesByWp(toIntOrNull(req.query.projectId) || wsProjectId(req));
         outRows = aggregate.rows.map((wp) => ({ ...wp, timesheetUsers: tsMap[wp.id] || [] }));
       } catch (e) {
         // timesheet opsional — jangan gagalkan fetch WP kalau time_entries error
@@ -1162,7 +1721,7 @@ app.get("/api/dashboard/openproject/work-packages", async (req, res) => {
     };
     res.json({
       ok: true,
-      projectId: toIntOrNull(req.query.projectId) || 7,
+      projectId: toIntOrNull(req.query.projectId) || wsProjectId(req),
       versionIds: String(req.query.versionIds || req.query.versionId || "")
         .split(",")
         .map((v) => toIntOrNull(v))
@@ -1276,7 +1835,7 @@ app.post("/api/dashboard/openproject/work-package", async (req, res) => {
   try {
     const subject = String(req.body.subject || "").trim();
     if (!subject) return res.status(400).json({ ok: false, error: "subject required" });
-    const projectId = toIntOrNull(req.body.projectId) || 7;
+    const projectId = toIntOrNull(req.body.projectId) || wsProjectId(req);
     const body = {
       subject,
       _links: {
@@ -1528,7 +2087,7 @@ app.delete("/api/dashboard/openproject/relation/:relId", async (req, res) => {
 // The flat /users endpoint is unauthorized for this token; available_assignees usually is not.
 app.get("/api/dashboard/openproject/available-assignees", async (req, res) => {
   try {
-    const projectId = toIntOrNull(req.query.projectId) || 7;
+    const projectId = toIntOrNull(req.query.projectId) || wsProjectId(req);
     const data = await openProjectRequest(
       `/api/v3/projects/${projectId}/available_assignees?pageSize=200`,
     );
@@ -1542,7 +2101,7 @@ app.get("/api/dashboard/openproject/available-assignees", async (req, res) => {
 // Project versions (milestones/sprints) for the Push to OP form.
 app.get("/api/dashboard/openproject/versions", async (req, res) => {
   try {
-    const projectId = toIntOrNull(req.query.projectId) || 7;
+    const projectId = toIntOrNull(req.query.projectId) || wsProjectId(req);
     const data = await openProjectRequest(`/api/v3/projects/${projectId}/versions?pageSize=200`);
     const els = Array.isArray(data._embedded?.elements) ? data._embedded.elements : [];
     res.json({ ok: true, versions: els.map((v) => ({ id: v.id, name: v.name || "", status: v.status || "" })) });
@@ -1556,7 +2115,7 @@ app.get("/api/dashboard/openproject/search", async (req, res) => {
   try {
     const q = String(req.query.q || "").trim();
     if (!q) return res.json({ ok: true, results: [] });
-    const projectId = toIntOrNull(req.query.projectId) || 7;
+    const projectId = toIntOrNull(req.query.projectId) || wsProjectId(req);
     let results;
     if (/^\d+$/.test(q)) {
       try {
@@ -1852,7 +2411,8 @@ app.put("/api/gdocs/:id", async (req, res) => {
 });
 
 // ─── API: TEST CASES ─────────────────────────────────────────────────────────
-app.get("/api/testcases", (req, res) => {
+app.get("/api/testcases", requireWsAccess, (req, res) => {
+  const ws = wsFromReq(req);
   const { module, tc_type, search, limit = 500, offset = 0 } = req.query;
   let sql = `
     SELECT tc.*, am.tc_type, am.spec_file, am.grep_pattern, am.notes,
@@ -1860,9 +2420,9 @@ app.get("/api/testcases", (req, res) => {
            (SELECT ran_at  FROM test_runs WHERE case_id = tc.id ORDER BY ran_at DESC LIMIT 1) AS last_run_at
     FROM test_cases tc
     LEFT JOIN automation_map am ON am.case_id = tc.id
-    WHERE 1=1
+    WHERE tc.workspace_id = ?
   `;
-  const params = [];
+  const params = [ws.id];
   if (module) {
     sql += " AND tc.module = ?";
     params.push(module);
@@ -1889,27 +2449,30 @@ app.get("/api/testcases", (req, res) => {
   res.json(parsed);
 });
 
-app.get("/api/testcases/stats", (_req, res) => {
-  const total = db.prepare("SELECT COUNT(*) as n FROM test_cases").get().n;
+app.get("/api/testcases/stats", requireWsAccess, (req, res) => {
+  const ws = wsFromReq(req);
+  const total = db.prepare("SELECT COUNT(*) as n FROM test_cases WHERE workspace_id = ?").get(ws.id).n;
   const byMod = db
     .prepare(
-      "SELECT module, COUNT(*) as n FROM test_cases GROUP BY module ORDER BY n DESC",
+      "SELECT module, COUNT(*) as n FROM test_cases WHERE workspace_id = ? GROUP BY module ORDER BY n DESC",
     )
-    .all();
+    .all(ws.id);
   const byType = db
     .prepare(
       `SELECT LOWER(TRIM(COALESCE(am.tc_type,'manual'))) as tc_type, COUNT(*) as n
          FROM test_cases tc LEFT JOIN automation_map am ON am.case_id=tc.id
+         WHERE tc.workspace_id = ?
          GROUP BY LOWER(TRIM(COALESCE(am.tc_type,'manual')))`,
     )
-    .all();
+    .all(ws.id);
   const byRunSt = db
     .prepare(
       `SELECT status, COUNT(*) as n FROM test_runs
-         WHERE ran_at = (SELECT MAX(ran_at) FROM test_runs r2 WHERE r2.case_id = test_runs.case_id)
+         WHERE case_id IN (SELECT id FROM test_cases WHERE workspace_id = ?)
+           AND ran_at = (SELECT MAX(ran_at) FROM test_runs r2 WHERE r2.case_id = test_runs.case_id)
          GROUP BY status`,
     )
-    .all();
+    .all(ws.id);
   const byFeature = db
     .prepare(
       `SELECT tc.module as feature,
@@ -1918,10 +2481,11 @@ app.get("/api/testcases/stats", (_req, res) => {
               SUM(CASE WHEN LOWER(TRIM(COALESCE(am.tc_type,'manual'))) <> 'automation' THEN 1 ELSE 0 END) as manual
          FROM test_cases tc
          LEFT JOIN automation_map am ON am.case_id = tc.id
+         WHERE tc.workspace_id = ?
          GROUP BY tc.module
          ORDER BY total DESC, tc.module ASC`,
     )
-    .all()
+    .all(ws.id)
     .map((row) => ({ ...row, coverage: row.total ? row.automation / row.total : 0 }));
   const recent = db
     .prepare(
@@ -1930,10 +2494,11 @@ app.get("/api/testcases/stats", (_req, res) => {
               (SELECT status FROM test_runs WHERE case_id = tc.id ORDER BY ran_at DESC LIMIT 1) AS last_run_status
          FROM test_cases tc
          LEFT JOIN automation_map am ON am.case_id = tc.id
+         WHERE tc.workspace_id = ?
          ORDER BY datetime(COALESCE(tc.updated_at, tc.created_at)) DESC, tc.id DESC
          LIMIT 10`,
     )
-    .all();
+    .all(ws.id);
   res.json({ total, byModule: byMod, byType, byLastRunStatus: byRunSt, byFeature, recent });
 });
 
@@ -2461,7 +3026,7 @@ app.post("/api/run", (req, res) => {
 app.post("/api/import", (_req, res) => {
   try {
     const { importAll } = require("./scripts/import.js");
-    const counts = importAll(BASE, db);
+    const counts = importAll(BASE, db, WS.list);
     res.json({ ok: true, ...counts });
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -2485,10 +3050,16 @@ function tryJSON(str, fallback) {
 
 // ─── FILE WATCHER — auto re-import on TSV/MD change ─────────────────────────
 function startWatcher() {
-  // Watch every sidebar section folder (derived from SECTIONS — add a section, it's auto-watched)
-  const WATCH_DIRS = SECTIONS
-    .map((s) => path.join(BASE, s.folderName))
-    .filter(fs.existsSync);
+  // Multi-root (Fase A): watch tiap section folder di SEMUA workspace yang valid,
+  // supaya tree update & auto-import bekerja di semua sumber dokumen.
+  const WATCH_DIRS = [];
+  for (const w of WS.list) {
+    if (!w.valid) continue;
+    for (const s of w.sections) {
+      const d = path.join(w.rootAbs, s.folderName);
+      if (fs.existsSync(d) && !WATCH_DIRS.includes(d)) WATCH_DIRS.push(d);
+    }
+  }
   if (!WATCH_DIRS.length) return;
 
   // Debounce: collect rapid saves (e.g. editor writes) into one import call
@@ -2498,7 +3069,7 @@ function startWatcher() {
   function runAutoImport(triggerFiles) {
     try {
       const { importAll } = require("./scripts/import.js");
-      const counts = importAll(BASE, db);
+      const counts = importAll(BASE, db, WS.list);
       const files = Array.from(triggerFiles || [])
         .map((f) => path.relative(BASE, f).replace(/\\/g, "/"))
         .sort();

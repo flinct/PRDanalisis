@@ -1,20 +1,24 @@
 users:
   - username: admin
     password: ***REDACTED***
-    role: admin
+      scrypt$16384$8$1$3ceaa0468e62e7ce54333192b3b36015$39ae5e6df2158484c49813ffc84e49b4fedb81d29be3af51df4aec96af444a6f
+    role: superAdmin
     name: Admin
-
   - username: danyatmin
     password: ***REDACTED***
+      scrypt$16384$8$1$f7b2f355bddbdd8f029bfaa5b1e17a01$645af8f22413c4d7f5277daa86aee60ffde748e4c66c595d6d79c432d7f6ccdb
     role: admin
     name: Dany Christian
-
+    workspaces: [default, erp, contoh-proyek]
   - username: viewer
     password: ***REDACTED***
+      scrypt$16384$8$1$0ce10ed1f51e2d94630d4ab3b9f232f2$473f1a349a5df8c598b0f4791d52fd263b2bf8700d1cf78a8438b21f283f97d2
     role: viewer
     name: Viewer
-
+    workspaces: [default]
   - username: aprizal
     password: ***REDACTED***
+      scrypt$16384$8$1$7c1f857e1388bdac555d5aaca95db482$52bc0a2ae2907d423a263e2dd7601b26de7e5b552ce2355a4a757c58a572e1e8
     role: viewer
     name: Aprizal Sanjaya
+    workspaces: [default]
