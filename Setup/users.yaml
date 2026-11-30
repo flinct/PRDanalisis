@@ -1,7 +1,7 @@
 users:
   - username: admin
     password: >-
-      scrypt$16384$8$1$3ceaa0468e62e7ce54333192b3b36015$39ae5e6df2158484c49813ffc84e49b4fedb81d29be3af51df4aec96af444a6f
+      scrypt$16384$8$1$aca6f5b510f19d54737f94e594dd5755$d6f46ca87fa38251135cfeba363aa7a8a6f743286bef4f070a25feeca8b7debc
     role: superAdmin
     name: Admin
   - username: danyatmin

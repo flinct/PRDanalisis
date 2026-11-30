@@ -1970,30 +1970,101 @@
         } catch {}
         saveRoadmapServer();
       }
+      // ── Sinkronisasi roadmap state ke DB server ──────────────────────────────────
+      // Dipanggil setiap ada perubahan lokal (kategori per task, cfg, docs).
+      // IDB tetap dipakai sebagai cache offline; DB adalah sumber kebenaran.
+      let _rmSyncTimer = null;
+      let _rmSyncPending = null;
+      async function pushRoadmapStateToDB(partial, opts) {
+        const merge = !opts || opts.merge !== false; // default: merge (patch parsial)
+        try {
+          const r = await fetch("/api/dashboard/roadmap-state", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ state: partial, merge }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            console.warn("[RM] sinkron DB gagal:", j.error || r.status);
+            return { ok: false, error: j.error || String(r.status) };
+          }
+          console.log("[RM] sinkron DB ok (updatedAt=" + j.updatedAt + ")");
+          return { ok: true, updatedAt: j.updatedAt };
+        } catch (e) {
+          console.warn("[RM] sinkron DB error:", e.message);
+          return { ok: false, error: e.message };
+        }
+      }
+      // Debounce: banyak perubahan cepat (mis. bulk kategori) → satu PUT.
+      function queueRoadmapSync(partial) {
+        _rmSyncPending = { ...(_rmSyncPending || {}), ...partial };
+        if (_rmSyncTimer) clearTimeout(_rmSyncTimer);
+        _rmSyncTimer = setTimeout(() => {
+          const payload = _rmSyncPending;
+          _rmSyncPending = null;
+          _rmSyncTimer = null;
+          if (payload) pushRoadmapStateToDB(payload);
+        }, 600);
+      }
+      window.__rmQueueSync = queueRoadmapSync;
+      window.__rmSyncNow = pushRoadmapStateToDB;
+
       async function loadRoadmapIDB(key = "roadmap_v1") {
-        // First call per page load: unpack new-format seed into IDB so all keys hydrate.
+        // Sumber kebenaran = DB server (/api/dashboard/roadmap-state).
+        // Seed file HANYA dipakai sekali saat DB masih kosong (bootstrapping).
+        // Sebelumnya seed selalu menimpa IndexedDB setiap page load, sehingga
+        // kategori yang diset manual per task hilang lalu jatuh ke auto-suggest.
         if (!_rmSeedUnpacked) {
           _rmSeedUnpacked = true;
           _rmUnpackDone = (async () => {
             try {
-              const rs = await fetch("/api/files/content?path=" + encodeURIComponent(RM_SEED_SAVE_PATH));
-              if (rs.ok) {
-                const parsed = JSON.parse(await rs.text());
-                console.log("[RM] unpack: format=" + (Array.isArray(parsed) ? "array" : "dict") + " tasks=" + (Array.isArray(parsed) ? parsed.length : (parsed.roadmap_v1 || []).length));
-                if (parsed && !Array.isArray(parsed)) {
-                  const db = await openIDB();
-                  const tx = db.transaction("handles", "readwrite");
-                  const store = tx.objectStore("handles");
-                  for (const k of RM_SERVER_KEYS) { if (parsed[k] != null) store.put(parsed[k], k); }
-                  await new Promise(res => { tx.oncomplete = res; tx.onerror = res; });
-                  _rmSeedLastJSON = JSON.stringify(parsed, null, 2);
-                  console.log("[RM] unpack: wrote", RM_SERVER_KEYS.filter(k => parsed[k] != null).join(","), "to IDB");
-                } else {
-                  console.log("[RM] unpack: skipped (array format)");
+              // 1) DB dulu — kalau sudah ada isinya, itu yang menang.
+              let serverState = null;
+              try {
+                const r = await fetch("/api/dashboard/roadmap-state");
+                if (r.ok) {
+                  const j = await r.json();
+                  if (j && j.ok && j.exists && j.state && typeof j.state === "object") {
+                    serverState = j.state;
+                    console.log("[RM] state: dimuat dari DB (updatedAt=" + j.updatedAt + ")");
+                  }
                 }
-              } else {
-                console.log("[RM] unpack: fetch failed, status=" + rs.status);
+              } catch (_) {}
+
+              const db = await openIDB();
+              if (serverState) {
+                const tx = db.transaction("handles", "readwrite");
+                const store = tx.objectStore("handles");
+                for (const k of RM_SERVER_KEYS) { if (serverState[k] != null) store.put(serverState[k], k); }
+                await new Promise(res => { tx.oncomplete = res; tx.onerror = res; });
+                return;
               }
+
+              // 2) DB kosong tapi IDB sudah berisi → dorong IDB ke DB, jangan timpa.
+              const local = await new Promise((res) => {
+                const r = db.transaction("handles", "readonly").objectStore("handles").get("roadmap_v1");
+                r.onsuccess = () => res(r.result || null);
+                r.onerror = () => res(null);
+              });
+              if (Array.isArray(local) && local.length > 0) {
+                console.log("[RM] state: DB kosong, IDB punya " + local.length + " task — sinkron ke DB");
+                await pushRoadmapStateToDB({ roadmap_v1: local });
+                return;
+              }
+
+              // 3) DB & IDB kosong → bootstrap dari seed (sekali saja).
+              const rs = await fetch(wsP("/api/files/content?path=" + encodeURIComponent(RM_SEED_SAVE_PATH)));
+              if (!rs.ok) { console.log("[RM] unpack: seed tidak ada, status=" + rs.status); return; }
+              const parsed = JSON.parse(await rs.text());
+              if (!parsed || Array.isArray(parsed)) { console.log("[RM] unpack: skipped (array format)"); return; }
+
+              const tx = db.transaction("handles", "readwrite");
+              const store = tx.objectStore("handles");
+              for (const k of RM_SERVER_KEYS) { if (parsed[k] != null) store.put(parsed[k], k); }
+              await new Promise(res => { tx.oncomplete = res; tx.onerror = res; });
+              _rmSeedLastJSON = JSON.stringify(parsed, null, 2);
+              console.log("[RM] unpack: bootstrap dari seed:", RM_SERVER_KEYS.filter(k => parsed[k] != null).join(", "));
+              await pushRoadmapStateToDB(parsed);
             } catch (e) { console.warn("[RM] unpack error:", e); }
           })();
         }

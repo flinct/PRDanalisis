@@ -1389,6 +1389,100 @@ app.put("/api/dashboard/version-schedule", requireWsAccess, (req, res) => {
   }
 });
 
+// ── Roadmap state (kategori per task, docs, cfg) — persisted to DB (app_state) ──
+// Sebelumnya data ini HANYA hidup di IndexedDB browser, sehingga (a) tidak
+// tersinkron antar device/user, dan (b) hilang saat seed unpack menimpa IDB.
+// Sekarang DB adalah sumber kebenaran; IDB hanya cache.
+// Key: roadmap_state_v1 (default) / roadmap_state_v1::<wsId>.
+const ROADMAP_STATE_BASE = "roadmap_state_v1";
+app.get("/api/dashboard/roadmap-state", requireWsAccess, (req, res) => {
+  try {
+    const ws = wsFromReq(req);
+    const key = stateKey(ROADMAP_STATE_BASE, ws.id);
+    const row = db
+      .prepare("SELECT value, updated_at, updated_by FROM app_state WHERE key = ?")
+      .get(key);
+    let data = {};
+    if (row) {
+      try {
+        data = JSON.parse(row.value);
+      } catch (_) {
+        data = {};
+      }
+    }
+    res.json({
+      ok: true,
+      exists: !!row,
+      state: data,
+      updatedAt: row?.updated_at || null,
+      updatedBy: row?.updated_by || null,
+    });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+app.put("/api/dashboard/roadmap-state", requireWsAccess, (req, res) => {
+  const { state, updatedAt, merge } = req.body || {};
+  if (!state || typeof state !== "object" || Array.isArray(state))
+    return res.status(400).json({ ok: false, error: "state must be an object" });
+  const ws = wsFromReq(req);
+  const key = stateKey(ROADMAP_STATE_BASE, ws.id);
+  try {
+    const cur = db
+      .prepare("SELECT value, updated_at FROM app_state WHERE key = ?")
+      .get(key);
+    // Optimistic lock (C4). Bisa dimatikan pemanggil lewat merge=true untuk
+    // patch parsial (mis. hanya satu kategori) yang tidak mau balapan penuh.
+    if (!merge && updatedAt && cur && String(cur.updated_at) !== String(updatedAt))
+      return res.status(409).json({
+        ok: false,
+        error: "Data berubah oleh user lain — muat ulang lalu ulangi simpan.",
+        updatedAt: cur.updated_at,
+      });
+
+    let prev = {};
+    if (cur) {
+      try {
+        prev = JSON.parse(cur.value);
+      } catch (_) {
+        prev = {};
+      }
+    }
+    // merge=true → deep-merge 2 level (cukup untuk map {key: {field}} seperti
+    // msDocs[opId].category). Tanpa merge → replace penuh.
+    let next;
+    if (merge) {
+      next = { ...prev };
+      for (const [k, v] of Object.entries(state)) {
+        if (v && typeof v === "object" && !Array.isArray(v) && prev[k] && typeof prev[k] === "object" && !Array.isArray(prev[k]))
+          next[k] = { ...prev[k], ...v };
+        else next[k] = v;
+      }
+    } else {
+      next = state;
+    }
+
+    db.prepare(
+      `INSERT INTO app_state (key, value, updated_by, updated_at)
+      VALUES (?, ?, ?, datetime('now'))
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_by=excluded.updated_by, updated_at=datetime('now')`,
+    ).run(key, JSON.stringify(next), req.user.username);
+    const row = db
+      .prepare("SELECT updated_at, updated_by FROM app_state WHERE key = ?")
+      .get(key);
+    console.log(`[roadmap-state] ${req.user.username} → ${ws.id} (${merge ? "merge" : "replace"})`);
+    res.json({
+      ok: true,
+      state: next,
+      updatedAt: row?.updated_at || null,
+      updatedBy: row?.updated_by || null,
+    });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
 app.get("/api/tracker", requireWsAccess, async (req, res) => {
   try {
     try {

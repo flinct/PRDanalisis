@@ -1579,6 +1579,7 @@ function RoadmapPage() {
           const store = (await loadRoadmapIDB('roadmap_ms_docs_v1')) || {};
           store[newId] = { area: msForm.area || '', category: msForm.category || '', docs: msForm.docs, createdAt: Date.now() };
           await saveRoadmapIDB(store, 'roadmap_ms_docs_v1');
+      try { window.__rmQueueSync && window.__rmQueueSync({ roadmap_ms_docs_v1: store }); } catch (_) {}
           setMsDocs(store);
         } catch (_) {}
       }
@@ -1621,6 +1622,7 @@ function RoadmapPage() {
       const cur = prev[opId] || { area: '', docs: [], createdAt: Date.now() };
       const next = { ...prev, [opId]: { ...cur, docs: nextDocs } };
       saveRoadmapIDB(next, 'roadmap_ms_docs_v1');
+      try { window.__rmQueueSync && window.__rmQueueSync({ roadmap_ms_docs_v1: next }); } catch (_) {}
       return next;
     });
   };
@@ -1634,6 +1636,7 @@ function RoadmapPage() {
       const cur = prev[opId] || { area: '', docs: [], createdAt: Date.now() };
       const next = { ...prev, [opId]: { ...cur, category: cat || '' } };
       saveRoadmapIDB(next, 'roadmap_ms_docs_v1');
+      try { window.__rmQueueSync && window.__rmQueueSync({ roadmap_ms_docs_v1: next }); } catch (_) {}
       return next;
     });
     rmFollowWp(opId, beforeTop);
@@ -1832,7 +1835,8 @@ function RoadmapPage() {
     setMsDocs((prev) => {
       const next = { ...prev };
       ids.forEach((id) => { next[id] = { ...(next[id] || {}), category: slug }; });
-      try { saveRoadmapIDB(next, "roadmap_ms_docs_v1"); } catch (_) {}
+      try { saveRoadmapIDB(next, "roadmap_ms_docs_v1");
+      try { window.__rmQueueSync && window.__rmQueueSync({ roadmap_ms_docs_v1: next }); } catch (_) {} } catch (_) {}
       return next;
     });
     rmFollowWp(ids[0], beforeTop);
