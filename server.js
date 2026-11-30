@@ -52,6 +52,7 @@ function sessionCookie(token, req, maxAgeSec) {
 
 // Users store — dipakai requireAuth (role FRESH per request, lihat C5) dan
 // seluruh route /api/users. Harus dideklarasikan sebelum middleware apa pun.
+const multer = require("multer");
 const YAML = require("js-yaml");
 const USERS_PATH =
   process.env.USERS_PATH || path.join(BASE, "Setup", "users.yaml");
@@ -957,6 +958,29 @@ setTimeout(() => {
   if (!backupTodayExists()) backupDatabase("start");
   setInterval(() => backupDatabase("interval"), 6 * 60 * 60 * 1000).unref();
 }, 5000).unref();
+
+// ─── Cleanup sesi kedaluwarsa ─────────────────────────────────────────────────
+// Tanpa ini baris `sessions` hanya terhapus saat token itu dipakai lagi, jadi
+// tabel menumpuk selamanya. Dijalankan saat start + tiap 30 menit.
+function purgeExpiredSessions(reason) {
+  try {
+    const cutoff = Date.now() - SESSION_TTL_MS;
+    const before = db.prepare("SELECT COUNT(*) c FROM sessions").get().c;
+    db.prepare("DELETE FROM sessions WHERE last_seen < ?").run(cutoff);
+    const after = db.prepare("SELECT COUNT(*) c FROM sessions").get().c;
+    if (before !== after)
+      console.log(`[sessions] ${before - after} sesi kedaluwarsa dibersihkan (${reason})`);
+    return before - after;
+  } catch (e) {
+    console.warn("[sessions] cleanup gagal:", e.message);
+    return 0;
+  }
+}
+setTimeout(() => purgeExpiredSessions("start"), 3000).unref();
+setInterval(() => purgeExpiredSessions("interval"), 30 * 60 * 1000).unref();
+app.post("/api/admin/purge-sessions", requireSuperAdmin, (_req, res) => {
+  res.json({ ok: true, removed: purgeExpiredSessions("manual") });
+});
 app.get("/api/admin/backup", requireSuperAdmin, (_req, res) => {
   const r = backupDatabase("manual");
   res.status(r.ok ? 200 : 500).json(r);
@@ -1701,6 +1725,80 @@ function filesContentPut(req, res) {
 }
 app.put("/api/files/content", requireWsAccess, filesContentPut);
 app.put("/api/ws/:wsId/files/content", requireWsAccess, filesContentPut);
+
+// ─── B1: Upload file ke folder workspace ─────────────────────────────────────
+// multipart/form-data: field "file" (1 file) + query path (folder tujuan) +
+// opsional ?ws=. Keamanan: path di-resolve via safePath (anti traversal),
+// nama file di-basename (buang direktori dari client), tipe & ukuran dibatasi,
+// dan file TIDAK boleh menimpa file yang sudah ada (409) — supaya upload tidak
+// diam-diam menghancurkan dokumen orang lain.
+const UPLOAD_MAX_BYTES = 25 * 1024 * 1024; // 25 MB
+const UPLOAD_ALLOWED_EXT = new Set([
+  ".md", ".txt", ".tsv", ".csv", ".json", ".yaml", ".yml", ".html", ".pdf",
+  ".docx", ".xlsx", ".pptx", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".zip",
+]);
+const uploadMw = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: UPLOAD_MAX_BYTES, files: 1 },
+}).single("file");
+
+function filesUpload(req, res) {
+  uploadMw(req, res, (err) => {
+    if (err) {
+      const msg =
+        err.code === "LIMIT_FILE_SIZE"
+          ? `Ukuran file melebihi batas ${Math.round(UPLOAD_MAX_BYTES / 1024 / 1024)} MB`
+          : err.message;
+      return res.status(400).json({ ok: false, error: msg });
+    }
+    try {
+      if (!req.file) return res.status(400).json({ ok: false, error: "Tidak ada file" });
+      const ws = wsFromReq(req);
+      const dirRel = String(req.query.path || "");
+      const dirAbs = safePath(dirRel, ws); // folder tujuan (boleh kosong = root ws)
+      if (fs.existsSync(dirAbs) && !fs.statSync(dirAbs).isDirectory())
+        return res.status(400).json({ ok: false, error: "Path tujuan bukan folder" });
+
+      // Basename saja: "a/../../b.md" dari client tidak boleh lolos jadi path.
+      const name = path.basename(String(req.file.originalname || "").replace(/\\/g, "/"));
+      if (!name || name === "." || name === "..")
+        return res.status(400).json({ ok: false, error: "Nama file tidak valid" });
+      const ext = path.extname(name).toLowerCase();
+      if (!UPLOAD_ALLOWED_EXT.has(ext))
+        return res.status(400).json({
+          ok: false,
+          error: `Tipe file ${ext || "(tanpa ekstensi)"} tidak diizinkan`,
+        });
+
+      const destAbs = path.join(dirAbs, name);
+      // Pastikan hasil akhir tetap di dalam workspace (lapis kedua setelah safePath).
+      const realWs = path.resolve(ws.rootAbs);
+      if (!path.resolve(destAbs).startsWith(realWs + path.sep))
+        return res.status(400).json({ ok: false, error: "Tujuan di luar workspace" });
+      if (fs.existsSync(destAbs))
+        return res.status(409).json({
+          ok: false,
+          error: "File dengan nama itu sudah ada di folder tujuan",
+        });
+
+      fs.mkdirSync(dirAbs, { recursive: true });
+      fs.writeFileSync(destAbs, req.file.buffer);
+      const rel = path.relative(ws.rootAbs, destAbs).split(path.sep).join("/");
+      console.log(`[upload] ${req.user.username} → ${ws.id}/${rel} (${req.file.size} B)`);
+      res.status(201).json({
+        ok: true,
+        path: rel,
+        name,
+        size: req.file.size,
+        updatedAt: Math.round(fs.statSync(destAbs).mtimeMs),
+      });
+    } catch (e) {
+      res.status(400).json({ ok: false, error: e.message });
+    }
+  });
+}
+app.post("/api/files/upload", requireWsAccess, filesUpload);
+app.post("/api/ws/:wsId/files/upload", requireWsAccess, filesUpload);
 
 // Create a folder (collection) from the dashboard
 function filesMkdir(req, res) {

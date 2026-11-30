@@ -7476,7 +7476,6 @@
             setError("Cannot reach server: " + e.message);
           }
         }
-
         // ── Quiet tree refresh (sidebar only — never touches selection/open file) ─────
         async function refreshTree() {
           try {
@@ -7484,6 +7483,23 @@
             if (Array.isArray(data)) setSections(data);
           } catch {}
         }
+
+        // Muat ulang tree saat status login berubah. Tanpa ini, kalau app dibuka
+        // dalam keadaan belum login, /api/files menjawab 401 saat mount dan sidebar
+        // tidak pernah terisi walau user kemudian berhasil login.
+        useEffect(() => {
+          if (!user) return;
+          loadTree();
+        }, [user]);
+
+        // Hook untuk komponen lain (mis. tombol Upload) — pakai refreshTree
+        // (quiet, tidak mengubah seleksi/file yang sedang dibuka).
+        React.useEffect(() => {
+          window.__qaRefreshTree = refreshTree;
+          return () => {
+            if (window.__qaRefreshTree === refreshTree) window.__qaRefreshTree = null;
+          };
+        }, []);
 
         // ── Create a folder or new TSV from the sidebar ───────────────────────────────
         async function createItem(name, type) {
@@ -7732,6 +7748,10 @@
         }
 
         // ── Restore theme on mount + load tree ───────────────────────────────────────
+        // Catatan: panggilan loadTree() di bawah terjadi saat mount. Kalau saat itu
+        // sesi belum ada, API menjawab 401 dan tree tetap kosong selamanya (bug:
+        // sidebar tidak pernah muncul setelah login). Effect terpisah di bawah
+        // memuat ulang tree begitu `user` berubah.
         useEffect(() => {
           (async () => {
             const tid = await loadThemeIDB();
@@ -7883,6 +7903,7 @@
                 >
                   +
                 </button>
+                
               </div>
               {creating && creating.path === node.path && (
                 <NewItemForm
@@ -9182,6 +9203,54 @@
                               {isActive ? "▾" : "▸"}
                             </span>
                             <span style={{ flex: 1 }}>{item.label}</span>
+                            {sec && !sec.remote && sec.folderName && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  // B1: upload file ke folder section ini.
+                                  const inp = document.createElement("input");
+                                  inp.type = "file";
+                                  inp.multiple = true;
+                                  inp.accept =
+                                    ".md,.txt,.tsv,.csv,.json,.yaml,.yml,.html,.pdf,.docx,.xlsx,.pptx,.png,.jpg,.jpeg,.gif,.svg,.zip";
+                                  inp.onchange = async () => {
+                                    const files = Array.from(inp.files || []);
+                                    let ok = 0;
+                                    const errs = [];
+                                    for (const f of files) {
+                                      const fd = new FormData();
+                                      fd.append("file", f);
+                                      try {
+                                        const r = await fetch(
+                                          wsP("/api/files/upload?path=" + encodeURIComponent(sec.folderName)),
+                                          { method: "POST", body: fd },
+                                        );
+                                        const j = await r.json().catch(() => ({}));
+                                        if (r.ok) ok++;
+                                        else errs.push(`${f.name}: ${j.error || r.status}`);
+                                      } catch (err) {
+                                        errs.push(`${f.name}: ${err.message}`);
+                                      }
+                                    }
+                                    if (errs.length) alert("Sebagian gagal:\n" + errs.join("\n"));
+                                    if (ok) window.__qaRefreshTree && window.__qaRefreshTree();
+                                  };
+                                  inp.click();
+                                }}
+                                title={`Upload file ke ${item.label}`}
+                                style={{
+                                  fontSize: 12,
+                                  lineHeight: 1,
+                                  background: "none",
+                                  border: "none",
+                                  color: "#34d399",
+                                  cursor: "pointer",
+                                  padding: "0 3px",
+                                }}
+                              >
+                                ↑
+                              </button>
+                            )}
                             {count > 0 && (
                               <span
                                 style={{
@@ -9505,7 +9574,7 @@
                                         +
                                       </button>
                                     )}
-                                    {sec.remote && (
+                                                                        {sec.remote && (
                                       <span
                                         title="Google Docs"
                                         style={{
