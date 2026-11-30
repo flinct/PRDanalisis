@@ -23,6 +23,39 @@ const OPENPROJECT_API_KEY =
   process.env.OPENPROJECT_API_KEY ||
   "1917e7f65565dbf5024e31013af1843e2932fd4e4c9a95dac5955bea5a6c5ade";
 
+// ─── C6 Cloud hardening ───────────────────────────────────────────────────────
+// Di balik Cloudflare Tunnel semua request datang dari 127.0.0.1, jadi tanpa
+// trust proxy rate-limit per-IP jadi satu bucket global (tak berguna) dan
+// deteksi HTTPS gagal. `1` = percaya 1 hop proxy (cloudflared) di depan app.
+app.set("trust proxy", 1);
+
+// True bila request sampai ke user lewat HTTPS (Cloudflare Tunnel selalu begitu).
+function isHttps(req) {
+  const xf = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+  if (xf) return xf === "https";
+  return !!(req.secure || req.protocol === "https");
+}
+// Atribut cookie sesi: HttpOnly selalu; Secure hanya saat HTTPS (kalau dipaksa
+// Secure di http://localhost, browser membuang cookie dan login lokal gagal).
+function sessionCookie(token, req, maxAgeSec) {
+  const parts = [
+    "qb_session=" + token,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    "Max-Age=" + maxAgeSec,
+  ];
+  if (isHttps(req)) parts.push("Secure");
+  return parts.join("; ");
+}
+
+
+// Users store — dipakai requireAuth (role FRESH per request, lihat C5) dan
+// seluruh route /api/users. Harus dideklarasikan sebelum middleware apa pun.
+const YAML = require("js-yaml");
+const USERS_PATH =
+  process.env.USERS_PATH || path.join(BASE, "Setup", "users.yaml");
+
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
 
@@ -60,7 +93,36 @@ function requireAuth(req, res, next) {
   const s = getSession(req);
   if (!s)
     return res.status(401).json({ ok: false, error: "Not authenticated" });
-  req.user = { username: s.username, role: s.role, name: s.name };
+  // C5: role & nama dibaca FRESH dari users.yaml, bukan snapshot saat login.
+  // Efek: superAdmin menurunkan role / menghapus user langsung berlaku tanpa
+  // menunggu sesi lama kedaluwarsa (12 jam). Sesi yatim (user sudah tidak ada)
+  // diputus di sini.
+  let fresh = null;
+  try {
+    fresh = loadUsers().find((u) => u.username === s.username) || null;
+  } catch {
+    fresh = null; // users.yaml tak terbaca → pakai snapshot sesi (fail-open ke sesi valid)
+  }
+  if (fresh === null) {
+    // users.yaml terbaca tapi user tidak ada → sesi tidak sah lagi.
+    let readable = true;
+    try {
+      loadUsers();
+    } catch {
+      readable = false;
+    }
+    if (readable) {
+      db.prepare("DELETE FROM sessions WHERE token = ?").run(
+        parseCookies(req).qb_session,
+      );
+      return res.status(401).json({ ok: false, error: "Sesi tidak berlaku" });
+    }
+  }
+  req.user = {
+    username: s.username,
+    role: fresh ? fresh.role || "" : s.role,
+    name: fresh ? fresh.name || s.username : s.name,
+  };
   next();
 }
 // Audit log (C3): catat semua mutasi API. Username diambil dari SESI server
@@ -96,6 +158,34 @@ function auditLog(req, res, next) {
   next();
 }
 app.use("/api", auditLog);
+
+// ─── CSRF guard (C6) ──────────────────────────────────────────────────────────
+// SameSite=Lax sudah menahan sebagian besar cross-site POST, tapi tidak semua
+// browser/mode. Lapis kedua: untuk request yang MENGUBAH data, Origin/Referer
+// (bila dikirim) wajib se-host dengan request. Request tanpa Origin (curl,
+// script internal, health check) tetap diloloskan — bukan ancaman CSRF karena
+// tidak membawa cookie browser korban. /api/login dikecualikan (belum ada sesi).
+const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+function csrfGuard(req, res, next) {
+  if (!MUTATING.has(req.method)) return next();
+  if (req.path === "/login" || req.path === "/logout") return next();
+  const src = req.headers.origin || req.headers.referer;
+  if (!src) return next(); // non-browser client (tanpa Origin) — bukan CSRF
+  let host;
+  try {
+    host = new URL(src).host;
+  } catch {
+    return res.status(403).json({ ok: false, error: "Origin tidak valid" });
+  }
+  if (host !== req.headers.host)
+    return res.status(403).json({
+      ok: false,
+      error: "Permintaan lintas-origin ditolak (CSRF protection).",
+    });
+  next();
+}
+app.use("/api", csrfGuard);
+
 
 const AUTH_PUBLIC = new Set(["/login", "/logout", "/me"]);
 app.use("/api", (req, res, next) =>
@@ -134,7 +224,7 @@ function recordLoginFail(req) {
 
 // Serve the QA dashboard HTML
 app.use(
-  express.static(path.join(BASE, "Test"), {
+  express.static(path.join(BASE, "app"), {
     index: "testcase-browser.html",
     // no-cache untuk aset kode (JS/HTML/CSS) → browser wajib revalidate tiap load.
     // Patch langsung kebaca tanpa hard-refresh manual. Pakai no-cache (bukan no-store):
@@ -688,8 +778,7 @@ function walkDir(dir, base = "") {
 }
 
 // ─── API: AUTH ────────────────────────────────────────────────────────────────
-const YAML = require("js-yaml");
-const USERS_PATH = process.env.USERS_PATH || path.join(BASE, "Setup", "users.yaml");
+// (YAML & USERS_PATH dipindah ke blok konfigurasi di atas — dipakai requireAuth)
 
 // ─── AUTH: PASSWORD HASHING (scrypt) — C2, 2026-11-28 ────────────────────────
 // Password disimpan sebagai hash scrypt (TANPA rotasi: password lama tetap
@@ -775,7 +864,7 @@ app.post("/api/login", loginRateLimit, (req, res) => {
     );
     res.setHeader(
       "Set-Cookie",
-      `qb_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
+      sessionCookie(token, req, Math.floor(SESSION_TTL_MS / 1000)),
     );
     res.json({
       ok: true,
@@ -792,10 +881,7 @@ app.post("/api/login", loginRateLimit, (req, res) => {
 app.post("/api/logout", (req, res) => {
   const tok = parseCookies(req).qb_session;
   if (tok) db.prepare("DELETE FROM sessions WHERE token = ?").run(tok);
-  res.setHeader(
-    "Set-Cookie",
-    "qb_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
-  );
+  res.setHeader("Set-Cookie", sessionCookie("", req, 0));
   res.json({ ok: true });
 });
 
@@ -827,6 +913,54 @@ function requireSuperAdmin(req, res, next) {
     return res.status(403).json({ ok: false, error: "Khusus superAdmin" });
   next();
 }
+
+// ─── Backup otomatis qa.db (C6) ───────────────────────────────────────────────
+// node:sqlite belum punya .backup(), jadi pakai `VACUUM INTO` — snapshot
+// konsisten walau db sedang terbuka/ditulis. Disimpan di backups/qa-db/,
+// diberi nama bertanggal, dan dirotasi (14 terakhir). Dijalankan saat start
+// (bila belum ada backup hari ini) + tiap 6 jam.
+const DB_BACKUP_DIR = path.join(BASE, "backups", "qa-db");
+const DB_BACKUP_KEEP = 14;
+function backupDatabase(reason) {
+  try {
+    fs.mkdirSync(DB_BACKUP_DIR, { recursive: true });
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+    const out = path.join(DB_BACKUP_DIR, `qa-${stamp}.db`);
+    if (fs.existsSync(out)) return { ok: true, skipped: true, path: out };
+    db.exec(`VACUUM INTO '${out.replace(/'/g, "''")}'`);
+    const files = fs
+      .readdirSync(DB_BACKUP_DIR)
+      .filter((f) => /^qa-.*\.db$/.test(f))
+      .sort();
+    while (files.length > DB_BACKUP_KEEP) {
+      const old = files.shift();
+      try {
+        fs.rmSync(path.join(DB_BACKUP_DIR, old), { force: true });
+      } catch {}
+    }
+    console.log(`[backup] qa.db → ${path.basename(out)} (${reason})`);
+    return { ok: true, path: out };
+  } catch (e) {
+    console.warn("[backup] gagal:", e.message);
+    return { ok: false, error: e.message };
+  }
+}
+function backupTodayExists() {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    return fs.readdirSync(DB_BACKUP_DIR).some((f) => f.startsWith(`qa-${today}`));
+  } catch {
+    return false;
+  }
+}
+setTimeout(() => {
+  if (!backupTodayExists()) backupDatabase("start");
+  setInterval(() => backupDatabase("interval"), 6 * 60 * 60 * 1000).unref();
+}, 5000).unref();
+app.get("/api/admin/backup", requireSuperAdmin, (_req, res) => {
+  const r = backupDatabase("manual");
+  res.status(r.ok ? 200 : 500).json(r);
+});
 // Grant workspace per user (null = semua). Cache agar tidak baca file tiap request.
 let _ucache = { mtime: 0, users: null };
 function usersCached() {

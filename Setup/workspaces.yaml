@@ -15,13 +15,15 @@ version: 1
 active: default
 
 allowedRoots:
-  - .                       # root repo ini (workspace default SatuInbox)
-  - ../Contoh-Proyek        # demo eksternal (folder saudara) — ganti dgn proyek asli
+  - .                       # root repo ini — semua folder project kini di dalam repo
+  - SatuInbox               # workspace default (SatuInbox)
+  - ERP                     # workspace ERP
+  - Contoh-Proyek           # workspace Contoh Proyek (kini di dalam repo, bukan ../)
 
 workspaces:
   - id: default
     name: SatuInbox
-    root: .
+    root: SatuInbox
     flags: { roadmap: true, tracker: true, openproject: true, gdocs: true, planner: true, cost: true }
     openproject: { projectId: 7 }
     sections:
@@ -47,7 +49,7 @@ workspaces:
 
   - id: contoh-proyek
     name: Contoh Proyek
-    root: ../Contoh-Proyek
+    root: Contoh-Proyek
     flags: { roadmap: false, tracker: false, openproject: false, gdocs: false, planner: false, cost: false }
     sections:
       - { id: prd,           folderName: "PRD",            label: "PRD",           color: "#a78bfa" }

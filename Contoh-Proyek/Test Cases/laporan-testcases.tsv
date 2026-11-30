@@ -1,0 +1,14 @@
+Test ID	CP-DEMO-001
+Create at		2026-11-28
+Scenario		Halaman laporan terbuka			User sudah login
+Url		/menu/laporan			Halaman laporan tampil dengan tabel kosong
+
+Test ID	CP-DEMO-002
+Create at		2026-11-28
+Scenario		Filter tanggal bekerja			User di halaman laporan
+Url		/menu/laporan			Tabel hanya menampilkan data dalam rentang tanggal
+
+Test ID	CP-DEMO-003
+Create at		2026-11-28
+Scenario		Ekspor CSV bekerja			User di halaman laporan
+Url		/menu/laporan			File CSV terunduh sesuai filter aktif

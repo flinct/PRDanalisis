@@ -174,7 +174,7 @@ function importAll(BASE, db, wsList) {
         if (!fs.existsSync(secDir)) continue;
         walkFiles(secDir, '', file => {
           if (!/\.tsv$/i.test(file.name)) return;
-          const rel    = path.relative(BASE, file.full).replace(/\\/g, '/');
+          const rel    = path.relative(ws.rootAbs, file.full).replace(/\\/g, '/');
           const module = extractModule(rel);
           let text;
           try { text = fs.readFileSync(file.full, 'utf8'); } catch { skipped++; return; }
@@ -201,17 +201,20 @@ function importAll(BASE, db, wsList) {
         });
       }
     }
-    for (const dir of ['PRD', 'BRD']) {
-      const d = path.join(BASE, dir);
-      if (!fs.existsSync(d)) continue;
-      walkFiles(d, '', file => {
-        if (!/\.md$/i.test(file.name)) return;
-        const rel    = path.relative(BASE, file.full).replace(/\\/g, '/');
-        const module = extractModule(rel);
-        const title  = file.name.replace(/\.md$/i, '');
-        upsertPRD.run(rel, title, module, dir);
-        prdCount++;
-      });
+    for (const ws of lists) {
+      if (!ws || !ws.rootAbs) continue;
+      for (const dir of ['PRD', 'BRD']) {
+        const d = path.join(ws.rootAbs, dir);
+        if (!fs.existsSync(d)) continue;
+        walkFiles(d, '', file => {
+          if (!/\.md$/i.test(file.name)) return;
+          const rel    = path.relative(ws.rootAbs, file.full).replace(/\\/g, '/');
+          const module = extractModule(rel);
+          const title  = file.name.replace(/\.md$/i, '');
+          upsertPRD.run(rel, title, module, dir);
+          prdCount++;
+        });
+      }
     }
     db.exec('COMMIT');
   } catch(e) {

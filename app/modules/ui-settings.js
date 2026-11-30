@@ -1,5 +1,5 @@
 window.SettingsModule = (function(){
-function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, onImport, importing, importMsg, user }) {
+function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, onImport, importing, importMsg, user, initialSub, onSubChange }) {
     const [busy, setBusy] = useState(false);
     const [msg, setMsg]   = useState('');
     const [autoCfg, setAutoCfg]   = useState(null);
@@ -12,7 +12,16 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
     const [runnerHealth, setRunnerHealth] = useState(null);
     // Phase 2.0 + 2.1 + 2.2 + 2.3 — Workflow & Agent Setup.
     // Tidak menambah enum view di App; semua state lokal SettingsPage.
-    const [settingsSubview, setSettingsSubview] = useState('hub'); // 'hub' | 'google' | 'theme' | 'import' | 'automation' | 'execution' | 'setup'
+    // Fase D+: sub-halaman Settings punya path sendiri (#/settings/users) dan
+    // dipulihkan dari URL saat refresh. Validasi: sub tak dikenal → 'hub'.
+    const SETTINGS_SUBS = ['hub','google','theme','import','automation','execution','setup','users'];
+    const [settingsSubview, setSettingsSubview] = useState(
+      initialSub && SETTINGS_SUBS.includes(initialSub) ? initialSub : 'hub'
+    ); // 'hub' | 'google' | 'theme' | 'import' | 'automation' | 'execution' | 'setup' | 'users'
+    // Sinkronkan sub-page → URL supaya bisa di-share / bertahan saat refresh.
+    useEffect(() => {
+      if (typeof onSubChange === 'function') onSubChange(settingsSubview);
+    }, [settingsSubview]);
     const [setupTab, setSetupTab] = useState('rule'); // 'rule' | 'memory' | 'agent' | 'workflow' | 'runtime'
     const [setupCfg, setSetupCfgState] = useState({ loading:true, exists:false, parsed:null, raw:null, runtime:'', hash:'', error:null });
     const [setupValidation, setSetupValidation] = useState(null); // {ok, errors[], warnings[]}
@@ -39,7 +48,7 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
     // Users & Access (khusus admin) — kelola user + reset password user lain.
     const [usersList, setUsersList] = useState({ loading:false, error:null, items:[] });
     const [usersMsg, setUsersMsg] = useState(null); // {kind:'ok'|'err', text}
-    const [newUser, setNewUser] = useState({ username:'', name:'', role:'viewer', password:'' });
+    const [newUser, setNewUser] = useState({ username:'', name:'', role:'viewer', password:'', workspaces:[] });
     const [auditRows, setAuditRows] = useState([]); // audit_log terbaru (C3)
     const [wsAll, setWsAll] = useState([]); // daftar workspace utk grant chip (Fase E)
     useEffect(() => {
@@ -785,12 +794,12 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
                     <div style={{ fontSize:10, color:'var(--text-4)', marginBottom:4 }}>{workflowNewNode.type === 'agent' ? 'Agent ref' : workflowNewNode.type === 'gate' ? 'Gate ref' : 'Ref (optional)'}</div>
                     {workflowNewNode.type === 'agent' ? (
                       <select value={workflowNewNode.ref} onChange={e=>setWorkflowNewNode(v => ({ ...v, ref:e.target.value }))} style={{ width:'100%', background:'var(--app-bg)', color:'var(--text-1)', border:'1px solid var(--border-1)', borderRadius:6, padding:'8px' }}>
-                        <option value=''***REDACTED***- pilih agent --</option>
+                        <option value=''>-- pilih agent --</option>
                         {agentsArr.map(a => <option key={a.id} value={a.id}>{a.id}</option>)}
                       </select>
                     ) : workflowNewNode.type === 'gate' ? (
                       <select value={workflowNewNode.ref} onChange={e=>setWorkflowNewNode(v => ({ ...v, ref:e.target.value }))} style={{ width:'100%', background:'var(--app-bg)', color:'var(--text-1)', border:'1px solid var(--border-1)', borderRadius:6, padding:'8px' }}>
-                        <option value=''***REDACTED***- pilih gate --</option>
+                        <option value=''>-- pilih gate --</option>
                         {modeGateRefs.map(a => <option key={a} value={a}>{a}</option>)}
                       </select>
                     ) : (
@@ -927,7 +936,7 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
                               <div style={{ fontSize:10, color:'var(--text-4)', marginBottom:4 }}>Ref</div>
                               {detailNode.type === 'agent' ? (
                                 <select value={detailNode.ref || ''} onChange={e=>onNodeFieldChange(detailNode.id, 'ref', e.target.value)} style={{ width:'100%', background:'var(--app-bg)', color:'var(--text-1)', border:'1px solid var(--border-1)', borderRadius:6, padding:'8px' }}>
-                                  <option value=''***REDACTED***- pilih agent --</option>
+                                  <option value=''>-- pilih agent --</option>
                                   {agentsArr.map(a => <option key={a.id} value={a.id}>{a.id}</option>)}
                                 </select>
                               ) : detailNode.type === 'gate' ? (
@@ -942,7 +951,7 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
                         </div>
                       ) : null}
                       {detailNode.type === 'agent' && Array.isArray(detailNode.attachments) ? <div style={{ marginTop:8 }}><div style={{ color:'var(--text-4)' }}>attachments:</div>{detailNode.attachments.length === 0 ? <div style={{ color:'var(--text-5)' }}>(none)</div> : detailNode.attachments.map((a,i)=><div key={i} style={{ display:'flex', justifyContent:'space-between', gap:8, alignItems:'center', marginTop:6, padding:'6px 8px', border:'1px solid var(--border-1)', borderRadius:6 }}><div>• {a.kind}: <code>{a.path || a.id}</code></div>{editActive ? <button onClick={()=>removeAttachmentFromNode(detailNode.id, i)} style={{ ...btn('transparent'), fontSize:10, color:'#f87171', border:'1px solid #7f1d1d' }}>remove</button> : null}</div>)}</div> : null}
-                      {editActive && detailNode.type === 'agent' ? <div style={{ marginTop:10, padding:'8px', border:'1px solid var(--border-1)', borderRadius:6 }}><div style={{ fontSize:10, color:'var(--text-4)', marginBottom:6 }}>Add attachment</div><div style={{ display:'grid', gridTemplateColumns:'110px 1fr auto', gap:6 }}><select value={workflowNewAttachment.kind} onChange={e=>setWorkflowNewAttachment(v => ({ kind:e.target.value, value:'' }))} style={{ background:'var(--app-bg)', color:'var(--text-1)', border:'1px solid var(--border-1)', borderRadius:6, padding:'8px' }}><option value='memory'>memory</option><option value='rule'>rule</option><option value='reference'>reference</option><option value='tool'>tool</option></select>{(attachmentOptions[workflowNewAttachment.kind] || []).length ? <select value={workflowNewAttachment.value} onChange={e=>setWorkflowNewAttachment(v => ({ ...v, value:e.target.value }))} style={{ background:'var(--app-bg)', color:'var(--text-1)', border:'1px solid var(--border-1)', borderRadius:6, padding:'8px' }}><option value=''***REDACTED***- pilih --</option>{(attachmentOptions[workflowNewAttachment.kind] || []).map(v => <option key={v} value={v}>{v}</option>)}</select> : <input value={workflowNewAttachment.value} onChange={e=>setWorkflowNewAttachment(v => ({ ...v, value:e.target.value }))} placeholder='path / tool id' style={{ background:'var(--app-bg)', color:'var(--text-1)', border:'1px solid var(--border-1)', borderRadius:6, padding:'8px' }} /> }<button onClick={()=>addAttachmentToNode(detailNode.id)} style={{ ...btn('primary'), fontSize:10 }}>+ Add</button></div></div> : null}
+                      {editActive && detailNode.type === 'agent' ? <div style={{ marginTop:10, padding:'8px', border:'1px solid var(--border-1)', borderRadius:6 }}><div style={{ fontSize:10, color:'var(--text-4)', marginBottom:6 }}>Add attachment</div><div style={{ display:'grid', gridTemplateColumns:'110px 1fr auto', gap:6 }}><select value={workflowNewAttachment.kind} onChange={e=>setWorkflowNewAttachment(v => ({ kind:e.target.value, value:'' }))} style={{ background:'var(--app-bg)', color:'var(--text-1)', border:'1px solid var(--border-1)', borderRadius:6, padding:'8px' }}><option value='memory'>memory</option><option value='rule'>rule</option><option value='reference'>reference</option><option value='tool'>tool</option></select>{(attachmentOptions[workflowNewAttachment.kind] || []).length ? <select value={workflowNewAttachment.value} onChange={e=>setWorkflowNewAttachment(v => ({ ...v, value:e.target.value }))} style={{ background:'var(--app-bg)', color:'var(--text-1)', border:'1px solid var(--border-1)', borderRadius:6, padding:'8px' }}><option value=''>-- pilih --</option>{(attachmentOptions[workflowNewAttachment.kind] || []).map(v => <option key={v} value={v}>{v}</option>)}</select> : <input value={workflowNewAttachment.value} onChange={e=>setWorkflowNewAttachment(v => ({ ...v, value:e.target.value }))} placeholder='path / tool id' style={{ background:'var(--app-bg)', color:'var(--text-1)', border:'1px solid var(--border-1)', borderRadius:6, padding:'8px' }} /> }<button onClick={()=>addAttachmentToNode(detailNode.id)} style={{ ...btn('primary'), fontSize:10 }}>+ Add</button></div></div> : null}
                       <div style={{ marginTop:10, color:'var(--text-4)' }}>outgoing:</div>
                       {rfEdges.filter(e => e.source === detailNode.id).length === 0 ? <div style={{ color:'var(--text-5)' }}>(none)</div> : rfEdges.filter(e => e.source === detailNode.id).map(e => (
                         <div key={e.id} style={{ marginBottom:8, padding:'6px 8px', border:'1px solid var(--border-1)', borderRadius:6 }}>
@@ -1312,7 +1321,7 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
         const d = await r.json();
         if (!r.ok) { setUsersMsg({ kind:'err', text: d.error || 'Gagal membuat user' }); return; }
         setUsersMsg({ kind:'ok', text: `User "${newUser.username}" dibuat.` });
-        setNewUser({ username:'', name:'', role:'viewer', password:'' });
+        setNewUser({ username:'', name:'', role:'viewer', password:'', workspaces:[] });
         loadUsersList();
       } catch (e) { setUsersMsg({ kind:'err', text: e.message }); }
     }
@@ -1377,8 +1386,8 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
                 </div>
                 <div style={{
                   fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:20,
-                  border:`1px solid ${u.role === 'admin' ? '#93c5fd' : 'var(--border-1)'}`,
-                  color: u.role === 'admin' ? '#93c5fd' : 'var(--text-3)',
+                  border:`1px solid ${u.role === 'superAdmin' ? '#f59e0b' : u.role === 'admin' ? '#93c5fd' : 'var(--border-1)'}`,
+                  color: u.role === 'superAdmin' ? '#f59e0b' : u.role === 'admin' ? '#93c5fd' : 'var(--text-3)',
                 }}>{u.role}</div>
                 <button onClick={() => resetUserPassword(u.username)} style={{
                   fontSize:10, padding:'5px 10px', borderRadius:6, cursor:'pointer',
@@ -1407,7 +1416,30 @@ function SettingsPage({ status, onRefreshStatus, onSwitchTheme, currentTheme, on
             </select>
             <input type="password" value={newUser.password} onChange={e=>setNewUser({...newUser, password:e.target.value})}
               placeholder="Password (min 8)" style={inp} />
-            <button onClick={addNewUser} style={{ ...btn('#0f766e'), flex:'0 0 auto' }}>Tambah</button>
+            <button onClick={addNewUser} disabled={newUser.workspaces.length===0} style={{ ...btn('#0f766e'), flex:'0 0 auto', opacity:newUser.workspaces.length===0?0.5:1, cursor:newUser.workspaces.length===0?'not-allowed':'pointer' }}>Tambah</button>
+          </div>
+          {/* Pilih project akses (Fase E) — wajib pilih minimal 1, cegah user baru otomatis akses semua project */}
+          <div style={{ marginTop:10 }}>
+            <div style={{ fontSize:10, color:'var(--text-4)', marginBottom:4 }}>Project yang bisa diakses user ini (klik untuk pilih):</div>
+            <div style={{ display:'flex', gap:4, flexWrap:'wrap' }}>
+              {wsAll.map(w => {
+                const on = newUser.workspaces.includes(w.id);
+                return (
+                  <button key={w.id} onClick={()=>setNewUser(u=>({ ...u, workspaces: u.workspaces.includes(w.id) ? u.workspaces.filter(x=>x!==w.id) : [...u.workspaces, w.id] }))}
+                    title={on ? 'Klik utk cabut akses '+w.name : 'Klik utk beri akses '+w.name}
+                    style={{
+                      fontSize:10, padding:'3px 9px', borderRadius:10, cursor:'pointer',
+                      border:'1px solid '+(on ? '#4ade80' : 'var(--border-1)'),
+                      background: on ? 'rgba(74,222,128,0.12)' : 'transparent',
+                      color: on ? '#4ade80' : 'var(--text-4)',
+                    }}>{w.name}</button>
+                );
+              })}
+              {!wsAll.length && <span style={{ fontSize:10, color:'var(--text-5)' }}>Memuat project…</span>}
+            </div>
+            {newUser.workspaces.length===0 && (
+              <div style={{ fontSize:9, color:'#f59e0b', marginTop:4 }}>Pilih minimal 1 project untuk user ini (wajib).</div>
+            )}
           </div>
         </div>
 

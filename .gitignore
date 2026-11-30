@@ -28,3 +28,6 @@ qa.db-shm
 
 # Hermes builtin memory (junction from ~/.hermes/memories) — do not commit
 Memory/system/
+
+# C6 backup otomatis qa.db (snapshot lokal, jangan di-commit)
+backups/

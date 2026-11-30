@@ -7035,18 +7035,37 @@
         function parseHash() {
           const raw = window.location.hash.replace(/^#\/?/, "");
           if (!raw) return {};
-          const parts = raw.split("/");
+          // Fase D+: buang query (?ws=...) dari bagian hash, ambil terpisah.
+          const qIdx = raw.indexOf("?");
+          const pathPart = qIdx >= 0 ? raw.slice(0, qIdx) : raw;
+          const qs = qIdx >= 0 ? raw.slice(qIdx + 1) : "";
+          const wsParam = (() => {
+            try {
+              return new URLSearchParams(qs).get("ws");
+            } catch {
+              return null;
+            }
+          })();
+          const parts = pathPart.split("/").filter((s) => s !== "");
           const page = parts[0];
           if (page === "workspace") {
             return {
               mainNav: "workspace",
               workspaceNav: parts[1] || null,
               filePath: parts.slice(2).join("/") || null,
+              sub: null,
+              ws: wsParam,
             };
           }
-          return { mainNav: page };
+          // Fase D+: main nav + sub page (mis. #/dashboard/roadmap, #/settings/users).
+          return {
+            mainNav: page || null,
+            sub: parts[1] || null,
+            ws: wsParam,
+          };
         }
-        function navToHash(mn, wn, sel) {
+        function navToHash(mn, wn, sel, sub, ws) {
+          const wsQ = ws && ws !== "default" ? "?ws=" + encodeURIComponent(ws) : "";
           if (mn === "workspace") {
             let h = "#/workspace";
             if (wn) {
@@ -7057,9 +7076,9 @@
                 if (rel !== sel.path) h += "/" + rel;
               }
             }
-            return h;
+            return h + wsQ;
           }
-          return "#/" + mn;
+          return "#/" + mn + (sub ? "/" + sub : "") + wsQ;
         }
         function readAppNavState() {
           try {
@@ -7165,11 +7184,22 @@
           () => normalizeSelected(savedNavState.selected)?.sectionId || null,
         );
         // Tracker sidenav state — lifted so left sidebar can drive tab + sheet
-        // Dashboard v2 tier-2 sub-nav + embedded-tracker state. ponytail: resets to overview on mount.
-        const [dashV2Sub, setDashV2Sub] = useState("overview"); // 'overview'|'roadmap'|'planner'|'tracker'|'cost'
+        // Dashboard v2 tier-2 sub-nav + embedded-tracker state.
+        // Fase D+: sub-halaman dipulihkan dari URL (#/dashboard/roadmap) bila ada.
+        const DASH_SUBS = ["overview", "roadmap", "planner", "tracker", "cost"];
+        const initialDashSub =
+          hashState.sub && DASH_SUBS.includes(hashState.sub) ? hashState.sub : "overview";
+        const [dashV2Sub, setDashV2Sub] = useState(initialDashSub); // 'overview'|'roadmap'|'planner'|'tracker'|'cost'
         React.useEffect(() => { window.__setDashSub = setDashV2Sub; return () => { if (window.__setDashSub === setDashV2Sub) window.__setDashSub = null; }; }, []);
         const [dashTrackerTab, setDashTrackerTab] = useState("statistics");
         const [dashTrackerSheet, setDashTrackerSheet] = useState("all");
+        // Fase D+: sub-halaman Settings dari URL (#/settings/users) — bertahan saat refresh.
+        const SETTINGS_SUBS = ["hub","google","theme","import","automation","execution","setup","users"];
+        const [settingsSub, setSettingsSub] = useState(
+          hashState.mainNav === "settings" && hashState.sub && SETTINGS_SUBS.includes(hashState.sub)
+            ? hashState.sub
+            : "hub",
+        );
 
         function confirmTrackerLeave() {
           if (!window.__qaTrackerDirty) return true;
@@ -7272,6 +7302,11 @@
         });
         const canAdminEdit = user?.role === "admin" || user?.role === "superAdmin";
         const canSuperAdmin = user?.role === "superAdmin";
+        // Tutup kebocoran URL (Fase E): viewer tidak boleh masuk halaman Settings
+        // sama sekali — termasuk via hash #settings (normalizeMainNav tanpa cek role).
+        useEffect(() => {
+          if (mainNav === "settings" && user && !canAdminEdit) setMainNav("dashboard-v2");
+        }, [mainNav, user, canAdminEdit]);
         const themeRef = useRef(null);
 
         useEffect(() => {
@@ -7289,11 +7324,13 @@
 
         // ── Hash sync: state → URL ──────────────────────────────────────────
         useEffect(() => {
-          const h = navToHash(mainNav, workspaceNav, selected);
+          const sub =
+            mainNav === "dashboard-v2" ? dashV2Sub : mainNav === "settings" ? settingsSub : null;
+          const h = navToHash(mainNav, workspaceNav, selected, sub, activeWs);
           if (window.location.hash !== h) {
             history.replaceState(null, "", h);
           }
-        }, [mainNav, workspaceNav, selected?.path]);
+        }, [mainNav, workspaceNav, selected?.path, dashV2Sub, settingsSub, activeWs]);
 
         // ── Hash sync: URL → state (back/forward) ──────────────────────────
         useEffect(() => {
@@ -7302,6 +7339,21 @@
             if (!h.mainNav) return;
             const nm = normalizeMainNav(h.mainNav);
             setMainNav(nm);
+            if (h.sub && nm === "dashboard-v2" && DASH_SUBS.includes(h.sub)) {
+              setDashV2Sub(h.sub);
+            }
+            if (h.sub && nm === "settings" && SETTINGS_SUBS.includes(h.sub)) {
+              setSettingsSub(h.sub);
+            }
+            if (h.ws && h.ws !== window.__QB_ACTIVE_WS) {
+              window.__QB_ACTIVE_WS = h.ws;
+              setActiveWs(h.ws);
+              setSelected(null);
+              setFileData(null);
+              setWorkspaceNav(null);
+              setActiveSection(null);
+              loadTree();
+            }
             if (nm === "workspace") {
               setWorkspaceNav(normalizeWorkspaceNav(h.workspaceNav, nm));
             }
@@ -7385,7 +7437,8 @@
         // ── Workspace switcher (Fase A) — pilih sumber dokumen aktif ──────────────
         const [wsList, setWsList] = useState([]);
         const [activeWs, setActiveWs] = useState(
-          window.__QB_ACTIVE_WS || "default",
+          // Fase D+: ?ws= di URL menang atas nilai tersimpan (link bisa di-share per project).
+          hashState.ws || window.__QB_ACTIVE_WS || "default",
         );
         async function loadWorkspaces() {
           try {
@@ -7997,6 +8050,8 @@
           if (view === "settings")
             return (
               <SettingsPage
+                initialSub={settingsSub}
+                onSubChange={setSettingsSub}
                 status={gdocsStatus}
                 onRefreshStatus={loadGDocs}
                 onSwitchTheme={switchTheme}
@@ -9709,8 +9764,16 @@
                 if (mainNav === "memory") return renderMemoryView();
 
                 // ── Settings ───────────────────────────────────────────────
+                if (!canAdminEdit)
+                  return (
+                    <div style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', color:'var(--text-4)', fontSize:13 }}>
+                      Tidak punya akses ke halaman Settings.
+                    </div>
+                  );
                 return (
                   <SettingsPage
+                    initialSub={settingsSub}
+                    onSubChange={setSettingsSub}
                     status={gdocsStatus}
                     onRefreshStatus={loadGDocs}
                     onSwitchTheme={switchTheme}
