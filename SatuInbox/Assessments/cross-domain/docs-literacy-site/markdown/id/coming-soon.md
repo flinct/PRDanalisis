@@ -1,6 +1,6 @@
 # Segera Hadir
 
-> Lainnya · dev · `coming-soon`
+> Lainnya · ok · `coming-soon`
 
 Fitur berikut sudah dirancang tetapi belum tersedia di SatuInbox. Halaman ini sengaja tidak mencantumkan tanggal rilis, karena tanggal yang bergeser lebih merugikan daripada tidak ada tanggal sama sekali.
 
@@ -11,7 +11,7 @@ Audiens: Semua peran · Acuan: 1 berkas sumber · Ditinjau 25 Nov 2026 · Dituli
 | --- | --- | --- |
 | Peran Collaborator | Mengikutsertakan anggota lain dalam percakapan tanpa memindahkan penugasan | Percakapan |
 | Snooze Percakapan | Menunda **percakapan** sampai waktu tertentu. Snooze **ticket** sudah tersedia; yang belum hanya untuk percakapan | Percakapan |
-| Percakapan Terkait | Mengelompokkan percakapan yang membahas hal sama | Percakapan |
+| Percakapan Terkait (pengelompokan penuh) | Panel Percakapan Terkait sudah ada di detail percakapan (menampilkan relasi berlabel), tetapi pengelompokan/merge percakapan seperti pada ticket belum ada | Percakapan |
 | Pengingat Chat (Room Reminder) | Mengingatkan agen untuk menindaklanjuti percakapan | Percakapan |
 | Hold / Resume dari Header | Menahan percakapan sementara dari header room | Percakapan |
 | Related Tickets & Merge | Menautkan dan menggabungkan ticket yang membahas masalah sama | Ticket |
@@ -19,6 +19,20 @@ Audiens: Semua peran · Acuan: 1 berkas sumber · Ditinjau 25 Nov 2026 · Dituli
 | Balasan Otomatis (Auto-reply) | Membalas otomatis berdasarkan template dan ketersediaan | Percakapan |
 | Mode Impor WhatsApp | Memilih cakupan riwayat saat menghubungkan nomor | Channel |
 | Anti-spam WhatsApp | Pengaman tambahan untuk pengiriman massal | Broadcast |
+
+## Bukti dari kode dan aplikasi
+
+Tidak semua baris di atas punya bobot yang sama. Yang bisa saya buktikan:
+ —
+
+| Fitur | Bukti | Kesimpulan |
+| --- | --- | --- |
+| Snooze Percakapan | Tidak ada komponen atau rute snooze untuk percakapan di kode aplikasi | Belum ada |
+| Peran Collaborator | Tidak ada istilah "collaborator" di komponen mana pun | Belum ada |
+| Pengingat Chat | Tidak ada komponen room reminder | Belum ada |
+| Percakapan Terkait | Ada — panel RelationLabelSection dipasang di detail percakapan dengan domain="conversation", dan label relatedConversations tersedia | Sebagian sudah ada: relasi berlabel tampil, pengelompokan penuh belum |
+
+> **Kenapa ini penting** — Kalau Anda hanya butuh melihat relasi berlabel antar percakapan, fitur itu **sudah bisa dipakai hari ini**. Yang belum adalah menggabungkan atau mengelompokkan beberapa percakapan menjadi satu kesatuan seperti pada ticket.
 
 ## Bagaimana fitur ini ditandai
 

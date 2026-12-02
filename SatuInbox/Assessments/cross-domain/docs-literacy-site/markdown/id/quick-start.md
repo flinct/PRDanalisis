@@ -1,6 +1,6 @@
 # Quick Start
 
-> Mulai · dev · `quick-start`
+> Mulai · ok · `quick-start`
 
 Dalam sekitar 10 menit Anda akan menghubungkan channel pertama dan menerima chat dari pelanggan.
 

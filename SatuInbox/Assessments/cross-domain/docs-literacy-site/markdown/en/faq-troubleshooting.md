@@ -1,6 +1,6 @@
 # FAQ & Troubleshooting
 
-> More · dev · `faq-troubleshooting`
+> More · ok · `faq-troubleshooting`
 
 The most frequently reported problems with their causes and fixes, plus common questions about how the product works.
 
@@ -9,16 +9,16 @@ Audience: all roles · Based on: 3 source files · Not verified against dev-app 
 
 | Symptom | Cause | What to do |
 | --- | --- | --- |
-| Red icon with a retry option | Delivery failed on the channel side | The system retries automatically three times; after that retry manually. Check the channel status |
+| An error icon with a retry option | Delivery failed on the channel side | The message is marked failed and can be resent manually. Check the channel status first — resending into a channel that is still disconnected will only fail again |
 | A re-login prompt appears | The WhatsApp Web session dropped | Scan the QR code again from channel settings |
-| The message fails outside the time window | The reply is past 24 hours since the customer last message (WhatsApp API / Messenger) | Use an approved template |
+| The message fails outside the time window | The reply is past the service window since the customer last message | Use an approved template |
 | The message field is disabled in a group | The group is admin-only and your account is not an admin | Ask a group admin to send, or change the group settings |
 
 ## The QR code will not scan
 
 | Symptom | Cause | What to do |
 | --- | --- | --- |
-| The code expires | The code refreshes every 30 seconds | Scan the code currently on screen; the system generates a new one automatically |
+| The code expires | Each QR code is valid for about one minute, and the code is regenerated at most three times | Scan the code currently on screen; if it has passed, restart the connection process |
 | The public link is rejected | A single-use link with a limited lifetime | Request a new link |
 | The number is already registered | The same number already exists in the organization | Use the existing account, or remove the old one first |
 
@@ -30,6 +30,19 @@ Audience: all roles · Based on: 3 source files · Not verified against dev-app 
 | Variables in unnatural places at the start/end | Put variables in the middle of a sentence |
 | The template name breaks the rules | Use lowercase letters, digits, and underscores; 3–60 characters |
 | A variable is reused | One variable name only once across the whole template |
+
+## The window for replying to customers
+
+Verified in the code: Meta's service window is really **24 hours**, but SatuInbox uses **23 hours 45 minutes** as its boundary — a deliberate 15-minute buffer so a message you send does **not** reach Meta after the window has truly closed.
+
+| Platform affected | Applies |
+| --- | --- |
+| WhatsApp API | Yes |
+| Facebook Messenger | Yes |
+| Instagram | Yes |
+| WhatsApp Web | No — it uses the ordinary WhatsApp protocol, not the Meta service window |
+
+> **Why you see a discrepancy** — A reply the app rejects while you believe you are still under 24 hours is usually because that 15-minute buffer is already spent. Do not wait until the last minute.
 
 ## The SLA looks wrong
 

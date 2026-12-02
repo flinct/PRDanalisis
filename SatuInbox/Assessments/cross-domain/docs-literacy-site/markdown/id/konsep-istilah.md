@@ -1,6 +1,6 @@
 # Konsep & Istilah
 
-> Mulai · dev · `konsep-istilah`
+> Mulai · ok · `konsep-istilah`
 
 Sebelum menyentuh menu apa pun, kenali dulu empat objek inti SatuInbox: **Channel**, **Percakapan**, **Ticket**, dan **Kontak**. Hampir semua istilah lain adalah turunan dari keempatnya.
 

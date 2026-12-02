@@ -72,8 +72,13 @@ window.TrackerPresentation = (function () {
     return "ops";
   }
   function defMapStatus(sid) {
-    sid = sid || 0;
-    var M = { 1: "New", 2: "In specification", 3: "Specified", 4: "Confirmed", 7: "In progress", 8: "Developed", 9: "In testing", 10: "Tested", 11: "Test failed", 12: "Closed", 13: "On Hold", 14: "Rejected", 16: "Waiting Merge Request" };
+    // Pakai window.TrackerStatusStages.byId bila tersedia (satu sumber dengan dashboard Tracker, termasuk
+    // status OP di luar pipeline seperti 15=Amazing, 17-27 bug triage/interview). Fallback ke map lokal.
+    // Catatan: STG di-resolve lazy (fungsi) supaya tidak kena TDZ — deklarasinya ada di bawah file.
+    if (stageModule() && stageModule().byId) return stageModule().byId(sid);
+    // 2026-12-01: id 5 & 6 (To be scheduled / Scheduled) ada di instance OP project 7 tapi tidak ada di map lama
+    // → jatuh ke default "In progress". Catatan: OP mengirim "On hold" (bukan "On Hold"); STALL case-insensitive.
+    var M = { 1: "New", 2: "In specification", 3: "Specified", 4: "Confirmed", 5: "To be scheduled", 6: "Scheduled", 7: "In progress", 8: "Developed", 9: "In testing", 10: "Tested", 11: "Test failed", 12: "Closed", 13: "On Hold", 14: "Rejected", 16: "Waiting Merge Request" };
     return M[sid] || "In progress";
   }
   function statusOf(wp) { return snap.mapStatus ? snap.mapStatus(wp.statusId || 0) : defMapStatus(wp.statusId || 0); }
@@ -92,7 +97,29 @@ window.TrackerPresentation = (function () {
     return '<span class="tp-pill" style="color:' + cvar(c) + ';background:color-mix(in srgb,' + cvar(c) + ' 22%,transparent)">' + esc(name) + '</span>';
   }
   var DONE = function (s) { return s === "Closed"; };                       // Closed = live on prod
-  var STALL = function (s) { return s === "On Hold" || s === "Rejected"; }; // hold+reject merged, excluded from progress
+  // FIX (2026-12-01): OP mengirim "On hold" (huruf kecil), bukan "On Hold". Versi lama hanya cek "On Hold"
+  // sehingga task On hold TIDAK dianggap stalled -> ikut dihitung di progress & kolom hold selalu 0.
+  var STALL = function (s) { return String(s || "").toLowerCase() === "on hold" || s === "Rejected"; };
+
+  // ── stage grouping: pakai window.TrackerStatusStages bila ada (satu sumber dengan dashboard Tracker) ──
+  // Fallback: perilaku lama (semua non-habis = inprogress) supaya tetap jalan bila modul belum dimuat.
+  var STG = (typeof window !== "undefined") ? window.TrackerStatusStages : null;
+  // aksesor lazy: dipakai defMapStatus yang didefinisikan lebih awal di file ini
+  function stageModule() { return (typeof window !== "undefined" && window.TrackerStatusStages) || null; }
+  function stageOf(s) {
+    if (STG) return STG.stageOf(s);
+    var low = String(s || "").toLowerCase();
+    if (low === "closed") return "closed";
+    if (low === "new") return "new";
+    if (low === "on hold") return "hold";
+    if (low === "rejected") return "rejected";
+    return "inprogress";
+  }
+  function pipelineOrder(s) {
+    if (!STG) return 0;
+    var i = STG.PIPELINE.indexOf(s);
+    return i >= 0 ? i : 99; // status di luar pipeline = "Lainnya"
+  }
 
   function statBlock(list) {
     var n = list.length, done = 0, status = {}, diff = { Easy: 0, Medium: 0, Hard: 0, Unknown: 0 }, prio = { P0: 0, P1: 0, P2: 0, P3: 0 }, asg = {}, spent = 0, est = 0, byCat = {};
@@ -108,17 +135,38 @@ window.TrackerPresentation = (function () {
     var cats = Object.keys(byCat).sort(function (a, b) { return (snap.catOrder[a] != null ? snap.catOrder[a] : 99) - (snap.catOrder[b] != null ? snap.catOrder[b] : 99); });
     var ms = cats.map(function (c) {
       var L = byCat[c], d = 0, pr = 0, ho = 0, wsum = 0, active = 0;
+      var byStage = {};   // pecahan stage per milestone (new/inprogress/other/closed/hold/rejected)
       L.forEach(function (wp) {
         var st = statusOf(wp);
+        var sg = stageOf(st);
+        byStage[sg] = (byStage[sg] || 0) + 1;
         if (STALL(st)) { ho++; return; }
         wsum += statusWeight(st); active++;
         if (DONE(st)) d++; else if (st !== "New") pr++;
       });
+      // status per milestone, urut pipeline OP (In specification → … → Test failed, lalu New/Closed/hold/rejected)
+      var stMap = {}, stTotal = L.length;
+      L.forEach(function (wp) { var s = statusOf(wp); (stMap[s] = stMap[s] || []).push(wp); });
+      var stNames = Object.keys(stMap).sort(function (a, b) {
+        var sa = stageOf(a), sb = stageOf(b);
+        var ra = sa === "inprogress" ? 0 : sa === "other" ? 1 : sa === "new" ? 2 : sa === "closed" ? 3 : sa === "hold" ? 4 : 5;
+        var rb = sb === "inprogress" ? 0 : sb === "other" ? 1 : sb === "new" ? 2 : sb === "closed" ? 3 : sb === "hold" ? 4 : 5;
+        return (ra - rb) || (pipelineOrder(a) - pipelineOrder(b)) || a.localeCompare(b);
+      });
+      var statusGroups = stNames.map(function (sname) {
+        return {
+          status: sname, stage: stageOf(sname), n: stMap[sname].length,
+          pct: stTotal ? Math.round((stMap[sname].length / stTotal) * 100) : 0
+        };
+      });
       return { slug: c, name: snap.catName[c] || c, tier: snap.catTier[c] || "primary", total: L.length, done: d, prog: pr, hold: ho, pct: active ? Math.round(wsum / active) : 0,
+        byStage: byStage, statusGroups: statusGroups,
         tasks: L.map(function (wp) { return { subject: wp.subject || "(untitled)", status: statusOf(wp), assignee: wp.assigneeName || "Unassigned" }; }) };
     });
     return {
       total: n, pct: oactive ? Math.round(owsum / oactive) : 0, status: status, diff: diff, prio: prio,
+      // stage keseluruhan (dipakai statusBars: In Progress = 9 pipeline, Lainnya = status di luar pipeline)
+      byStage: (function () { var bs = {}; list.forEach(function (wp) { var sg = stageOf(statusOf(wp)); bs[sg] = (bs[sg] || 0) + 1; }); return bs; })(),
       spentN: spent, estN: est, spentH: fmtHours(spent), estH: fmtHours(est), remH: fmtHours(Math.max(0, est - spent)), remN: Math.max(0, est - spent),
       assignees: Object.keys(asg).map(function (k) { return [k, asg[k].total]; }).sort(function (a, b) { return b[1] - a[1]; }),
       milestones: ms
@@ -165,17 +213,31 @@ window.TrackerPresentation = (function () {
   function vbars(obj, cm) { var it = Object.keys(obj).map(function (k) { return [k, obj[k]]; }); var max = Math.max.apply(null, [1].concat(it.map(function (x) { return x[1]; }))); return '<div class="tp-bars">' + it.map(function (a) { return '<div class="tp-bc"><div class="tp-bv">' + a[1] + '</div><div class="tp-bt"><div class="tp-bf" style="height:' + (Math.round(a[1] / max * 96) + 4) + '%;background:' + cvar(cm[a[0]] || "--info") + '"></div></div><div class="tp-bk">' + esc(a[0]) + '</div></div>'; }).join("") + '</div>'; }
   function hbars(items) { var max = Math.max.apply(null, [1].concat(items.map(function (x) { return x[1]; }))); return items.map(function (a) { return '<div class="tp-hb"><div class="tp-hk">' + esc(a[0]) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(a[1] / max * 100) + '%;background:var(--info)"></div></div><div class="tp-hv">' + a[1] + '</div></div>'; }).join(""); }
   // Collapsed Task Status: 9 pipeline statuses roll up into one "In Progress" bar; sub-statuses shown indented below.
-  function statusBars(st) {
+  // "Lainnya" (2026-12-01): status OP di luar 9 pipeline (Amazing, Interview HR, bug triage) — dulu tidak muncul.
+  function statusBars(st, byStage) {
     var PIPE = ["In specification", "Specified", "Confirmed", "In progress", "Developed", "Waiting Merge Request", "In testing", "Tested", "Test failed"];
     var pipeCount = PIPE.reduce(function (n, k) { return n + (st[k] || 0); }, 0);
-    var top = [["New", st["New"] || 0, "--t3", false], ["In Progress", pipeCount, "--info", true], ["Closed", st["Closed"] || 0, "--grn", false], ["On Hold", st["On Hold"] || 0, "--org", false], ["Rejected", st["Rejected"] || 0, "--red", false]];
+    var otherCount = 0;
+    Object.keys(st).forEach(function (k) {
+      if (PIPE.indexOf(k) >= 0 || k === "New" || k === "Closed") return;
+      if (String(k).toLowerCase() === "on hold" || k === "Rejected") return;
+      otherCount += st[k];
+    });
+    var top = [["New", st["New"] || 0, "--t3", false], ["In Progress", pipeCount, "--info", true], ["Lainnya", otherCount, "--pur", "other"], ["Closed", st["Closed"] || 0, "--grn", false], ["On Hold", (st["On hold"] || st["On Hold"] || 0), "--org", false], ["Rejected", st["Rejected"] || 0, "--red", false]];
     var max = Math.max.apply(null, [1].concat(top.map(function (x) { return x[1]; })));
     var sub = PIPE.map(function (k) { return [k, st[k] || 0]; }).filter(function (x) { return x[1] > 0; });
     var subMax = Math.max.apply(null, [1].concat(sub.map(function (x) { return x[1]; })));
     var subHtml = sub.length ? '<div class="tp-substatus">' + sub.map(function (a) { return '<div class="tp-hb tp-subhb"><div class="tp-hk">' + esc(a[0]) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(a[1] / subMax * 100) + '%;background:' + cvar(SC[a[0]] || "--t3") + '"></div></div><div class="tp-hv">' + a[1] + '</div></div>'; }).join("") + '</div>' : "";
-    return top.filter(function (a) { return a[1] > 0 || a[3]; }).map(function (a) {
+    var otherSubs = Object.keys(st).filter(function (k) {
+      return PIPE.indexOf(k) < 0 && k !== "New" && k !== "Closed" && String(k).toLowerCase() !== "on hold" && k !== "Rejected";
+    }).map(function (k) { return [k, st[k]]; }).filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
+    var otherSubMax = Math.max.apply(null, [1].concat(otherSubs.map(function (x) { return x[1]; })));
+    var otherHtml = otherSubs.length ? '<div class="tp-substatus tp-subother">' + otherSubs.map(function (a) { return '<div class="tp-hb tp-subhb"><div class="tp-hk">' + esc(a[0]) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(a[1] / otherSubMax * 100) + '%;background:var(--pur)"></div></div><div class="tp-hv">' + a[1] + '</div></div>'; }).join("") + '</div>' : "";
+    return top.filter(function (a) { return a[1] > 0 || a[3] === true || a[3] === "other"; }).map(function (a) {
       var row = '<div class="tp-hb"><div class="tp-hk">' + esc(a[0]) + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(a[1] / max * 100) + '%;background:' + cvar(a[2]) + '"></div></div><div class="tp-hv">' + a[1] + '</div></div>';
-      return a[3] ? row + subHtml : row;
+      if (a[3] === true) return row + subHtml;
+      if (a[3] === "other") return otherHtml ? row + otherHtml : row;
+      return row;
     }).join("");
   }
   function timeTrack(d) { var sp = d.spentN, es = d.estN, rm = d.remN, mx = Math.max(1, sp, es); function row(k, disp, mag, col) { return '<div class="tp-hb"><div class="tp-hk">' + k + '</div><div class="tp-ht"><div class="tp-hf" style="width:' + Math.round(mag / mx * 100) + '%;background:' + cvar(col) + '"></div></div><div class="tp-hv">' + disp + '</div></div>'; } var warn = sp > es ? '<div class="tp-warn">⚠ over-budget: spent &gt; estimated</div>' : ''; return row("Spent", d.spentH, sp, "--cyan") + row("Estimated", d.estH, es, "--pur") + row("Remaining", d.remH, rm, "--grn") + warn; }
@@ -183,31 +245,59 @@ window.TrackerPresentation = (function () {
   function slideStat(d, hideAsg) { return '<div class="tp-grid4"><div class="tp-card"><div class="tp-sec">Difficulty</div>' + vbars(d.diff, DC) + '</div><div class="tp-card"><div class="tp-sec">Priority Mix</div>' + vbars(d.prio, PC) + '</div><div class="tp-card"><div class="tp-sec">' + (hideAsg ? "Status Mix" : "Assignees") + '</div>' + (hideAsg ? statusBars(d.status) : hbars(d.assignees.slice(0, 8))) + '</div><div class="tp-card"><div class="tp-sec">Time Tracking</div>' + timeTrack(d) + '</div></div>'; }
   function slideMs(ms) {
     return '<div class="tp-msg">' + ms.map(function (m) {
+      // pecahan status ringkas (maks 5 pill) — biar "In progress" tidak menyembunyikan Developed/Tested
+      var sg = (m.statusGroups || []).slice(0, 5).map(function (g) {
+        return '<span class="tp-sgchip" title="' + esc(g.status) + ': ' + g.n + ' task">' + statusPill(g.status) + '<b>' + g.n + '</b></span>';
+      }).join("");
       var head = '<summary class="tp-msc-sum">'
         + '<span class="tp-tier ' + m.tier + '">' + (m.tier === "primary" ? "PRIMARY" : "SUPPORTING") + '</span>'
         + '<div class="tp-msn">' + esc(m.name) + ' <span class="tp-caret">▸</span></div>'
         + '<div class="tp-prog"><div class="tp-pb"><i style="width:' + m.pct + '%"></i></div><b>' + m.pct + '%</b></div>'
         + '<div class="tp-msm"><span><b>' + m.total + '</b> task</span><span><b>' + m.done + '</b> selesai</span><span><b>' + m.prog + '</b> jalan</span><span><b>' + m.hold + '</b> hold/reject</span></div>'
+        + '<div class="tp-sgrow">' + sg + ((m.statusGroups || []).length > 5 ? '<span class="tp-sgmore">+' + ((m.statusGroups || []).length - 5) + ' status</span>' : '') + '</div>'
         + '</summary>';
-      var rows = (m.tasks || []).map(function (t) {
-        return '<div class="tp-task"><div class="tp-task-subj">' + esc(t.subject) + '</div>'
-          + '<div class="tp-task-meta">' + statusPill(t.status) + '<span class="tp-task-asg">' + esc(t.assignee) + '</span></div></div>';
+      var byStatus = {};
+      (m.tasks || []).forEach(function (t) { (byStatus[t.status] = byStatus[t.status] || []).push(t); });
+      var rows = (m.statusGroups && m.statusGroups.length ? m.statusGroups : [{ status: null }]).map(function (g) {
+        var list = byStatus[g.status] || [];
+        return (g.status && list.length ? '<div class="tp-stgroup tp-stgroup-sm">' + statusPill(g.status) + '<span class="tp-stcount">' + list.length + '</span></div>' : "")
+          + list.map(function (t) {
+            return '<div class="tp-task"><div class="tp-task-subj">' + esc(t.subject) + '</div>'
+              + '<div class="tp-task-meta">' + statusPill(t.status) + '<span class="tp-task-asg">' + esc(t.assignee) + '</span></div></div>';
+          }).join("");
       }).join("");
       var body = '<div class="tp-tasklist">' + (rows || '<div class="tp-muted" style="padding:6px 2px">Tidak ada task.</div>') + '</div>';
       return '<details class="tp-msc">' + head + body + '</details>';
     }).join("") + '</div>';
   }
-  // Per-milestone slide body: header (tier + %progress) + sub-metrics + full task list.
+  // Per-milestone slide body: header (tier + %progress) + sub-metrics + task list DIKELOMPOKKAN PER STATUS.
+  // Status groups sudah urut pipeline OP (In specification → … → Developed → … → Tested) dari statBlock,
+  // jadi Developed/Tested tidak lagi tenggelam di antara "In progress" walau semuanya stage In Progress.
   // Milestone NAME is carried by the slide title (sl.n), so the body omits it to avoid duplication.
+  function statusGroupHead(g) {
+    var c = SC[g.status] || "--t3";
+    return '<div class="tp-stgroup">' + statusPill(g.status)
+      + '<span class="tp-stcount">' + g.n + ' task</span>'
+      + '<span class="tp-stbar"><i style="width:' + g.pct + '%;background:' + cvar(c) + '"></i></span>'
+      + '<span class="tp-stpct">' + g.pct + '%</span></div>';
+  }
   function slideMilestone(m) {
-    var rows = (m.tasks || []).map(function (t) {
-      return '<div class="tp-task"><div class="tp-task-subj">' + esc(t.subject) + '</div>'
-        + '<div class="tp-task-meta">' + statusPill(t.status) + '<span class="tp-task-asg">' + esc(t.assignee) + '</span></div></div>';
+    var groups = (m.statusGroups && m.statusGroups.length) ? m.statusGroups : [{ status: null, n: (m.tasks || []).length, pct: 100 }];
+    var byStatus = {};
+    (m.tasks || []).forEach(function (t) { (byStatus[t.status] = byStatus[t.status] || []).push(t); });
+    var rows = groups.map(function (g) {
+      var list = byStatus[g.status] || [];
+      var head = g.status ? statusGroupHead(g) : "";
+      return head + list.map(function (t) {
+        return '<div class="tp-task"><div class="tp-task-subj">' + esc(t.subject) + '</div>'
+          + '<div class="tp-task-meta">' + statusPill(t.status) + '<span class="tp-task-asg">' + esc(t.assignee) + '</span></div></div>';
+      }).join("");
     }).join("");
     return '<div class="tp-msslide">'
       + '<div class="tp-msslide-head"><span class="tp-tier ' + m.tier + '">' + (m.tier === "primary" ? "PRIMARY" : "SUPPORTING") + '</span>'
       + '<div class="tp-msd-prog"><div class="tp-pb"><i style="width:' + m.pct + '%"></i></div><b>' + m.pct + '%</b></div></div>'
-      + '<div class="tp-msd-sub"><span><b>' + m.total + '</b> task</span><span><b>' + m.done + '</b> selesai</span><span><b>' + m.prog + '</b> jalan</span><span><b>' + m.hold + '</b> hold/reject</span></div>'
+      + '<div class="tp-msd-sub"><span><b>' + m.total + '</b> task</span><span><b>' + m.done + '</b> selesai</span><span><b>' + m.prog + '</b> jalan</span><span><b>' + m.hold + '</b> hold/reject</span>'
+      + ((m.byStage && m.byStage.other) ? '<span><b>' + m.byStage.other + '</b> status lain</span>' : "") + '</div>'
       + '<div class="tp-msd-list">' + (rows || '<div class="tp-muted" style="padding:10px 2px">Tidak ada task.</div>') + '</div></div>';
   }
 
@@ -531,7 +621,18 @@ window.TrackerPresentation = (function () {
       + '.tp-msd-prog{display:flex;align-items:center;gap:10px;min-width:clamp(140px,14vw,260px)}.tp-msd-prog b{font-size:clamp(14px,1vw,22px)}'
       + '.tp-msd-sub{display:flex;gap:16px;flex-wrap:wrap;font-size:clamp(11px,.8vw,20px);color:var(--t3);margin:12px 0 4px}.tp-msd-sub b{color:var(--t1)}'
       + '.tp-msd-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px 2px}'
-      + '.tp-msd-list .tp-task{font-size:clamp(12px,.86vw,22px);padding:6px 0;border-bottom:1px solid var(--bd)}';
+      + '.tp-msd-list .tp-task{font-size:clamp(12px,.86vw,22px);padding:6px 0;border-bottom:1px solid var(--bd)}'
+      // ── sub-grup per status (2026-12-01): In progress / Developed / Tested dipisah, bukan menumpuk ──
+      + '.tp-stgroup{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding:4px 10px;border-left:3px solid var(--bd);background:color-mix(in srgb,var(--panel) 70%,transparent);border-radius:0 8px 8px 0}'
+      + '.tp-stgroup:first-child{margin-top:4px}'
+      + '.tp-stcount{font-size:clamp(10px,.66vw,17px);color:var(--t3)}'
+      + '.tp-stbar{flex:1;height:5px;background:var(--bd);border-radius:3px;overflow:hidden;max-width:clamp(80px,14vw,320px)}.tp-stbar i{display:block;height:100%}'
+      + '.tp-stpct{font-size:clamp(9px,.6vw,15px);color:var(--t3);min-width:2.6em;text-align:right}'
+      + '.tp-stgroup-sm{margin:10px 0 2px;padding:2px 8px}.tp-stgroup-sm .tp-stcount{font-size:clamp(9px,.58vw,14px)}'
+      + '.tp-sgrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}'
+      + '.tp-sgchip{display:inline-flex;align-items:center;gap:5px;font-size:clamp(9px,.58vw,14px)}.tp-sgchip b{color:var(--t1)}'
+      + '.tp-sgmore{font-size:clamp(9px,.56vw,13px);color:var(--t3);align-self:center}'
+      + '.tp-substatus.tp-subother{border-left-color:var(--pur)}';
   }
   function shellHtml() {
     return '<div class="tp-bar"></div><div class="tp-vbadge">● VIEWER · mengikuti operator</div><button class="tp-close" title="Tutup (Esc)">✕ Tutup</button>'

@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| **WP** | TBD (18A — minta nomor OP) |
+| **WP** | **5783** |
 | **Epic** | 4625 — Satuinbox x Lincah new req |
 | **Product Manager** | Dany Christian |
 | **Engineering Lead** | Naftal Yunior |
 | **Design Lead** | TBD |
 | **Priority** | P0 (konsumen 12A; menutup §3 Detail Views UNOWNED) |
-| **Target** | prod-2.8.4 |
+| **Target** | prod-2.8.5 |
 | **Status** | **Draft — pending lock (OQ-18a refactor scope, OQ-18b AWB katalog)** |
 | **Mode** | Full PRD (FE-heavy; restructure panel + 2 surface) |
 | **Iteration** | 2 (Contact & Operational Scale — konsumen 12A) |

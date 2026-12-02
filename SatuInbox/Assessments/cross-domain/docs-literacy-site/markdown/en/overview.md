@@ -1,6 +1,6 @@
 # Developer Overview
 
-> Developer · dev · `overview`
+> Developer · ok · `overview`
 
 The Developer section covers two ways to connect your own systems to SatuInbox: **Open API** to read and change data, and **Webhook** to be told when something happens.
 

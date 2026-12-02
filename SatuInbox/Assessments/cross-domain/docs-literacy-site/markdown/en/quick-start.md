@@ -1,6 +1,6 @@
 # Quick Start
 
-> Get started · dev · `quick-start`
+> Get started · ok · `quick-start`
 
 In about 10 minutes you will have your first channel connected and a chat from a customer waiting in your Inbox.
 

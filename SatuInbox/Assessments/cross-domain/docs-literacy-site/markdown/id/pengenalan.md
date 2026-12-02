@@ -1,6 +1,6 @@
 # Pengenalan SatuInbox
 
-> Mulai · dev · `pengenalan`
+> Mulai · ok · `pengenalan`
 
 SatuInbox adalah platform customer service omnichannel. Semua pesan pelanggan dari WhatsApp, Instagram, Messenger, Email, dan livechat website masuk ke satu tempat, lalu tim Anda membalas, menugaskan, dan memantau performanya.
 

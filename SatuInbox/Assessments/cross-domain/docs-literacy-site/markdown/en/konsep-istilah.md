@@ -1,6 +1,6 @@
 # Concepts & Terms
 
-> Get started · dev · `konsep-istilah`
+> Get started · ok · `konsep-istilah`
 
 Before touching any menu, get to know the four core objects in SatuInbox: **Channel**, **Conversation**, **Ticket**, and **Contact**. Nearly every other term is derived from these four.
 

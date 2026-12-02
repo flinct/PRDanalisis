@@ -69,7 +69,16 @@ A retry reuses the same `messageId`, so make that value your idempotency key. If
 | Non-2xx reply | Retried — including 4xx, since it may be a transient disturbance |
 | All attempts exhausted | Marked failed and recorded in the delivery log, without affecting the conversation |
 
-The default attempt count is five. A webhook failure does **not** stop message processing in SatuInbox — the message still lands in the Inbox normally.
+A webhook failure does **not** stop message processing in SatuInbox — the message still lands in the Inbox normally.
+
+**Verified in the backend code:** the attempt count differs by webhook type, because the two use separate configuration.
+
+| Webhook type | Attempts | Timeout per attempt | Delay between attempts |
+| --- | --- | --- | --- |
+| Inbound message webhook | 5 | 10 seconds | 1 s → 5 s → 30 s → 2 min |
+| Livechat transcript webhook | 3 | 5 seconds | 5 s, growing with each attempt |
+
+> **If you assumed everything was five attempts** — The number five applies only to the inbound message webhook. The transcript webhook gives up sooner — three attempts — so a transcript endpoint needs to respond more promptly.
 
 ## Disabling the webhook
 

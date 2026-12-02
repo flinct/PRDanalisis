@@ -125,7 +125,7 @@ Antrian diurutkan dengan yang sudah lewat SLA lebih dulu, lalu yang paling lama.
 `text
 
 `ID Tiket Judul Klien Kanal SLA Status `
-**#0412**` — Butuh respons `  "Paket belum diterima" Budi S. WA **-12 mnt** In Progress
+**#0412**` — Butuh respons `  "Paket belum diterima" Budi S. WA ** In Progress
 **#0411** "Ubah alamat kirim" Siti R. IG 1 j 20 mnt Waiting
 **#0409** "Refund sudah masuk" Toko Jaya Email — Resolved
 `

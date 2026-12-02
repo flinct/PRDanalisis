@@ -27,7 +27,7 @@ Setiap PRD kini **self-contained untuk implementasi** — dev/QA tak perlu buka 
 | 4455 | `8A-webhook-incoming-reliability.md` | Webhook payload + incoming + reliability | P0 | 1 | Draft | 11A, §7 |
 | 4443 | `4A-broadcast-attachment-support.md` | Broadcast attachment field | P0 | 1 | Draft | — |
 | 4445 | `6A-wa-group-broadcast-attachment.md` | WA Group Broadcast + attachment | P0 | 1 | Draft | 4A |
-| TBD | `19A-get-wa-groups-open-api.md` | GET WA Groups via Open API (enabler 6A — tutup OQ-7a) | P0 | 1 | Draft | — (6A depends on this) |
+| 5784 | `19A-get-wa-groups-open-api.md` | GET WA Groups via Open API (enabler 6A — tutup OQ-7a) | P0 | 1 | Draft | — (6A depends on this) |
 | 4866 | `15A-email-broadcast-channel.md` | Email Broadcast channel (greenfield) | P0 | 1 | Draft | 4A |
 | 4446 | `7A-broadcast-detail-search-deeplink.md` | Broadcast detail/search/deeplink (expose) | P0 | 1 | Ready | — |
 | 4458 | `9A-team-inbox-verify-only.md` | Team Inbox via Open API (verify-only) | P2 | 1 | Ready (0 dev) | — |
@@ -37,7 +37,7 @@ Setiap PRD kini **self-contained untuk implementasi** — dev/QA tak perlu buka 
 | 4442 | `3A-bulk-ticket-field-update.md` | Bulk ticket field update + Select-All-Filter | P0 | 2 | Draft | 11A |
 | 4440 | `1A-configurable-ticket-grouping.md` | Configurable ticket grouping | P1 | 3 | Draft | — |
 | 4441 | `2A-link-chat-to-ticket-fallback.md` | Manual link conv↔ticket (fallback) | P1 | 3 | Draft (conditional) | 12A |
-| TBD | `18A-relation-panel-detail-views.md` | §3 Relation Panel (IA-1, 2 surface) + chip AWB | P0 | 2 | Draft | 12A, 13A, 17A |
+| 5783 | `18A-relation-panel-detail-views.md` | §3 Relation Panel (IA-1, 2 surface) + chip AWB | P0 | 2 | Draft | 12A, 13A, 17A |
 
 ## Traceability WP → PRD Lincah V2 (PDF)
 

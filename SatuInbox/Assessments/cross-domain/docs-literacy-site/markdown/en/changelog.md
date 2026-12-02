@@ -1,14 +1,25 @@
 # Changelog
 
-> More · dev · `changelog`
+> More · ok · `changelog`
 
 A summary of changes users feel directly, from the newest release to the oldest. These notes contain only features and fixes, not internal technical detail.
 
-Based on: 1 source file · Last documented version: v2.8.3 · Not verified against dev-app · Written 25 Nov 2026
+Based on: 7 source files · Last documented version: v2.8.4 · Not verified against dev-app · Written 25 Nov 2026
+## v2.8.4
+- **New Account & Subscription flow** — email-based owner sign-up (verify first, then complete the profile), team member invites, a Basic/Pro/Business package catalogue plus Custom, payment through a widget, and activity-period rules (when it lapses only the owner can log in).
+- **Richer notifications** — notification recipients and channels were broadened.
+- **Export: Basic vs Advanced buttons** — export is now split into Basic (the old export) and Advanced (choose your own columns & filters).
+- **Custom attributes become their own export column** — no longer merged into a single column.
+- **MUV statistics include WhatsApp groups** — group senders now count as unique clients too.
+- **A "number removed from group" status** — clearly flagged, and group sends no longer fail silently.
+- **Group chat in the mobile app.**
+- **A SuperAdmin page for managing companies** — list, search, and onboarding approval.
+- Fixes: navigation after "reply privately", advanced broadcast export no longer empty for Supervisors, the mention list no longer empty, Complete Profile fields no longer disappear after email verification.
+
 ## v2.8.3
 - **Advanced offline report export** — three tabs: Export (standard templates), Advance Export (pick your own columns and filters), and SAP Report (a premium preset).
 - **Broadcast export per recipient and per campaign** — two levels of detail, complete with channel, status, and creator filters.
-- **Unique customers per channel (monthly)** — counts the number of unique customers arriving on each channel, per month.
+- **Unique clients per channel (MUV)** — counts the unique clients arriving on each channel, per month. The term used in the app is **MUV**, not "unique customers".
 - **Search chats inside a conversation** — find chat content inside the room by keyword.
 - **Jump to unread messages** — opening a chat goes straight to the first unread message.
 - **Jump to messages that mention you** — navigate straight to the bubble where the mention sits.

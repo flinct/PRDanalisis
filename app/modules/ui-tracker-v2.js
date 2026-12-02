@@ -54,9 +54,19 @@ const STATUS_WEIGHT = {
   "In testing": 75,
   "Tested": 85,
   "Closed": 100,
+  // status di luar pipeline (OP project 7 punya status project lain: Amazing, Interview HR, bug triage, dll)
+  // → dihitung sebagai pekerjaan berjalan (bobot "In progress"), TIDAK berubah dari perilaku lama
+  // (dulu status tak dikenal di-map "In progress"); yang berubah hanya cara menampilkannya: masuk stage "Lainnya".
+  // 15: "Amazing", 17-20: "Interview HR/User/Offering/Onboarding", 21-27: "Reported/Investigating/Pending Info/Escalated/Reproducing/Blocking/Resolved"
 };
+// ── status STAGE = grouping satu-sumber untuk Tracker + Presentation (window.TrackerStatusStages) ──
+// stage: new | inprogress (9 status pipeline) | other (status di luar pipeline) | closed | hold | rejected
+const STAGES = (typeof window !== "undefined" && window.TrackerStatusStages) || null;
+// status name dari statusId. Pakai stage module bila ada (id → name satu sumber), fallback mapOpStatusId global.
+const statusNameOf = (wp) => (STAGES ? STAGES.byId(wp.statusId || 0) : mapOpStatusId(wp.statusId || 0));
+const stageOf = (name) => (STAGES ? STAGES.stageOf(name) : (name === "Closed" ? "closed" : name === "New" ? "new" : STALLED(name) ? "hold" : "inprogress"));
 // stalled = parked/cancelled → excluded from progress math entirely
-const STALLED = (s) => s === "On Hold" || s === "Rejected";
+const STALLED = (s) => s === "On Hold" || s === "On hold" || s === "Rejected";
 const IS_DONE = (s) => s === "Closed";
 const statusWeight = (s) => (STATUS_WEIGHT[s] != null ? STATUS_WEIGHT[s] : 45);
 // ── Difficulty from ROADMAP-META "Impact/Effort/Testing: X / Y / Z" in description ──
@@ -127,6 +137,9 @@ function TrackerPage() {
   const [selCat, setSelCat] = React.useState(null); // milestone-breakdown: selected category slug (null = show all grouped)
   const [mbStatus, setMbStatus] = React.useState("active"); // active | all | done | hold
   const [mbQ, setMbQ] = React.useState("");
+  // milestone breakdown: pecah task per STATUS OP (In specification → Developed → Tested dst), bukan cuma per kategori.
+  // Default ON — tanpa ini Developed/Tested tenggelam di antara "In progress" (semua masih stage In Progress).
+  const [mbGroupStatus, setMbGroupStatus] = React.useState(() => localStorage.getItem("tp_mbGroupStatus") !== "0");
   const [mbOpen, setMbOpen] = React.useState({}); // wp.id -> expanded
   const [statExpand, setStatExpand] = React.useState(false); // Task Status: expand "In Progress" into 9 sub-statuses
   const [actionsOpen, setActionsOpen] = React.useState(false); // popup berisi Present/Operator/Export/History
@@ -210,8 +223,10 @@ function TrackerPage() {
     list.forEach((wp) => {
       const st = snapStatusName(wp);
       const cat = wpCategory(wp);
-      const c = cats[cat] || (cats[cat] = { n: 0, done: 0, prog: 0, hold: 0, planned: 0, est: 0, spent: 0, wsum: 0, active: 0 });
+      const c = cats[cat] || (cats[cat] = { n: 0, done: 0, prog: 0, hold: 0, planned: 0, est: 0, spent: 0, wsum: 0, active: 0, byStage: {} });
       c.n++;
+      const sg = STAGES ? STAGES.stageOf(st) : "inprogress";
+      c.byStage[sg] = (c.byStage[sg] || 0) + 1; // pecahan stage (inprogress vs other) ikut snapshot history
       c.est += opHours(wp.estimatedTime); c.spent += opHours(wp.spentTime);
       if (STALL(st)) c.hold++;
       else { c.wsum += statusWeight(st); c.active++; if (DONE(st)) c.done++; else if (st === "New") c.planned++; else c.prog++; }
@@ -431,6 +446,17 @@ function TrackerPage() {
     ["On Hold", statusGroups["On Hold"] || 0, STATUS_COLORS["On Hold"], false],
     ["Rejected", statusGroups["Rejected"] || 0, STATUS_COLORS["Rejected"], false],
   ];
+  // ── Stage strip (2026-12-01): pecahan status di dalam "Aktif" ──
+  // "In Progress" = 9 status pipeline; status di luar pipeline (Amazing, Interview HR, bug triage OP) dulu
+  // disembunyikan (jatuh ke "In progress" tanpa nama) → sekarang stage "Lainnya" dengan daftar statusnya.
+  const stageGroups = {};
+  filtered.forEach(wp => { const sg = stageOf(statusNameOf(wp)); (stageGroups[sg] = stageGroups[sg] || {})[statusNameOf(wp)] = ((stageGroups[sg] || {})[statusNameOf(wp)] || 0) + 1; });
+  const stageStrip = STAGES ? STAGES.group(Object.keys(stageGroups).reduce((acc, sg) => {
+    Object.keys(stageGroups[sg]).forEach(name => { acc[name] = (acc[name] || 0) + stageGroups[sg][name]; });
+    return acc;
+  }, {})) : null;
+  const STAGE_COLOR = { new: DV2.T3, inprogress: DV2.INFO, other: DV2.PUR, closed: DV2.GRN, hold: DV2.ORG, rejected: DV2.RED };
+  const STAGE_LABEL = { new: "New", inprogress: "In Progress", other: "Lainnya", closed: "Closed", hold: "On hold", rejected: "Rejected" };
   const barMax = Math.max(1, ...statusBars.map(s => s[1]));
   const prioColor = { P0: DV2.RED, P1: DV2.ORG, P2: DV2.PUR, P3: DV2.T3 };
   const prioBars = ["P0", "P1", "P2", "P3"].map(p => [p, prioGroups[p] || 0, prioColor[p]]);
@@ -715,6 +741,25 @@ function TrackerPage() {
                         <div style={{ width: 22, fontSize: 10.5, color: DV2.T1 }}>{sv}</div>
                       </div>
                     ))}
+                    {/* stage Lainnya: status OP di luar 9 pipeline — dulu tidak tampil sama sekali */}
+                    {(() => {
+                      const others = stageStrip ? stageStrip.stages.find(s => s.slug === "other") : null;
+                      if (!others || !others.total) return null;
+                      return (
+                        <div style={{ marginTop: 4, paddingTop: 6, borderTop: "1px dashed " + DV2.BORDER }}>
+                          <div style={{ fontSize: 10, color: DV2.PUR, fontWeight: 700, letterSpacing: .4, marginBottom: 4 }}>LAINNYA (status di luar pipeline) · {others.total}</div>
+                          {others.subs.map(x => (
+                            <div key={x.name} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                              <div style={{ width: 84, fontSize: 10.5, color: DV2.T2, textAlign: "right", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={x.name}>{x.name}</div>
+                              <div style={{ flex: 1, height: 11, background: DV2.BORDER, borderRadius: 3, overflow: "hidden" }}>
+                                <div style={{ width: x.pct + "%", height: "100%", background: DV2.PUR }} />
+                              </div>
+                              <div style={{ width: 22, fontSize: 10.5, color: DV2.T1 }}>{x.n}</div>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
                 ) : null}
               </React.Fragment>
@@ -762,16 +807,22 @@ function TrackerPage() {
       {(() => {
         const DONE = (s) => IS_DONE(s);          // Closed = live on prod
         const STALL = (s) => STALLED(s);         // On Hold + Rejected merged
+        // Filter chip = stage (grouping tunggal dari TrackerStatusStages). Detail sub-status ada di daftar
+        // "status aktif" di atas tabel; chip "Aktif" mencakup 9 status pipeline + stage Lainnya.
         const MB_STATUS = [["active", "Aktif"], ["all", "Semua"], ["done", "Selesai"], ["stalled", "Hold/Reject"]];
         const DIFF_COLOR = { Easy: DV2.GRN, Medium: DV2.ORG, Hard: DV2.RED, Unknown: DV2.T3 };
-        // attach category + version + derived status-name to each filtered WP
-        const tagged = filtered.map((wp) => ({ wp, cat: wpCategory(wp), st: mapOpStatusId(wp.statusId || 0), ver: wpVersion(wp) }));
+        // attach category + version + derived status-name + stage to each filtered WP
+        const tagged = filtered.map((wp) => { const st = statusNameOf(wp); return { wp, cat: wpCategory(wp), st, sg: stageOf(st), ver: wpVersion(wp) }; });
         const q = mbQ.trim().toLowerCase();
-        const visible = tagged.filter(({ wp, cat, st }) => {
+        const matchStage = (sg) => {
+          if (mbStatus === "active") return sg === "inprogress" || sg === "other";  // bekerja, belum selesai, bukan parked
+          if (mbStatus === "done") return sg === "closed";
+          if (mbStatus === "stalled") return sg === "hold" || sg === "rejected";
+          return true; // all
+        };
+        const visible = tagged.filter(({ wp, cat, sg }) => {
           if (selCat && cat !== selCat) return false;
-          if (mbStatus === "active" && (DONE(st) || STALL(st))) return false;
-          if (mbStatus === "done" && !DONE(st)) return false;
-          if (mbStatus === "stalled" && !STALL(st)) return false;
+          if (!matchStage(sg)) return false;
           if (q && !String(wp.subject || "").toLowerCase().includes(q) && !String(wp.description || "").toLowerCase().includes(q)) return false;
           return true;
         });
@@ -783,9 +834,13 @@ function TrackerPage() {
         const catList = Object.keys(byCat).sort((a, b) => (RM_CAT_ORDER[a] != null ? RM_CAT_ORDER[a] : 99) - (RM_CAT_ORDER[b] != null ? RM_CAT_ORDER[b] : 99));
         // Weighted milestone aggregate. pct = mean(status weight) over non-stalled WPs.
         // Buckets: done=Closed, prog=non-stalled non-done non-new (pipeline), hold=stalled, planned=New.
+        // + byStage{} (per stage, count + %) untuk menampilkan pecahan status di card milestone.
         const agg = (list) => {
-          const a = { n: list.length, done: 0, prog: 0, hold: 0, planned: 0, est: 0, wsum: 0, active: 0 };
-          list.forEach(({ wp, st }) => {
+          const a = { n: list.length, done: 0, prog: 0, hold: 0, planned: 0, est: 0, wsum: 0, active: 0, byStage: {}, others: [] };
+          const otherCount = {};
+          list.forEach(({ wp, st, sg }) => {
+            a.byStage[sg] = (a.byStage[sg] || 0) + 1;
+            if (sg === "other") otherCount[st] = (otherCount[st] || 0) + 1; // status di luar pipeline (Amazing, Interview HR, …)
             if (STALL(st)) a.hold++;
             else {
               a.wsum += statusWeight(st); a.active++;
@@ -796,6 +851,8 @@ function TrackerPage() {
             a.est += opHours(wp.estimatedTime);
           });
           a.pct = a.active ? Math.round(a.wsum / a.active) : 0;  // weighted completion, stalled excluded
+          // urutan "Lainnya": terbanyak dulu
+          a.others = Object.entries(otherCount).map(([name, n]) => ({ name, n })).sort((x, y) => y.n - x.n);
           return a;
         };
         const PRIO_W = { P0: 0, P1: 1, P2: 2, P3: 3 };
@@ -803,6 +860,39 @@ function TrackerPage() {
         const tierBadge = (tier) => (
           <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: .7, borderRadius: 5, padding: "2px 7px", color: tier === "supporting" ? DV2.T3 : DV2.INFO, background: (tier === "supporting" ? DV2.T3 : DV2.INFO) + "2E" }}>{tier === "supporting" ? "SUPPORTING" : "PRIMARY"}</span>
         );
+        // ── Stage breakdown card ──
+        // "Aktif" dulu cuma satu angka; di sini dipecah: pipeline (9 status) vs Lainnya, plus New / Closed / hold / rejected.
+        // Bar dipecah per stage (QTY, bukan %), label angka di bawahnya. Sub-status (mis. "Specified 10") tampil saat
+        // ada ruang: hanya stage dengan >0 task, urut dari stage terbesar di dalam grup yang sama.
+        const STAGE_COLOR = { new: DV2.T3, inprogress: DV2.INFO, other: DV2.PUR, closed: DV2.GRN, hold: DV2.ORG, rejected: DV2.RED };
+        const STAGE_LABEL = { new: "New", inprogress: "In Progress", other: "Lainnya", closed: "Closed", hold: "On hold", rejected: "Rejected" };
+        const stageBreakdown = (a) => {
+          const parts = Object.keys(a.byStage).filter((k) => a.byStage[k] > 0);
+          return (
+            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+              <div style={{ display: "flex", height: 9, borderRadius: 5, overflow: "hidden", background: DV2.BORDER }}
+                title={parts.map((k) => STAGE_LABEL[k] + " " + a.byStage[k]).join(" · ")}>
+                {parts.map((k) => (
+                  <div key={k} style={{ width: (a.byStage[k] / Math.max(1, a.n)) * 100 + "%", height: "100%", background: STAGE_COLOR[k] }} />
+                ))}
+              </div>
+              <div style={{ display: "flex", gap: 9, flexWrap: "wrap", fontSize: 10.5, color: DV2.T3 }}>
+                {parts.map((k) => (
+                  <span key={k} title={k === "other" && a.others.length ? a.others.map((o) => o.name + " " + o.n).join(" · ") : STAGE_LABEL[k]}>
+                    <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: 2, background: STAGE_COLOR[k], marginRight: 4 }} />
+                    {STAGE_LABEL[k]} <b style={{ color: DV2.T1 }}>{a.byStage[k]}</b>
+                  </span>
+                ))}
+                <span>est <b style={{ color: DV2.T1 }}>{fmtHours(a.est)}</b></span>
+              </div>
+              {a.others.length ? (
+                <div style={{ fontSize: 10, color: DV2.T3, borderLeft: "2px solid " + DV2.PUR + "88", paddingLeft: 6 }}>
+                  {a.others.slice(0, 4).map((o) => o.name + " " + o.n).join(" · ")}{a.others.length > 4 ? " · +" + (a.others.length - 4) + " lagi" : ""}
+                </div>
+              ) : null}
+            </div>
+          );
+        };
         const rowGrid = { display: "grid", gridTemplateColumns: "1fr 120px 96px 90px 80px 56px", alignItems: "start", gap: 10, padding: "9px 0", borderBottom: "1px solid " + DV2.BORDER, fontSize: 13, color: DV2.T1 };
         const taskRow = ({ wp, st, ver }, showCat) => {
           const pr = prioFromOp(wp.priorityName);
@@ -846,6 +936,12 @@ function TrackerPage() {
                     <div key={k} onClick={() => setMbStatus(k)} style={{ padding: "4px 10px", fontSize: 11, cursor: "pointer", fontWeight: mbStatus === k ? 600 : 400, color: mbStatus === k ? DV2.T1 : DV2.T3, background: mbStatus === k ? DV2.INFO + "22" : "transparent" }}>{label}</div>
                   ))}
                 </div>
+                {/* pecah task per status OP di dalam kategori (In progress vs Developed vs Tested …) */}
+                <span onClick={() => setMbGroupStatus(v => { const n = !v; try { localStorage.setItem("tp_mbGroupStatus", n ? "1" : "0"); } catch (_) {} return n; })}
+                  title={mbGroupStatus ? "Task dikelompokkan per status OpenProject (urutan pipeline). Klik untuk tampilkan datar." : "Task ditampilkan datar. Klik untuk mengelompokkan per status OpenProject."}
+                  style={{ cursor: "pointer", fontSize: 11, padding: "4px 10px", borderRadius: 6, border: "1px solid " + (mbGroupStatus ? DV2.PUR : DV2.BORDER), color: mbGroupStatus ? DV2.PUR : DV2.T3, background: mbGroupStatus ? DV2.PUR + "18" : "transparent" }}>
+                  {mbGroupStatus ? "✓ " : ""}Pecah status
+                </span>
               </div>
             </div>
             {/* category cards */}
@@ -864,9 +960,7 @@ function TrackerPage() {
                       <div style={{ flex: 1, height: 7, background: DV2.BORDER, borderRadius: 5, overflow: "hidden" }} title="Weighted completion (stalled dikecualikan)"><div style={{ width: a.pct + "%", height: "100%", background: DV2.CYAN }} /></div>
                       <b style={{ fontSize: 11, color: DV2.T1 }}>{a.pct}%</b>
                     </div>
-                    <div style={{ fontSize: 10.5, color: DV2.T3, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <span><b style={{ color: DV2.T1 }}>{a.done}</b> selesai</span><span><b style={{ color: DV2.T1 }}>{a.prog}</b> jalan</span><span><b style={{ color: DV2.T1 }}>{a.hold}</b> hold/reject</span><span>est <b style={{ color: DV2.T1 }}>{fmtHours(a.est)}</b></span>
-                    </div>
+                    {stageBreakdown(a)}
                   </div>
                 );
               })}
@@ -875,59 +969,105 @@ function TrackerPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 120px 96px 90px 80px 56px", gap: 10, padding: "6px 0", fontSize: 10.5, textTransform: "uppercase", letterSpacing: .5, color: DV2.T3, borderBottom: "1px solid " + DV2.BORDER }}>
               <span>Judul &amp; deskripsi</span><span>Assignee</span><span>Status</span><span>Prio</span><span>Difficulty</span><span>Est</span>
             </div>
-            {/* rows: grouped version → category (version ascending). If a category selected, flat per version. */}
+            {/* rows: version → category → status (pipeline order). Kalau satu kategori dipilih, flat per version + sub-status. */}
             {visible.length === 0 ? (
               <div style={{ padding: 22, textAlign: "center", fontSize: 12, color: DV2.T3 }}>Tidak ada task cocok filter.</div>
             ) : (() => {
-              const showVerHeader = selVersSorted.length > 1 && verView === "all";
-              // version order index (fallback large for unknown ids)
-              const verIdx = {};
-              selVersSorted.forEach((v, i) => { verIdx[String(v.id)] = i; });
-              const verOrderOf = (vid) => (verIdx[String(vid)] != null ? verIdx[String(vid)] : 999);
-              // group visible rows by version, ascending
-              const verKeys = [...new Set(visible.map(t => String(t.ver.id)))]
-                .sort((a, b) => verOrderOf(a) - verOrderOf(b));
-              const verNameOf = (vid) => { const t = visible.find(x => String(x.ver.id) === String(vid)); return t ? t.ver.name : vid; };
-              const verAgg = (vid) => agg(visible.filter(t => String(t.ver.id) === String(vid)));
-              const verHeader = (vid) => {
-                const a = verAgg(vid);
+              // ── sub-status grouping (2026-12-01) ──
+              // Sebelumnya baris hanya dikelompokkan per kategori lalu diurutkan per prioritas, sehingga
+              // Developed/Tested/In testing tenggelam di antara "In progress" (pill status saja yang beda).
+              // Sekarang tiap kategori punya sub-header status sesuai urutan pipeline OP walau semuanya
+              // masih stage "In Progress". Sub-status bisa dimatikan lewat toggle "Pecah status".
+              const statusOrderOf = (sg, st) => {
+                if (sg === "closed" || sg === "hold" || sg === "rejected") return STAGES ? STAGES.index(sg) : 9;
+                const i = STAGES ? STAGES.PIPELINE.indexOf(st) : -1;
+                if (i >= 0) return STAGES.index("inprogress") + i / 100; // In Progress + urutan pipeline di dalamnya
+                return STAGES ? STAGES.index("other") + 0.5 : 5;         // Lainnya
+              };
+              const subGroups = (list) => {
+                const map = {};
+                list.forEach((t) => { const k = t.st; (map[k] = map[k] || []).push(t); });
+                return Object.keys(map)
+                  .sort((a, b) => (statusOrderOf(map[a][0].sg, a) - statusOrderOf(map[b][0].sg, b)) || a.localeCompare(b))
+                  .map((st) => ({ st, sg: map[st][0].sg, rows: sortRows(map[st]) }));
+              };
+              const subHeader = (g) => {
+                const c = STATUS_COLORS[g.st] || DV2.T3;
                 return (
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "18px 0 4px", padding: "7px 12px", background: DV2.CYAN + "1C", border: "1px solid " + DV2.CYAN + "55", borderRadius: 8 }}>
-                    <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: .7, borderRadius: 5, padding: "2px 7px", color: DV2.CYAN, background: DV2.CYAN + "2E" }}>VERSION</span>
-                    <span style={{ fontWeight: 700, fontSize: 13, color: DV2.T1 }}>{verNameOf(vid)}</span>
-                    <span style={{ marginLeft: "auto", fontSize: 11, color: DV2.T3, display: "flex", gap: 10 }}><span>{a.n} task</span><span>{a.pct}%</span><span>{a.done} selesai</span></span>
+                  <div key={"sh-" + g.st} style={{ display: "flex", alignItems: "center", gap: 8, margin: "8px 0 0", padding: "3px 8px", background: c + "12", borderLeft: "3px solid " + c, borderRadius: "0 6px 6px 0" }}>
+                    {pill(g.st, c)}
+                    <span style={{ fontSize: 11, color: DV2.T3 }}>{g.rows.length} task</span>
                   </div>
                 );
               };
-              return verKeys.map((vid) => {
-                const verRows = visible.filter(t => String(t.ver.id) === String(vid));
-                const body = selCat ? (
-                  sortRows(verRows).map((t) => taskRow(t, false))
-                ) : (
-                  catList.map((cat) => {
-                    const list = sortRows(verRows.filter((t) => t.cat === cat));
-                    if (!list.length) return null;
-                    const tier = RM_CAT_TIER[cat] || "primary";
-                    const a = agg(verRows.filter((t) => t.cat === cat));
-                    return (
-                      <div key={cat}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "10px 0 2px", padding: "6px 10px", background: DV2.INFO + "14", border: "1px solid " + DV2.BORDER, borderRadius: 8 }}>
-                          {tierBadge(tier)}
-                          <span style={{ fontWeight: 600, fontSize: 12.5, color: DV2.T1 }}>{RM_CAT_NAME[cat] || cat}</span>
-                          <span style={{ marginLeft: "auto", fontSize: 11, color: DV2.T3, display: "flex", gap: 10 }}><span>{list.length} task</span><span>{a.pct}%</span><span>{a.done} selesai</span></span>
-                        </div>
-                        {list.map((t) => taskRow(t, false))}
-                      </div>
-                    );
-                  })
-                );
+              // satu kategori (± sub-status). dipakai baik di mode per-version maupun mode kategori terpilih
+              const renderCat = (cat, rowsForCat, keyPrefix) => {
+                const a = agg(rowsForCat);
+                const tier = RM_CAT_TIER[cat] || "primary";
+                const groups = mbGroupStatus ? subGroups(rowsForCat) : [{ st: null, sg: null, rows: rowsForCat }];
                 return (
-                  <div key={vid} style={showVerHeader ? { paddingLeft: 2 } : null}>
-                    {showVerHeader ? verHeader(vid) : null}
-                    {body}
+                  <div key={keyPrefix + cat}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "10px 0 2px", padding: "6px 10px", background: DV2.INFO + "14", border: "1px solid " + DV2.BORDER, borderRadius: 8 }}>
+                      {tierBadge(tier)}
+                      <span style={{ fontWeight: 600, fontSize: 12.5, color: DV2.T1 }}>{RM_CAT_NAME[cat] || cat}</span>
+                      <span style={{ marginLeft: "auto", fontSize: 11, color: DV2.T3, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                        <span>{a.n} task</span>
+                        <span>{a.pct}%</span>
+                        {Object.keys(a.byStage).filter(k => a.byStage[k] > 0).map(k => (
+                          <span key={k} title={k === "other" && a.others.length ? a.others.map(o => o.name + " " + o.n).join(" · ") : STAGE_LABEL[k]}>
+                            <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: 2, background: STAGE_COLOR[k], marginRight: 3 }} />{a.byStage[k]} {STAGE_LABEL[k]}
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+                    {groups.map((g) => (
+                      <div key={keyPrefix + cat + (g.st || "_all")}>
+                        {g.st ? subHeader(g) : null}
+                        {g.rows.map((t) => taskRow(t, false))}
+                      </div>
+                    ))}
                   </div>
                 );
-              });
+              };
+              return (() => {
+                const showVerHeader = selVersSorted.length > 1 && verView === "all";
+                // version order index (fallback large for unknown ids)
+                const verIdx = {};
+                selVersSorted.forEach((v, i) => { verIdx[String(v.id)] = i; });
+                const verOrderOf = (vid) => (verIdx[String(vid)] != null ? verIdx[String(vid)] : 999);
+                // group visible rows by version, ascending
+                const verKeys = [...new Set(visible.map(t => String(t.ver.id)))]
+                  .sort((a, b) => verOrderOf(a) - verOrderOf(b));
+                const verNameOf = (vid) => { const t = visible.find(x => String(x.ver.id) === String(vid)); return t ? t.ver.name : vid; };
+                const verAgg = (vid) => agg(visible.filter(t => String(t.ver.id) === String(vid)));
+                const verHeader = (vid) => {
+                  const a = verAgg(vid);
+                  return (
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "18px 0 4px", padding: "7px 12px", background: DV2.CYAN + "1C", border: "1px solid " + DV2.CYAN + "55", borderRadius: 8 }}>
+                      <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: .7, borderRadius: 5, padding: "2px 7px", color: DV2.CYAN, background: DV2.CYAN + "2E" }}>VERSION</span>
+                      <span style={{ fontWeight: 700, fontSize: 13, color: DV2.T1 }}>{verNameOf(vid)}</span>
+                      <span style={{ marginLeft: "auto", fontSize: 11, color: DV2.T3, display: "flex", gap: 10 }}><span>{a.n} task</span><span>{a.pct}%</span><span>{a.done} selesai</span><span>{a.byStage.inprogress || 0} jalan</span>{(a.byStage.other || 0) ? <span title={(a.others || []).map(o => o.name + " " + o.n).join(" · ")}>{a.byStage.other} lain</span> : null}</span>
+                    </div>
+                  );
+                };
+                return verKeys.map((vid) => {
+                  const verRows = visible.filter(t => String(t.ver.id) === String(vid));
+                  const body = selCat ? (
+                    renderCat(selCat, verRows, "one-" + vid + "-")
+                  ) : (
+                    catList.map((cat) => {
+                      const catRows = verRows.filter((t) => t.cat === cat);
+                      return catRows.length ? renderCat(cat, catRows, vid + "-") : null;
+                    })
+                  );
+                  return (
+                    <div key={vid} style={showVerHeader ? { paddingLeft: 2 } : null}>
+                      {showVerHeader ? verHeader(vid) : null}
+                      {body}
+                    </div>
+                  );
+                });
+              })();
             })()}
           </div>
         );
@@ -1020,11 +1160,12 @@ function TrackerPage() {
                 <div style={{ fontSize: 11, color: DV2.T3, textTransform: "uppercase", letterSpacing: .5, marginBottom: 6 }}>Per Milestone / Kategori</div>
                 <div style={{ overflowX: "auto", marginBottom: 16 }}>
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                    <thead><tr><th style={hcell}>Kategori</th><th style={hcell}>Task</th><th style={hcell}>%</th><th style={hcell}>Selesai</th><th style={hcell}>Jalan</th><th style={hcell}>Hold</th></tr></thead>
+                    <thead><tr><th style={hcell}>Kategori</th><th style={hcell}>Task</th><th style={hcell}>%</th><th style={hcell}>Selesai</th><th style={hcell}>Jalan</th><th style={hcell}>Hold</th><th style={hcell}>Lainnya</th></tr></thead>
                     <tbody>
                       {allCats.map(cat => {
-                        const a = sumA.cats[cat] || { n: 0, pct: 0, done: 0, prog: 0, hold: 0 };
-                        const b = Bside.data.cats[cat] || { n: 0, pct: 0, done: 0, prog: 0, hold: 0 };
+                        const a = sumA.cats[cat] || { n: 0, pct: 0, done: 0, prog: 0, hold: 0, byStage: {} };
+                        const b = Bside.data.cats[cat] || { n: 0, pct: 0, done: 0, prog: 0, hold: 0, byStage: {} };
+                        const oth = (x) => (x.byStage && x.byStage.other) || 0; // stage Lainnya (status di luar pipeline)
                         return (
                           <tr key={cat}>
                             <td style={{ ...dcell, fontWeight: 600 }}>{RM_CAT_NAME[cat] || cat}</td>
@@ -1033,6 +1174,7 @@ function TrackerPage() {
                             <td style={dcell}>{deltaCell(a.done, b.done, "")}</td>
                             <td style={dcell}>{deltaCell(a.prog, b.prog, "")}</td>
                             <td style={dcell}>{deltaCell(a.hold, b.hold, "", true)}</td>
+                            <td style={dcell}>{deltaCell(oth(a), oth(b), "")}</td>
                           </tr>
                         );
                       })}

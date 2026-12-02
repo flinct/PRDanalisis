@@ -1,6 +1,6 @@
 # Ringkasan Channel
 
-> Channel · dev · `channel-ringkasan`
+> Channel · ok · `channel-ringkasan`
 
 Channel adalah jenis jalur pesan; Account Channel adalah akun konkret di dalamnya. Satu organisasi bisa punya beberapa channel sekaligus, dan tiap akun bisa dimasukkan ke Team Inbox yang berbeda.
 

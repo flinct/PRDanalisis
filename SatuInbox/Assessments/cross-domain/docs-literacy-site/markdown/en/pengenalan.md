@@ -1,6 +1,6 @@
 # Introduction
 
-> Get started · dev · `pengenalan`
+> Get started · ok · `pengenalan`
 
 SatuInbox is an omnichannel customer service platform. Every customer message from WhatsApp, Instagram, Messenger, email, and your website livechat lands in one place, where your team replies, assigns ownership, and tracks performance.
 

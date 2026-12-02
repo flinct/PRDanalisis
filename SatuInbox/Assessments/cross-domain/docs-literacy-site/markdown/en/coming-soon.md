@@ -1,6 +1,6 @@
 # Coming Soon
 
-> More · dev · `coming-soon`
+> More · ok · `coming-soon`
 
 The following features are designed but not yet available in SatuInbox. This page deliberately does not list release dates, because a date that slips does more harm than no date at all.
 
@@ -11,7 +11,7 @@ Audience: all roles · Based on: 1 source file · Reviewed 25 Nov 2026 · Writte
 | --- | --- | --- |
 | Collaborator role | Involve other members in a conversation without moving the assignment | Conversations |
 | Conversation Snooze | Postpone a **conversation** until a set time. **Ticket** snooze is already available; only conversations are missing | Conversations |
-| Related Conversations | Group conversations discussing the same thing | Conversations |
+| Related Conversations (full grouping) | The Related Conversations panel already exists in the conversation detail (it shows labelled relations), but grouping/merging conversations the way tickets do is not available yet | Conversations |
 | Chat Reminder (Room Reminder) | Remind an agent to follow up on a conversation | Conversations |
 | Hold / Resume from the Header | Temporarily hold a conversation from the room header | Conversations |
 | Related Tickets & Merge | Link and merge tickets discussing the same problem | Tickets |
@@ -19,6 +19,20 @@ Audience: all roles · Based on: 1 source file · Reviewed 25 Nov 2026 · Writte
 | Auto-reply | Reply automatically based on templates and availability | Conversations |
 | WhatsApp Import Modes | Choose the history scope when connecting a number | Channels |
 | WhatsApp Anti-spam | Extra safeguards for bulk sending | Broadcast |
+
+## Evidence from the code and the app
+
+Not every row above carries the same weight. What I could prove:
+ —
+
+| Feature | Evidence | Conclusion |
+| --- | --- | --- |
+| Conversation Snooze | No snooze component or route for conversations in the application code | Not available |
+| Collaborator role | The term "collaborator" appears in no component | Not available |
+| Chat Reminder | No room reminder component | Not available |
+| Related Conversations | Exists — the RelationLabelSection panel is mounted in the conversation detail with domain="conversation", and a relatedConversations label is available | Partly available: labelled relations show, full grouping is not |
+
+> **Why this matters** — If all you need is to see labelled relations between conversations, that works **today**. What is missing is merging or grouping several conversations into one unit the way tickets do.
 
 ## How these features are marked
 

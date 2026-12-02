@@ -1,6 +1,6 @@
 # WhatsApp API
 
-> Channels · dev · `wa-api`
+> Channels · ok · `wa-api`
 
 WhatsApp API is Meta's official route (WhatsApp Business Platform). The number connects through Meta OAuth, not a QR scan. That changes things from the very first step: your business verification status decides how many numbers you may connect, and every outbound message is subject to the template rules.
 
@@ -36,6 +36,10 @@ Because the 24-hour window applies, teams used to replying freely on WhatsApp We
 > **If OAuth is cancelled** — No row is created and no charge is made. You can repeat the process at any time with no side effects.
 
 ## Viewing and managing accounts
+
+Verified against dev-app: this page has two tabs — **Accounts** and **General** — plus a **New account** button. Four stat cards sit above the table: **Total accounts**, **Connected accounts**, **Disconnected accounts**, **Total outbound**.
+
+> **An open label bug** — When I checked, the three table column headers rendered as raw translation keys — `settings.whatsappApi.table.displayName`, `settings.whatsappApi.table.connectionStatus`, `settings.whatsappApi.table.phoneNumber` — instead of readable text. The data itself is correct (name, status, number). If you see the same thing, it is a translation bug in the app, not a setup mistake on your side.
 
 | Column | Contents |
 | --- | --- |

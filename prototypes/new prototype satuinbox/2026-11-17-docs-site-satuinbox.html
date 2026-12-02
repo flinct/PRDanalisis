@@ -196,9 +196,9 @@ const CONFIG = {
    Halaman yang sudah ditulis punya body; sisanya tampil stub (bukan konten palsu). */
 const SECTIONS = [
   { id:'mulai', title:{id:'Mulai',en:'Get started'}, items:[
-    {slug:'pengenalan', status:'dev', title:{id:'Pengenalan SatuInbox',en:'Introduction'}},
-    {slug:'quick-start', status:'dev', title:{id:'Quick Start',en:'Quick Start'}},
-    {slug:'konsep-istilah', status:'dev', title:{id:'Konsep & Istilah',en:'Concepts & Terms'}},
+    {slug:'pengenalan', status:'ok', title:{id:'Pengenalan SatuInbox',en:'Introduction'}},
+    {slug:'quick-start', status:'ok', title:{id:'Quick Start',en:'Quick Start'}},
+    {slug:'konsep-istilah', status:'ok', title:{id:'Konsep & Istilah',en:'Concepts & Terms'}},
     {slug:'peran-akses', status:'ok', title:{id:'Peran & Hak Akses',en:'Roles & Access'}},
   ]},
   { id:'inbox', title:{id:'Inbox & Percakapan',en:'Inbox & Conversations'}, items:[
@@ -210,11 +210,11 @@ const SECTIONS = [
     {slug:'team-inbox', status:'ok', title:{id:'Team Inbox',en:'Team Inbox'}},
   ]},
   { id:'channel', title:{id:'Channel',en:'Channels'}, items:[
-    {slug:'channel-ringkasan', status:'dev', title:{id:'Ringkasan Channel',en:'Channels Overview'}},
+    {slug:'channel-ringkasan', status:'ok', title:{id:'Ringkasan Channel',en:'Channels Overview'}},
     {slug:'wa-web', status:'ok', title:{id:'WhatsApp Web (QR)',en:'WhatsApp Web (QR)'}},
-    {slug:'wa-api', status:'dev', title:{id:'WhatsApp API',en:'WhatsApp API'}},
+    {slug:'wa-api', status:'ok', title:{id:'WhatsApp API',en:'WhatsApp API'}},
     {slug:'livechat-widget', status:'ok', title:{id:'Livechat Widget',en:'Livechat Widget'}},
-    {slug:'email-ig-messenger', status:'dev', title:{id:'Email, Instagram, Messenger',en:'Email, Instagram, Messenger'}},
+    {slug:'email-ig-messenger', status:'ok', title:{id:'Email, Instagram, Messenger',en:'Email, Instagram, Messenger'}},
   ]},
   { id:'ticket', title:{id:'Ticket',en:'Tickets'}, items:[
     {slug:'ticket-ringkasan', status:'ok', title:{id:'Ticket vs Percakapan',en:'Tickets vs Conversations'}},
@@ -248,15 +248,15 @@ const SECTIONS = [
     {slug:'langganan', status:'ok', title:{id:'Langganan & Harga',en:'Subscription & Pricing'}},
   ]},
   { id:'developer', title:{id:'Developer',en:'Developer'}, items:[
-    {slug:'overview', status:'dev', title:{id:'Ringkasan Developer',en:'Developer Overview'}},
-    {slug:'open-api', status:'dev', title:{id:'Open API & API Key',en:'Open API & API Key'}},
+    {slug:'overview', status:'ok', title:{id:'Ringkasan Developer',en:'Developer Overview'}},
+    {slug:'open-api', status:'ok', title:{id:'Open API & API Key',en:'Open API & API Key'}},
     {slug:'webhook-ticket', status:'ok', title:{id:'Webhook: Status Ticket',en:'Webhook: Ticket Status'}},
-    {slug:'webhook-transkrip', status:'dev', title:{id:'Webhook: Transkrip Livechat',en:'Webhook: Livechat Transcript'}},
+    {slug:'webhook-transkrip', status:'ok', title:{id:'Webhook: Transkrip Livechat',en:'Webhook: Livechat Transcript'}},
   ]},
   { id:'lainnya', title:{id:'Lainnya',en:'More'}, items:[
-    {slug:'coming-soon', status:'dev', title:{id:'Segera Hadir',en:'Coming Soon'}},
-    {slug:'faq-troubleshooting', status:'dev', title:{id:'FAQ & Troubleshooting',en:'FAQ & Troubleshooting'}},
-    {slug:'changelog', status:'dev', title:{id:'Catatan Rilis',en:'Changelog'}},
+    {slug:'coming-soon', status:'ok', title:{id:'Segera Hadir',en:'Coming Soon'}},
+    {slug:'faq-troubleshooting', status:'ok', title:{id:'FAQ & Troubleshooting',en:'FAQ & Troubleshooting'}},
+    {slug:'changelog', status:'ok', title:{id:'Catatan Rilis',en:'Changelog'}},
   ]},
 ];
 
@@ -394,7 +394,7 @@ const H = {
 /* ---------- Body halaman yang sudah ditulis (ID sumber, EN menyusul) ---------- */
 const PAGES = {
  'pengenalan': {
-  status:'dev', section:'mulai', lang:'id',
+  status:'ok', section:'mulai', lang:'id',
   title:{id:'Pengenalan SatuInbox', en:'Introduction'},
   html:`
 <p class="lead">SatuInbox adalah platform customer service omnichannel. Semua pesan pelanggan dari WhatsApp, Instagram, Messenger, Email, dan livechat website masuk ke satu tempat, lalu tim Anda membalas, menugaskan, dan memantau performanya.</p>
@@ -508,7 +508,7 @@ ${H.rel(['konsep-istilah','quick-start','peran-akses','chat-list','channel-ringk
 `},
 
  'quick-start': {
-  status:'dev', section:'mulai', lang:'id',
+  status:'ok', section:'mulai', lang:'id',
   title:{id:'Quick Start', en:'Quick Start'},
   html:`
 <p class="lead">Dalam sekitar 10 menit Anda akan menghubungkan channel pertama dan menerima chat dari pelanggan.</p>
@@ -741,7 +741,7 @@ ${H.rel(['pengenalan','filter-cari','chat-room','detail-percakapan','assignment'
 `},
 
  'konsep-istilah': {
-  status:'dev', section:'mulai', lang:'id',
+  status:'ok', section:'mulai', lang:'id',
   title:{id:'Konsep & Istilah', en:'Concepts & Terms'},
   html:`
 <p class="lead">Sebelum menyentuh menu apa pun, kenali dulu empat objek inti SatuInbox: <b>Channel</b>, <b>Percakapan</b>, <b>Ticket</b>, dan <b>Kontak</b>. Hampir semua istilah lain adalah turunan dari keempatnya.</p>
@@ -1960,7 +1960,7 @@ ${H.rel(['chat-list','chat-room','assignment','peran-akses','ticket-detail'])}
 `},
 
  'channel-ringkasan': {
-  status:'dev', section:'channel', lang:'id',
+  status:'ok', section:'channel', lang:'id',
   title:{id:'Ringkasan Channel', en:'Channels Overview'},
   html:`
 <p class="lead">Channel adalah jenis jalur pesan; Account Channel adalah akun konkret di dalamnya. Satu organisasi bisa punya beberapa channel sekaligus, dan tiap akun bisa dimasukkan ke Team Inbox yang berbeda.</p>
@@ -2272,7 +2272,7 @@ ${H.rel(['channel-ringkasan','wa-api','assignment','team-inbox','broadcast-ringk
 `},
 
  'wa-api': {
-  status:'dev', section:'channel', lang:'id',
+  status:'ok', section:'channel', lang:'id',
   title:{id:'WhatsApp API', en:'WhatsApp API'},
   html:`
 <p class="lead">WhatsApp API adalah jalur resmi Meta (WhatsApp Business Platform). Nomor terhubung lewat OAuth Meta, bukan pemindaian QR. Konsekuensinya berbeda sejak langkah pertama: status verifikasi bisnis menentukan berapa nomor yang boleh terhubung, dan setiap pesan keluar tunduk pada aturan template.</p>
@@ -2306,6 +2306,8 @@ ${H.tbl(['Status verifikasi','Yang berlaku'], [
 ${H.note('warn','Kalau OAuth dibatalkan','Tidak ada baris yang dibuat dan tidak ada tagihan. Proses bisa diulang kapan saja tanpa efek samping.')}
 
 ${H.h2('Melihat dan mengelola akun')}
+<p>Terverifikasi di dev-app: halaman ini punya dua tab — <b>Akun</b> dan <b>Umum</b> — serta tombol <b>Akun baru</b>. Empat kartu angka di atas tabel: <b>Total akun</b>, <b>Akun terhubung</b>, <b>Akun terputus</b>, <b>Total outbound</b>.</p>
+${H.note('warn','Bug label yang masih terbuka','Saat saya periksa, judul tiga kolom tabel tampil sebagai kunci terjemahan mentah — <code>settings.whatsappApi.table.displayName</code>, <code>settings.whatsappApi.table.connectionStatus</code>, <code>settings.whatsappApi.table.phoneNumber</code> — bukan teks Indonesia. Datanya sendiri benar (nama, status, nomor). Kalau Anda melihat hal yang sama, itu bug terjemahan di aplikasi, bukan kesalahan setup Anda.')}
 ${H.tbl(['Kolom','Isi'], [
   ['Display Name','Nama tampilan nomor'],
   ['Phone Number','Nomor dalam format E.164'],
@@ -2395,6 +2397,8 @@ ${H.tbl(['Verification status','What applies'], [
 ${H.note('warn','If OAuth is cancelled','No row is created and no charge is made. You can repeat the process at any time with no side effects.')}
 
 ${H.h2('Viewing and managing accounts')}
+<p>Verified against dev-app: this page has two tabs — <b>Accounts</b> and <b>General</b> — plus a <b>New account</b> button. Four stat cards sit above the table: <b>Total accounts</b>, <b>Connected accounts</b>, <b>Disconnected accounts</b>, <b>Total outbound</b>.</p>
+${H.note('warn','An open label bug','When I checked, the three table column headers rendered as raw translation keys — <code>settings.whatsappApi.table.displayName</code>, <code>settings.whatsappApi.table.connectionStatus</code>, <code>settings.whatsappApi.table.phoneNumber</code> — instead of readable text. The data itself is correct (name, status, number). If you see the same thing, it is a translation bug in the app, not a setup mistake on your side.')}
 ${H.tbl(['Column','Contents'], [
   ['Display Name','The number display name'],
   ['Phone Number','The number in E.164 format'],
@@ -2469,14 +2473,14 @@ ${H.h2('Tab di halaman Widget')}
 ${H.tbl(['Tab','Isi'], [
   ['Penampilan','Panel: Pesan Selamat Datang, Pesan Ucapan, Pesan Perkenalan, Pesan Away Mode, Tema &amp; Merek Widget, Preferensi Lainnya, Transkrip Email — plus pratinjau widget di sisi kanan'],
   ['Form Widget','Form Default (Nama/Email/Telepon) dan Form Kustom, dengan tombol Tambah Field Baru bertipe Text atau Number'],
-  ['Akun Widget','Daftar akun widget dengan topik dan sub topik'],
+  ['Akun Widget','Tabel akun widget dengan kolom <b>Nama tampilan</b>, <b>Topik</b>, <b>Sub topik</b>, <b>Status</b>; ada tombol <b>Akun baru</b> dan aksi <b>Edit</b> per baris'],
   ['Instalasi','Potongan kode dan tombol salin'],
 ])}
 
 ${H.h2('Mengaktifkan dan menampilkan widget')}
 ${H.steps([
   'Buka <b>Pengaturan → Widget</b>.',
-  'Di tab <b>Penampilan</b>, aktifkan <b>Enable Widget Live Chat</b>. Selama nonaktif, widget tidak tampil di website dan pengunjung tidak bisa memulai chat.',
+  'Di tab <b>Penampilan</b>, atur pesan dan tema widget. Setelah selesai, tekan <b>Simpan &amp; Aktifkan</b> — tombol inilah yang mengaktifkan widget. Selama belum disimpan dan diaktifkan, widget tidak tampil di website.',
   'Isi <b>Greeting message</b> dan <b>Introduction message</b>. Pratinjau di sisi kanan berubah langsung saat Anda mengetik.',
   'Atur <b>Tema &amp; Merek Widget</b>: bentuk launcher (Default atau With title), tipe launcher (Ikon atau Gambar), warna tema, dan logo tajuk.',
   'Aktifkan preferensi bila perlu: suara pesan masuk dan <b>Whitelabel widget</b> (menghilangkan merek Satuinbox).',
@@ -2554,14 +2558,14 @@ ${H.h2('Tabs on the Widget page')}
 ${H.tbl(['Tab','Contents'], [
   ['Appearance','Panels: Welcome Message, Greeting Message, Introduction Message, Away Mode Message, Theme &amp; Widget Branding, Other Preferences, Email Transcript — plus a live widget preview on the right'],
   ['Widget Form','A Default Form (Name/Email/Phone) and Custom Forms, with an Add New Field button of type Text or Number'],
-  ['Widget Account','Widget account list with topics and sub-topics'],
+  ['Widget Account','A widget account table with the columns <b>Display name</b>, <b>Topic</b>, <b>Sub topic</b>, <b>Status</b>; a <b>New account</b> button and an <b>Edit</b> action per row'],
   ['Installation','The code snippet and a copy button'],
 ])}
 
 ${H.h2('Enabling and displaying the widget')}
 ${H.steps([
   'Open <b>Settings → Widget</b>.',
-  'On the <b>Appearance</b> tab, enable <b>Enable Widget Live Chat</b>. While it is off, the widget does not show on the website and visitors cannot start a chat.',
+  'On the <b>Appearance</b> tab, set the widget messages and theme. When you are done, press <b>Save &amp; Activate</b> — that button is what activates the widget. Until it is saved and activated, the widget does not show on the website.',
   'Fill in the <b>Greeting message</b> and <b>Introduction message</b>. The preview on the right updates as you type.',
   'Configure <b>Widget Theme &amp; Branding</b>: launcher shape (Default or With title), launcher type (Icon or Image), theme color, and header logo.',
   'Enable preferences if needed: incoming message sound and <b>Whitelabel widget</b> (removes the Satuinbox branding).',
@@ -2629,7 +2633,7 @@ ${H.rel(['channel-ringkasan','team-inbox','csat','webhook-transkrip'])}
 `},
 
  'email-ig-messenger': {
-  status:'dev', section:'channel', lang:'id',
+  status:'ok', section:'channel', lang:'id',
   title:{id:'Email, Instagram, Messenger', en:'Email, Instagram, Messenger'},
   html:`
 <p class="lead">Selain WhatsApp dan Livechat, SatuInbox menerima pesan dari Email (IMAP/SMTP), Instagram DM, dan Facebook Messenger. Semuanya masuk ke Inbox yang sama.</p>
@@ -2637,6 +2641,18 @@ ${H.meta(['Audiens: Admin','@@CHIP_ACUAN@@: 4 berkas sumber', chipVerified(),chi
 
 ${H.h2('Apa itu Email, Instagram, dan Messenger')}
 <p>Tiga channel non-WhatsApp yang masuk ke Inbox yang sama. Masing-masing punya cara menghubungkan dan batasan pengiriman sendiri, jadi dibahas terpisah di halaman ini.</p>
+
+${H.h2('Di mana channel ini diatur')}
+<p>Terverifikasi di dev-app: WhatsApp API dan WhatsApp Web masing-masing punya halaman sendiri, tetapi <b>Email, Instagram, Messenger, dan Widget semuanya diatur dari satu halaman</b>: <b>Pengaturan → Saluran → Add-ons channel</b>. Membuka alamat terpisah seperti <code>/settings/channels/instagram</code> atau <code>/settings/channels/email</code> menghasilkan <b>404</b>.</p>
+${H.tbl(['Channel','Aksi yang terlihat'], [
+  ['WhatsApp API','Tombol <b>Hubungkan</b> pada bagiannya'],
+  ['WhatsApp Web','Tombol <b>Hubungkan Akun</b>'],
+  ['Email','<b>Hubungkan Akun</b>; akun yang ada bisa <b>Aktifkan Mailbox</b> atau <b>Putuskan</b>'],
+  ['Instagram','Tombol <b>Hubungkan Akun</b>'],
+  ['Facebook Messenger','Tombol <b>Hubungkan Akun</b>'],
+  ['Widget','Tombol <b>Hubungkan Akun</b>'],
+])}
+${H.note('','Kalau sebuah channel menampilkan "Tidak Ada Data"','Itu berarti belum ada akun terhubung untuk channel tersebut, bukan berarti channel-nya tidak tersedia. Tombol <b>Hubungkan Akun</b> tetap ada di bagian itu.')}
 
 ${H.h2('Email (IMAP/SMTP)')}
 <p>Email dihubungkan dengan kredensial IMAP untuk menerima dan SMTP untuk mengirim. Sebelum disimpan, koneksi diuji lebih dulu.</p>
@@ -2684,6 +2700,7 @@ ${H.h2('Telegram (add-on)')}
 
 ${H.h2('TikTok')}
 <div class="callout soon"><b>Segera</b>Integrasi TikTok masih dalam tahap riset dan belum menjadi channel yang bisa dihubungkan.</div>
+<p><b>Terverifikasi:</b> kata "tiktok" tidak muncul sama sekali di kode antarmuka aplikasi, dan TikTok tidak terdaftar di halaman <b>Add-ons channel</b>. Jadi belum ada jejaknya, bukan sekadar disembunyikan.</p>
 
 ${H.err([
   ['<i>Akses ditolak</i>','Peran tanpa hak menghubungkan channel'],
@@ -2709,6 +2726,18 @@ ${H.meta(['Audience: Admins','@@CHIP_ACUAN@@: 4 source files', chipVerified(),ch
 
 ${H.h2('What Email, Instagram, and Messenger are')}
 <p>Three non-WhatsApp channels that land in the same Inbox. Each has its own connection method and sending limits, so they are covered separately on this page.</p>
+
+${H.h2('Where these channels are configured')}
+<p>Verified against dev-app: WhatsApp API and WhatsApp Web each have their own page, but <b>Email, Instagram, Messenger, and Widget are all configured from one page</b>: <b>Settings → Channels → Channel add-ons</b>. Opening a separate address such as <code>/settings/channels/instagram</code> or <code>/settings/channels/email</code> returns <b>404</b>.</p>
+${H.tbl(['Channel','Visible action'], [
+  ['WhatsApp API','A <b>Connect</b> button in its own section'],
+  ['WhatsApp Web','A <b>Connect Account</b> button'],
+  ['Email','<b>Connect Account</b>; an existing account can be <b>Activate Mailbox</b> or <b>Disconnect</b>'],
+  ['Instagram','A <b>Connect Account</b> button'],
+  ['Facebook Messenger','A <b>Connect Account</b> button'],
+  ['Widget','A <b>Connect Account</b> button'],
+])}
+${H.note('','When a channel shows "No Data"','That means no account is connected for that channel yet, not that the channel is unavailable. The <b>Connect Account</b> button is still there in that section.')}
 
 ${H.h2('Email (IMAP/SMTP)')}
 <p>Email connects with IMAP credentials to receive and SMTP to send. The connection is tested before it is saved.</p>
@@ -2756,6 +2785,7 @@ ${H.h2('Telegram (add-on)')}
 
 ${H.h2('TikTok')}
 <div class="callout soon"><b>Soon</b>The TikTok integration is still in research and is not yet a channel you can connect.</div>
+<p><b>Verified:</b> the word "tiktok" appears nowhere in the application UI code, and TikTok is not listed on the <b>Channel add-ons</b> page. There is no trace of it yet — it is not merely hidden.</p>
 
 ${H.err([
   ['<i>Access denied</i>','A role without permission to connect channels'],
@@ -6098,7 +6128,7 @@ ${H.err([
 `},
 
  'overview': {
-  status:'dev', section:'developer', lang:'id',
+  status:'ok', section:'developer', lang:'id',
   title:{id:'Ringkasan Developer', en:'Developer Overview'},
   html:`
 <p class="lead">Bagian Developer menjelaskan dua cara menyambungkan sistem Anda sendiri ke SatuInbox: <b>Open API</b> untuk membaca dan mengubah data, dan <b>Webhook</b> untuk menerima kabar saat sesuatu terjadi.</p>
@@ -6132,6 +6162,8 @@ ${H.note('','Pola yang aman','Simpan base URL sebagai environment variable, buka
 ${H.h2('Otentikasi')}
 <p>Semua permintaan Open API memakai <b>API key</b> yang dibuat dari pengaturan organisasi. Tidak ada sesi login, tidak ada cookie — jadi sistem Anda tidak perlu menyimpan kredensial pengguna. Satu kunci sebaiknya dipakai satu integrasi, supaya bisa dicabut tanpa mengganggu yang lain.</p>
 <p>Kunci dikirim di header permintaan. Jangan pernah menaruhnya di query string: URL ikut tercatat di log server, proxy, dan riwayat browser.</p>
+<p><b>Terverifikasi di kode backend:</b> nama header yang dibaca adalah <code>x-api-key</code> (guard <code>api-key.guard.ts</code>). Kunci dicari di cache lebih dulu, lalu divalidasi ke layanan autentikasi — jadi permintaan dengan kunci tidak dikenal ditolak sebelum menyentuh logika bisnis.</p>
+<p>Untuk penelusuran antar sistem, backend membaca header <code>x-correlation-id</code> bila Anda mengirimkannya.</p>
 
 ${H.h2('Tiga hal yang perlu disiapkan sebelum produksi')}
 ${H.steps([
@@ -6144,7 +6176,7 @@ ${H.h2('Batas dan tanggung jawab')}
 ${H.tbl(['Aspek','Ketentuan'], [
   ['Autentikasi','API key; kunci berbeda untuk lingkungan berbeda'],
   ['Batasan laju','Diberlakukan per kunci; permintaan berlebih ditolak, bukan diantrikan'],
-  ['Audit','Permintaan Open API tercatat: method, path, status, durasi, dan correlation ID'],
+  ['Audit','Permintaan Open API tercatat: method, path, status, durasi, dan correlation ID — <b>terverifikasi</b> di <code>open-api-log.interceptor.ts</code>'],
   ['Data sensitif','Field yang ditandai sensitif dikembalikan dalam bentuk tersamar untuk kredensial berhak terbatas'],
   ['Penyimpanan log','Log punya masa simpan terbatas; unduh yang dibutuhkan untuk audit jangka panjang'],
 ])}
@@ -6244,7 +6276,7 @@ ${H.err([
 `},
 
  'open-api': {
-  status:'dev', section:'developer', lang:'id',
+  status:'ok', section:'developer', lang:'id',
   title:{id:'Open API & API Key', en:'Open API & API Key'},
   html:`
 <p class="lead">Open API memungkinkan sistem luar mencari, membaca, dan memperbarui data Inbox tanpa membuka aplikasi. Semua akses memakai API key yang dibuat dari pengaturan organisasi.</p>
@@ -6293,6 +6325,7 @@ ${H.tbl(['Field','Isi'], [
   ['Correlation ID','Penanda untuk mencocokkan dengan log di sisi Anda'],
 ])}
 <p>Log punya masa simpan terbatas (TTL) — data lama dibersihkan otomatis, jadi unduh yang Anda butuhkan untuk audit jangka panjang.</p>
+<p><b>Terverifikasi di kode backend:</b> koleksi log Open API memang memakai <b>TTL index</b> (<code>expireAfterSeconds</code>) sehingga baris lama dihapus otomatis oleh MongoDB. Header yang dibaca <code>x-api-key</code>, dan correlation ID diambil dari header <code>x-correlation-id</code>.</p>
 
 ${H.h2('Batasan laju dan kegagalan')}
 <ul>
@@ -6370,6 +6403,7 @@ ${H.tbl(['Field','Contents'], [
   ['Correlation ID','A marker to match against logs on your side'],
 ])}
 <p>Logs have a limited retention period (TTL) — older data is cleaned up automatically, so download what you need for long-term audit.</p>
+<p><b>Verified in the backend code:</b> the Open API log collection does use a <b>TTL index</b> (<code>expireAfterSeconds</code>), so old rows are deleted automatically by MongoDB. The header read is <code>x-api-key</code>, and the correlation ID comes from the <code>x-correlation-id</code> header.</p>
 
 ${H.h2('Rate limits and failures')}
 <ul>
@@ -6463,7 +6497,13 @@ ${H.tbl(['Kondisi','Perilaku SatuInbox'], [
   ['Balasan non-2xx','Dicoba ulang — termasuk 4xx, karena bisa jadi gangguan sesaat'],
   ['Semua percobaan habis','Ditandai gagal dan dicatat di delivery log, tanpa memengaruhi percakapan'],
 ])}
-<p>Jumlah percobaan bawaan lima kali. Kegagalan webhook <b>tidak</b> menghentikan pemrosesan pesan di SatuInbox — pesan tetap masuk Inbox normal.</p>
+<p>Kegagalan webhook <b>tidak</b> menghentikan pemrosesan pesan di SatuInbox — pesan tetap masuk Inbox normal.</p>
+<p><b>Terverifikasi di kode backend:</b> jumlah percobaan berbeda menurut jenis webhook, karena keduanya memakai konfigurasi terpisah.</p>
+${H.tbl(['Jenis webhook','Percobaan','Timeout per percobaan','Jeda antar percobaan'], [
+  ['Webhook pesan masuk','5 kali','10 detik','1 detik → 5 detik → 30 detik → 2 menit'],
+  ['Webhook transkrip livechat','3 kali','5 detik','5 detik, berlipat naik tiap percobaan'],
+])}
+${H.note('','Kalau Anda mengira semuanya lima kali','Angka lima hanya berlaku untuk webhook pesan masuk. Webhook transkrip berhenti lebih cepat — tiga percobaan — sehingga endpoint transkrip perlu merespons lebih sigap.')}
 
 ${H.h2('Mematikan webhook')}
 <p>Webhook bisa dinonaktifkan tanpa menghapus konfigurasi, dan diaktifkan lagi saat siap. Bila URL target diganti saat proses retry berjalan, percobaan berikutnya memakai URL terbaru.</p>
@@ -6556,7 +6596,13 @@ ${H.tbl(['Condition','SatuInbox behaviour'], [
   ['Non-2xx reply','Retried — including 4xx, since it may be a transient disturbance'],
   ['All attempts exhausted','Marked failed and recorded in the delivery log, without affecting the conversation'],
 ])}
-<p>The default attempt count is five. A webhook failure does <b>not</b> stop message processing in SatuInbox — the message still lands in the Inbox normally.</p>
+<p>A webhook failure does <b>not</b> stop message processing in SatuInbox — the message still lands in the Inbox normally.</p>
+<p><b>Verified in the backend code:</b> the attempt count differs by webhook type, because the two use separate configuration.</p>
+${H.tbl(['Webhook type','Attempts','Timeout per attempt','Delay between attempts'], [
+  ['Inbound message webhook','5','10 seconds','1 s → 5 s → 30 s → 2 min'],
+  ['Livechat transcript webhook','3','5 seconds','5 s, growing with each attempt'],
+])}
+${H.note('','If you assumed everything was five attempts','The number five applies only to the inbound message webhook. The transcript webhook gives up sooner — three attempts — so a transcript endpoint needs to respond more promptly.')}
 
 ${H.h2('Disabling the webhook')}
 <p>A webhook can be disabled without deleting the configuration, and enabled again when ready. If the target URL is changed while retries are running, the next attempt uses the latest URL.</p>
@@ -6590,7 +6636,7 @@ ${H.err([
 `},
 
  'webhook-transkrip': {
-  status:'dev', section:'developer', lang:'id',
+  status:'ok', section:'developer', lang:'id',
   title:{id:'Webhook: Transkrip Livechat', en:'Webhook: Livechat Transcript'},
   html:`
 <p class="lead">Saat percakapan Livechat ditutup, SatuInbox bisa mengirim transkripnya sebagai email. Ada dua cara pengiriman: lewat webhook ke sistem Anda, atau langsung oleh SatuInbox.</p>
@@ -6599,15 +6645,17 @@ ${H.meta(['Audiens: Developer · Admin','@@CHIP_ACUAN@@: 3 berkas sumber', chipV
 ${H.h2('Apa itu Webhook Transkrip')}
 <p>Transkrip percakapan Livechat bisa dikirim ke sistem Anda sebagai webhook, atau dikirim langsung oleh SatuInbox sebagai email. Halaman ini menjelaskan bedanya dan kapan memakai yang mana.</p>
 
-${H.h2('Tiga mode pengiriman per organisasi')}
-${H.tbl(['Mode','Perilaku'], [
-  ['<b>webhook</b>','SatuInbox mengirim payload ke URL Anda; <b>Anda</b> yang mengirim email ke pelanggan (bawaan)'],
-  ['<b>email</b>','SatuInbox mengirim email transkrip langsung ke pelanggan memakai kotak email yang terhubung'],
-  ['<b>both</b>','Keduanya berjalan, dan keduanya berdiri sendiri — gagal di satu jalur tidak memblokir jalur lain'],
+${H.h2('Dua jalur yang berdiri sendiri, bukan tiga mode')}
+<div class="callout warn"><b>Koreksi setelah pemeriksaan kode</b>Tidak ada pilihan mode <code>webhook</code> / <code>email</code> / <code>both</code> di aplikasi. Yang ada adalah <b>dua sakelar terpisah</b>, dan keduanya bisa menyala bersamaan.</div>
+${H.tbl(['Jalur','Di mana diatur','Cara menyalakan','Bawaan'], [
+  ['<b>Webhook transkrip</b>','Pengaturan → Developer → Webhook, kartu <b>Webhook Transkrip Livechat</b>','Isi <b>URL Endpoint</b>, lalu aktifkan sakelar status','Nonaktif'],
+  ['<b>Email transkrip</b>','Pengaturan → Widget → tab <b>Penampilan</b>, bagian <b>Email Transcript</b>','Sakelar <code>emailTranscriptEnabled</code>','Nonaktif'],
 ])}
+<p>Keduanya tidak saling mengunci: menyalakan webhook tidak mematikan email, dan sebaliknya. Kalau satu jalur gagal, jalur lain tetap berjalan.</p>
+${H.note('','Yang perlu Anda putuskan','Kalau Anda ingin pelanggan menerima email transkrip, nyalakan jalur email di Pengaturan Widget — <b>mengisi URL webhook saja tidak mengirim email apa pun</b>. Ini sumber kebingungan yang paling sering muncul.')}
 
 ${H.h2('Kapan dikirim')}
-<p>Dipicu saat percakapan Livechat ditutup. Isi transkrip disiapkan lebih dulu, lalu dikirim mengikuti mode yang aktif.</p>
+<p>Dipicu saat percakapan Livechat ditutup. Isi transkrip disiapkan lebih dulu, lalu dikirim lewat jalur mana pun yang sedang menyala — webhook, email, atau keduanya.</p>
 
 ${H.h2('Isi payload')}
 ${H.tbl(['Bagian','Isi'], [
@@ -6618,18 +6666,18 @@ ${H.tbl(['Bagian','Isi'], [
 ])}
 <p>Payload dibuat supaya bisa langsung dipakai: sistem Anda tidak perlu menyusun ulang email, cukup meneruskannya. Penanda percakapan disertakan agar pengiriman untuk percakapan yang sama bisa dikenali.</p>
 
-${H.h2('Memilih mode email langsung')}
-<p>Mode <b>email</b> dan <b>both</b> memerlukan kotak email yang sudah terhubung sebagai pengirim. Bila belum ada kotak email aktif, pilihan mode ini diblokir dengan pesan prasyarat — karena transkrip tidak boleh terkirim dari alamat pengirim umum.</p>
+${H.h2('Menyalakan email transkrip')}
+<p>Jalur email memerlukan kotak email yang sudah terhubung sebagai pengirim. Bila belum ada kotak email aktif, aktifkan dulu di <b>Add-ons channel</b> — transkrip tidak boleh terkirim dari alamat pengirim umum.</p>
 <p>Alamat pengirim dan alamat balasan memakai alamat kotak email organisasi Anda, bukan alamat SatuInbox.</p>
 
 ${H.h2('Bila email pelanggan tidak ada')}
-<p>Pada mode <b>email</b>, bila email pelanggan tidak tersedia, email tidak dikirim dan kejadian itu dicatat sebagai "dilewati" di audit — bukan dianggap error yang perlu diulang.</p>
+<p>Bila email pelanggan tidak tersedia, email tidak dikirim dan kejadian itu dicatat sebagai "dilewati" di audit — bukan dianggap error yang perlu diulang.</p>
 
 ${H.h2('Kegagalan dan audit')}
 ${H.tbl(['Kejadian','Yang dicatat'], [
   ['Email berhasil','Organisasi, mode, akun pengirim, penerima, status'],
   ['Email gagal','Sama seperti di atas, ditambah alasan kegagalan'],
-  ['Mode both','Hasil webhook dan hasil email dicatat terpisah'],
+  ['Kedua jalur menyala','Hasil webhook dan hasil email dicatat terpisah'],
 ])}
 
 ${H.h2('Transkrip publik')}
@@ -6658,15 +6706,17 @@ ${H.meta(['Audience: Developers · Admins','@@CHIP_ACUAN@@: 3 source files', chi
 ${H.h2('What the Transcript Webhook is')}
 <p>A Livechat conversation transcript can be sent to your system as a webhook, or sent directly by SatuInbox as an email. This page explains the difference and when to use which.</p>
 
-${H.h2('Three delivery modes per organization')}
-${H.tbl(['Mode','Behaviour'], [
-  ['<b>webhook</b>','SatuInbox sends a payload to your URL; <b>you</b> send the email to the customer (default)'],
-  ['<b>email</b>','SatuInbox sends the transcript email directly to the customer using the connected mailbox'],
-  ['<b>both</b>','Both run, and each stands on its own — a failure on one path does not block the other'],
+${H.h2('Two independent paths, not three modes')}
+<div class="callout warn"><b>Correction after reading the code</b>There is no <code>webhook</code> / <code>email</code> / <code>both</code> mode switch in the application. What exists is <b>two separate switches</b>, and both can be on at the same time.</div>
+${H.tbl(['Path','Where it is configured','How to turn it on','Default'], [
+  ['<b>Transcript webhook</b>','Settings → Developer → Webhook, the <b>Livechat Transcript Webhook</b> card','Fill in the <b>Endpoint URL</b>, then flip the status switch','Off'],
+  ['<b>Transcript email</b>','Settings → Widget → <b>Appearance</b> tab, the <b>Email Transcript</b> section','The <code>emailTranscriptEnabled</code> switch','Off'],
 ])}
+<p>They do not lock each other: turning the webhook on does not turn email off, and vice versa. If one path fails, the other keeps running.</p>
+${H.note('','What you actually need to decide','If you want customers to receive the transcript by email, turn the email path on in Widget Settings — <b>filling in a webhook URL alone sends no email at all</b>. This is the most common source of confusion.')}
 
 ${H.h2('When it is sent')}
-<p>Triggered when a Livechat conversation closes. The transcript content is prepared first, then sent according to the active mode.</p>
+<p>Triggered when a Livechat conversation closes. The transcript content is prepared first, then delivered over whichever path is on — webhook, email, or both.</p>
 
 ${H.h2('Payload contents')}
 ${H.tbl(['Part','Contents'], [
@@ -6677,18 +6727,18 @@ ${H.tbl(['Part','Contents'], [
 ])}
 <p>The payload is built to be used directly: your system does not need to reassemble the email, just forward it. A conversation marker is included so deliveries for the same conversation can be recognized.</p>
 
-${H.h2('Choosing the direct email mode')}
-<p>The <b>email</b> and <b>both</b> modes require an already-connected mailbox as the sender. If there is no active mailbox yet, choosing these modes is blocked with a prerequisite message — because a transcript must not be sent from a generic sender address.</p>
+${H.h2('Turning on transcript email')}
+<p>The email path requires an already-connected mailbox as the sender. If there is no active mailbox yet, connect one first in <b>Channel add-ons</b> — a transcript must not be sent from a generic sender address.</p>
 <p>The sender and reply-to addresses use your organization mailbox address, not a SatuInbox address.</p>
 
 ${H.h2('When the customer has no email')}
-<p>In <b>email</b> mode, if the customer email is unavailable, the email is not sent and the incident is recorded as "skipped" in the audit — not treated as an error that needs retrying.</p>
+<p>If the customer email is unavailable, the email is not sent and the incident is recorded as "skipped" in the audit — not treated as an error that needs retrying.</p>
 
 ${H.h2('Failures and audit')}
 ${H.tbl(['Incident','What is recorded'], [
   ['Email succeeded','Organization, mode, sender account, recipient, status'],
   ['Email failed','Same as above, plus the failure reason'],
-  ['Both mode','The webhook result and the email result are recorded separately'],
+  ['Both paths on','The webhook result and the email result are recorded separately'],
 ])}
 
 ${H.h2('Public transcript')}
@@ -6712,17 +6762,30 @@ ${H.rel(['overview','webhook-ticket','livechat-widget','organisasi','open-api'])
 `},
 
  'changelog': {
-  status:'dev', section:'lainnya', lang:'id',
+  status:'ok', section:'lainnya', lang:'id',
   title:{id:'Catatan Rilis', en:'Changelog'},
   html:`
 <p class="lead">Ringkasan perubahan yang terasa langsung oleh pengguna, dari rilis terbaru ke terlama. Catatan ini hanya memuat fitur dan perbaikan, bukan detail teknis internal.</p>
-${H.meta(['@@CHIP_ACUAN@@: 1 berkas sumber','Versi terakhir didokumentasikan: v2.8.3','Belum diverifikasi dev-app',DOC_DATE])} 
+${H.meta(['@@CHIP_ACUAN@@: 7 berkas sumber','Versi terakhir didokumentasikan: v2.8.4','Belum diverifikasi dev-app',DOC_DATE])} 
+
+${H.h2('v2.8.4')}
+<ul>
+  <li><b>Alur baru Akun &amp; Langganan</b> — pendaftaran pemilik akun berbasis email (verifikasi dulu, baru lengkapi profil), undang anggota tim, katalog paket Basic/Pro/Business plus Custom, pembayaran lewat widget, dan aturan masa aktif (saat habis hanya pemilik yang bisa login).</li>
+  <li><b>Notifikasi lebih lengkap</b> — penerima dan channel notifikasi diperluas.</li>
+  <li><b>Export: tombol Basic vs Advanced</b> — tombol export dipisah menjadi Basic (export lama) dan Advanced (pilih kolom &amp; filter sendiri).</li>
+  <li><b>Custom attribute jadi kolom sendiri di export</b> — tidak lagi digabung menjadi satu kolom.</li>
+  <li><b>Statistik MUV mencakup grup WhatsApp</b> — pengirim dari grup ikut dihitung sebagai client unik.</li>
+  <li><b>Status "nomor dikeluarkan dari grup"</b> — ditandai jelas, dan pengiriman ke grup tidak lagi gagal diam-diam.</li>
+  <li><b>Group chat di aplikasi Mobile.</b></li>
+  <li><b>Halaman SuperAdmin untuk kelola company</b> — daftar, cari, dan persetujuan onboarding.</li>
+  <li>Perbaikan: navigasi setelah "reply privately", advance export broadcast untuk Supervisor tidak lagi kosong, daftar mention tidak lagi kosong, field Lengkapi Profil tidak hilang setelah verifikasi email.</li>
+</ul>
 
 ${H.h2('v2.8.3')}
 <ul>
   <li><b>Export laporan offline tingkat lanjut</b> — tiga tab: Export (template standar), Advance Export (pilih kolom dan filter sendiri), dan SAP Report (preset premium).</li>
   <li><b>Export broadcast per penerima dan per kampanye</b> — dua tingkat rincian, lengkap dengan filter channel, status, dan pembuat.</li>
-  <li><b>Pelanggan unik per channel (bulanan)</b> — menghitung jumlah pelanggan unik yang masuk tiap channel, per bulan.</li>
+  <li><b>Jumlah client unik per channel (MUV)</b> — menghitung jumlah client unik yang masuk tiap channel, per bulan. Istilah di aplikasi: <b>MUV</b>, bukan "pelanggan unik".</li>
   <li><b>Cari chat di dalam percakapan</b> — mencari isi chat di dalam room berdasarkan kata kunci.</li>
   <li><b>Loncat ke pesan belum terbaca</b> — membuka chat langsung menuju pesan belum-terbaca pertama.</li>
   <li><b>Loncat ke pesan yang men-tag Anda</b> — navigasi langsung ke balon chat tempat mention berada.</li>
@@ -6796,13 +6859,26 @@ ${H.rel(['coming-soon','pengenalan','broadcast-analitik','analitik-role'])}
 `,
   en:`
 <p class="lead">A summary of changes users feel directly, from the newest release to the oldest. These notes contain only features and fixes, not internal technical detail.</p>
-${H.meta(['@@CHIP_ACUAN@@: 1 source file','Last documented version: v2.8.3','Not verified against dev-app','@@CHIP_DATE@@'])} 
+${H.meta(['@@CHIP_ACUAN@@: 7 source files','Last documented version: v2.8.4','Not verified against dev-app','@@CHIP_DATE@@'])} 
+
+${H.h2('v2.8.4')}
+<ul>
+  <li><b>New Account &amp; Subscription flow</b> — email-based owner sign-up (verify first, then complete the profile), team member invites, a Basic/Pro/Business package catalogue plus Custom, payment through a widget, and activity-period rules (when it lapses only the owner can log in).</li>
+  <li><b>Richer notifications</b> — notification recipients and channels were broadened.</li>
+  <li><b>Export: Basic vs Advanced buttons</b> — export is now split into Basic (the old export) and Advanced (choose your own columns &amp; filters).</li>
+  <li><b>Custom attributes become their own export column</b> — no longer merged into a single column.</li>
+  <li><b>MUV statistics include WhatsApp groups</b> — group senders now count as unique clients too.</li>
+  <li><b>A "number removed from group" status</b> — clearly flagged, and group sends no longer fail silently.</li>
+  <li><b>Group chat in the mobile app.</b></li>
+  <li><b>A SuperAdmin page for managing companies</b> — list, search, and onboarding approval.</li>
+  <li>Fixes: navigation after "reply privately", advanced broadcast export no longer empty for Supervisors, the mention list no longer empty, Complete Profile fields no longer disappear after email verification.</li>
+</ul>
 
 ${H.h2('v2.8.3')}
 <ul>
   <li><b>Advanced offline report export</b> — three tabs: Export (standard templates), Advance Export (pick your own columns and filters), and SAP Report (a premium preset).</li>
   <li><b>Broadcast export per recipient and per campaign</b> — two levels of detail, complete with channel, status, and creator filters.</li>
-  <li><b>Unique customers per channel (monthly)</b> — counts the number of unique customers arriving on each channel, per month.</li>
+  <li><b>Unique clients per channel (MUV)</b> — counts the unique clients arriving on each channel, per month. The term used in the app is <b>MUV</b>, not "unique customers".</li>
   <li><b>Search chats inside a conversation</b> — find chat content inside the room by keyword.</li>
   <li><b>Jump to unread messages</b> — opening a chat goes straight to the first unread message.</li>
   <li><b>Jump to messages that mention you</b> — navigate straight to the bubble where the mention sits.</li>
@@ -6876,7 +6952,7 @@ ${H.rel(['coming-soon','pengenalan','broadcast-analitik','analitik-role'])}
 `},
 
  'coming-soon': {
-  status:'dev', section:'lainnya', lang:'id',
+  status:'ok', section:'lainnya', lang:'id',
   title:{id:'Segera Hadir', en:'Coming Soon'},
   html:`
 <p class="lead">Fitur berikut sudah dirancang tetapi belum tersedia di SatuInbox. Halaman ini sengaja tidak mencantumkan tanggal rilis, karena tanggal yang bergeser lebih merugikan daripada tidak ada tanggal sama sekali.</p>
@@ -6886,7 +6962,7 @@ ${H.h2('Daftar fitur yang belum tersedia')}
 ${H.tbl(['Fitur','Manfaat singkat','Area'], [
   ['Peran Collaborator','Mengikutsertakan anggota lain dalam percakapan tanpa memindahkan penugasan','Percakapan'],
   ['Snooze Percakapan','Menunda **percakapan** sampai waktu tertentu. Snooze **ticket** sudah tersedia; yang belum hanya untuk percakapan','Percakapan'],
-  ['Percakapan Terkait','Mengelompokkan percakapan yang membahas hal sama','Percakapan'],
+  ['Percakapan Terkait (pengelompokan penuh)','Panel <b>Percakapan Terkait</b> sudah ada di detail percakapan (menampilkan relasi berlabel), tetapi pengelompokan/merge percakapan seperti pada ticket belum ada','Percakapan'],
   ['Pengingat Chat (Room Reminder)','Mengingatkan agen untuk menindaklanjuti percakapan','Percakapan'],
   ['Hold / Resume dari Header','Menahan percakapan sementara dari header room','Percakapan'],
   ['Related Tickets &amp; Merge','Menautkan dan menggabungkan ticket yang membahas masalah sama','Ticket'],
@@ -6895,6 +6971,16 @@ ${H.tbl(['Fitur','Manfaat singkat','Area'], [
   ['Mode Impor WhatsApp','Memilih cakupan riwayat saat menghubungkan nomor','Channel'],
   ['Anti-spam WhatsApp','Pengaman tambahan untuk pengiriman massal','Broadcast'],
 ])}
+
+${H.h2('Bukti dari kode dan aplikasi')}
+<p>Tidak semua baris di atas punya bobot yang sama. Yang bisa saya buktikan:</p>
+${H.tbl(['Fitur','Bukti','Kesimpulan'], [
+  ['Snooze Percakapan','Tidak ada komponen atau rute snooze untuk percakapan di kode aplikasi','Belum ada'],
+  ['Peran Collaborator','Tidak ada istilah "collaborator" di komponen mana pun','Belum ada'],
+  ['Pengingat Chat','Tidak ada komponen room reminder','Belum ada'],
+  ['Percakapan Terkait','<b>Ada</b> — panel <code>RelationLabelSection</code> dipasang di detail percakapan dengan <code>domain="conversation"</code>, dan label <code>relatedConversations</code> tersedia','Sebagian sudah ada: relasi berlabel tampil, pengelompokan penuh belum'],
+])}
+${H.note('','Kenapa ini penting','Kalau Anda hanya butuh melihat relasi berlabel antar percakapan, fitur itu <b>sudah bisa dipakai hari ini</b>. Yang belum adalah menggabungkan atau mengelompokkan beberapa percakapan menjadi satu kesatuan seperti pada ticket.')}
 
 ${H.h2('Bagaimana fitur ini ditandai')}
 <p>Di navigasi dokumentasi, halaman yang membahas fitur ini diberi tanda <b>Segera</b>. Di dalam halaman itu tidak ada langkah penggunaan — hanya penjelasan singkat tentang apa yang sedang disiapkan.</p>
@@ -6933,7 +7019,7 @@ ${H.h2('Features not yet available')}
 ${H.tbl(['Feature','Short benefit','Area'], [
   ['Collaborator role','Involve other members in a conversation without moving the assignment','Conversations'],
   ['Conversation Snooze','Postpone a **conversation** until a set time. **Ticket** snooze is already available; only conversations are missing','Conversations'],
-  ['Related Conversations','Group conversations discussing the same thing','Conversations'],
+  ['Related Conversations (full grouping)','The <b>Related Conversations</b> panel already exists in the conversation detail (it shows labelled relations), but grouping/merging conversations the way tickets do is not available yet','Conversations'],
   ['Chat Reminder (Room Reminder)','Remind an agent to follow up on a conversation','Conversations'],
   ['Hold / Resume from the Header','Temporarily hold a conversation from the room header','Conversations'],
   ['Related Tickets &amp; Merge','Link and merge tickets discussing the same problem','Tickets'],
@@ -6942,6 +7028,16 @@ ${H.tbl(['Feature','Short benefit','Area'], [
   ['WhatsApp Import Modes','Choose the history scope when connecting a number','Channels'],
   ['WhatsApp Anti-spam','Extra safeguards for bulk sending','Broadcast'],
 ])}
+
+${H.h2('Evidence from the code and the app')}
+<p>Not every row above carries the same weight. What I could prove:</p>
+${H.tbl(['Feature','Evidence','Conclusion'], [
+  ['Conversation Snooze','No snooze component or route for conversations in the application code','Not available'],
+  ['Collaborator role','The term "collaborator" appears in no component','Not available'],
+  ['Chat Reminder','No room reminder component','Not available'],
+  ['Related Conversations','<b>Exists</b> — the <code>RelationLabelSection</code> panel is mounted in the conversation detail with <code>domain="conversation"</code>, and a <code>relatedConversations</code> label is available','Partly available: labelled relations show, full grouping is not'],
+])}
+${H.note('','Why this matters','If all you need is to see labelled relations between conversations, that works <b>today</b>. What is missing is merging or grouping several conversations into one unit the way tickets do.')}
 
 ${H.h2('How these features are marked')}
 <p>In the documentation navigation, pages covering these features carry a <b>Soon</b> badge. Inside such a page there are no usage steps — only a short explanation of what is being prepared.</p>
@@ -6974,7 +7070,7 @@ ${H.rel(['changelog','chat-list','ticket-ringkasan','broadcast-ringkasan'])}
 `},
 
  'faq-troubleshooting': {
-  status:'dev', section:'lainnya', lang:'id',
+  status:'ok', section:'lainnya', lang:'id',
   title:{id:'FAQ & Troubleshooting', en:'FAQ & Troubleshooting'},
   html:`
 <p class="lead">Kumpulan masalah yang paling sering dilaporkan beserta penyebab dan jalan keluarnya, ditambah pertanyaan umum tentang cara kerja produk.</p>
@@ -6982,15 +7078,15 @@ ${H.meta(['Audiens: Semua peran','@@CHIP_ACUAN@@: 3 berkas sumber', chipVerified
 
 ${H.h2('Pesan tidak terkirim')}
 ${H.tbl(['Gejala','Penyebab','Yang dilakukan'], [
-  ['Ikon merah dengan opsi coba lagi','Pengiriman gagal di sisi channel','Sistem mencoba ulang otomatis tiga kali; setelah itu coba manual. Periksa status channel'],
+  ['Ikon merah dengan opsi coba lagi','Pengiriman gagal di sisi channel','Pesan ditandai gagal dan bisa dikirim ulang manual. Periksa status channel lebih dulu — mengirim ulang ke channel yang masih terputus hanya akan gagal lagi'],
   ['Muncul permintaan login ulang','Sesi WhatsApp Web terputus','Pindai QR lagi dari pengaturan channel'],
-  ['Pesan gagal di luar jendela waktu','Balasan melewati 24 jam sejak pesan terakhir pelanggan (WhatsApp API / Messenger)','Gunakan template yang disetujui'],
+  ['Pesan gagal di luar jendela waktu','Balasan melewati jendela layanan sejak pesan terakhir pelanggan','Gunakan template yang disetujui'],
   ['Kolom pesan nonaktif di grup','Grup khusus admin dan akun Anda bukan admin','Minta admin grup mengirim, atau ubah pengaturan grup'],
 ])}
 
 ${H.h2('QR tidak bisa dipindai')}
 ${H.tbl(['Gejala','Penyebab','Yang dilakukan'], [
-  ['Kode kedaluwarsa','Kode diperbarui tiap 30 detik','Pindai kode yang sedang tampil; sistem membuat kode baru otomatis'],
+  ['Kode kedaluwarsa','Setiap kode QR hanya berlaku sekitar <b>satu menit</b>, dan pembuatan kode diulang maksimal tiga kali','Pindai kode yang sedang tampil; kalau sudah lewat, mulai ulang proses penghubungan'],
   ['Tautan publik ditolak','Tautan sekali pakai dengan masa berlaku terbatas','Minta tautan baru'],
   ['Nomor sudah terdaftar','Nomor sama sudah ada di organisasi','Gunakan akun yang sudah ada, atau hapus yang lama lebih dulu'],
 ])}
@@ -7002,6 +7098,16 @@ ${H.tbl(['Penyebab umum','Perbaikan'], [
   ['Nama template tidak sesuai aturan','Gunakan huruf kecil, angka, dan garis bawah; 3–60 karakter'],
   ['Variabel dipakai berulang','Satu nama variabel hanya sekali di seluruh template'],
 ])}
+
+${H.h2('Jendela waktu menjawab pelanggan')}
+<p>Terverifikasi di kode: jendela layanan Meta sebenarnya <b>24 jam</b>, tetapi SatuInbox memakai <b>23 jam 45 menit</b> sebagai batas — sengaja diberi kelonggaran 15 menit supaya pesan yang Anda kirim <b>tidak</b> tiba di Meta setelah jendela benar-benar habis.</p>
+${H.tbl(['Platform yang terpengaruh','Berlaku'], [
+  ['WhatsApp API','Ya'],
+  ['Facebook Messenger','Ya'],
+  ['Instagram','Ya'],
+  ['WhatsApp Web','Tidak — memakai protokol WhatsApp biasa, bukan jendela layanan Meta'],
+])}
+${H.note('','Kenapa Anda melihat selisih','Balasan yang ditolak aplikasi padahal menurut Anda masih di bawah 24 jam biasanya karena kelonggaran 15 menit itu sudah terpakai. Jangan menunggu sampai menit terakhir.')}
 
 ${H.h2('SLA terlihat aneh')}
 ${H.tbl(['Gejala','Penjelasan'], [
@@ -7063,15 +7169,15 @@ ${H.meta(['Audience: all roles','@@CHIP_ACUAN@@: 3 source files', chipVerified()
 
 ${H.h2('Message not sent')}
 ${H.tbl(['Symptom','Cause','What to do'], [
-  ['Red icon with a retry option','Delivery failed on the channel side','The system retries automatically three times; after that retry manually. Check the channel status'],
+  ['An error icon with a retry option','Delivery failed on the channel side','The message is marked failed and can be resent manually. Check the channel status first — resending into a channel that is still disconnected will only fail again'],
   ['A re-login prompt appears','The WhatsApp Web session dropped','Scan the QR code again from channel settings'],
-  ['The message fails outside the time window','The reply is past 24 hours since the customer last message (WhatsApp API / Messenger)','Use an approved template'],
+  ['The message fails outside the time window','The reply is past the service window since the customer last message','Use an approved template'],
   ['The message field is disabled in a group','The group is admin-only and your account is not an admin','Ask a group admin to send, or change the group settings'],
 ])}
 
 ${H.h2('The QR code will not scan')}
 ${H.tbl(['Symptom','Cause','What to do'], [
-  ['The code expires','The code refreshes every 30 seconds','Scan the code currently on screen; the system generates a new one automatically'],
+  ['The code expires','Each QR code is valid for about <b>one minute</b>, and the code is regenerated at most three times','Scan the code currently on screen; if it has passed, restart the connection process'],
   ['The public link is rejected','A single-use link with a limited lifetime','Request a new link'],
   ['The number is already registered','The same number already exists in the organization','Use the existing account, or remove the old one first'],
 ])}
@@ -7083,6 +7189,16 @@ ${H.tbl(['Common cause','Fix'], [
   ['The template name breaks the rules','Use lowercase letters, digits, and underscores; 3–60 characters'],
   ['A variable is reused','One variable name only once across the whole template'],
 ])}
+
+${H.h2('The window for replying to customers')}
+<p>Verified in the code: Meta's service window is really <b>24 hours</b>, but SatuInbox uses <b>23 hours 45 minutes</b> as its boundary — a deliberate 15-minute buffer so a message you send does <b>not</b> reach Meta after the window has truly closed.</p>
+${H.tbl(['Platform affected','Applies'], [
+  ['WhatsApp API','Yes'],
+  ['Facebook Messenger','Yes'],
+  ['Instagram','Yes'],
+  ['WhatsApp Web','No — it uses the ordinary WhatsApp protocol, not the Meta service window'],
+])}
+${H.note('','Why you see a discrepancy','A reply the app rejects while you believe you are still under 24 hours is usually because that 15-minute buffer is already spent. Do not wait until the last minute.')}
 
 ${H.h2('The SLA looks wrong')}
 ${H.tbl(['Symptom','Explanation'], [

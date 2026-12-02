@@ -1,6 +1,6 @@
 # Email, Instagram, Messenger
 
-> Channels · dev · `email-ig-messenger`
+> Channels · ok · `email-ig-messenger`
 
 Besides WhatsApp and Livechat, SatuInbox receives messages from Email (IMAP/SMTP), Instagram DM, and Facebook Messenger. All of them land in the same Inbox.
 
@@ -8,6 +8,21 @@ Audience: Admins · Based on: 4 source files · Not verified against dev-app · 
 ## What Email, Instagram, and Messenger are
 
 Three non-WhatsApp channels that land in the same Inbox. Each has its own connection method and sending limits, so they are covered separately on this page.
+
+## Where these channels are configured
+
+Verified against dev-app: WhatsApp API and WhatsApp Web each have their own page, but **Email, Instagram, Messenger, and Widget are all configured from one page**: **Settings → Channels → Channel add-ons**. Opening a separate address such as `/settings/channels/instagram` or `/settings/channels/email` returns **404**.
+
+| Channel | Visible action |
+| --- | --- |
+| WhatsApp API | A Connect button in its own section |
+| WhatsApp Web | A Connect Account button |
+| Email | Connect Account; an existing account can be Activate Mailbox or Disconnect |
+| Instagram | A Connect Account button |
+| Facebook Messenger | A Connect Account button |
+| Widget | A Connect Account button |
+
+> **When a channel shows "No Data"** — That means no account is connected for that channel yet, not that the channel is unavailable. The **Connect Account** button is still there in that section.
 
 ## Email (IMAP/SMTP)
 
@@ -63,6 +78,8 @@ The permissions requested cover messages and comments on that account; if permis
 ## TikTok
 
 > **Soon** — The TikTok integration is still in research and is not yet a channel you can connect.
+
+**Verified:** the word "tiktok" appears nowhere in the application UI code, and TikTok is not listed on the **Channel add-ons** page. There is no trace of it yet — it is not merely hidden.
 
 ## Possible messages
 

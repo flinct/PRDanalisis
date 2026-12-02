@@ -10,9 +10,9 @@ Dihasilkan otomatis dari `prototypes/new prototype satuinbox/2026-11-17-docs-sit
 
 | Halaman | Status |
 | --- | --- |
-| [Pengenalan SatuInbox](pengenalan.md) | Draf |
-| [Quick Start](quick-start.md) | Draf |
-| [Konsep & Istilah](konsep-istilah.md) | Draf |
+| [Pengenalan SatuInbox](pengenalan.md) | ok |
+| [Quick Start](quick-start.md) | ok |
+| [Konsep & Istilah](konsep-istilah.md) | ok |
 | [Peran & Hak Akses](peran-akses.md) | ok |
 
 ## Inbox & Percakapan
@@ -30,11 +30,11 @@ Dihasilkan otomatis dari `prototypes/new prototype satuinbox/2026-11-17-docs-sit
 
 | Halaman | Status |
 | --- | --- |
-| [Ringkasan Channel](channel-ringkasan.md) | Draf |
+| [Ringkasan Channel](channel-ringkasan.md) | ok |
 | [WhatsApp Web (QR)](wa-web.md) | ok |
-| [WhatsApp API](wa-api.md) | Draf |
+| [WhatsApp API](wa-api.md) | ok |
 | [Livechat Widget](livechat-widget.md) | ok |
-| [Email, Instagram, Messenger](email-ig-messenger.md) | Draf |
+| [Email, Instagram, Messenger](email-ig-messenger.md) | ok |
 
 ## Ticket
 
@@ -86,15 +86,15 @@ Dihasilkan otomatis dari `prototypes/new prototype satuinbox/2026-11-17-docs-sit
 
 | Halaman | Status |
 | --- | --- |
-| [Ringkasan Developer](overview.md) | Draf |
-| [Open API & API Key](open-api.md) | Draf |
+| [Ringkasan Developer](overview.md) | ok |
+| [Open API & API Key](open-api.md) | ok |
 | [Webhook: Status Ticket](webhook-ticket.md) | ok |
-| [Webhook: Transkrip Livechat](webhook-transkrip.md) | Draf |
+| [Webhook: Transkrip Livechat](webhook-transkrip.md) | ok |
 
 ## Lainnya
 
 | Halaman | Status |
 | --- | --- |
-| [Segera Hadir](coming-soon.md) | Draf |
-| [FAQ & Troubleshooting](faq-troubleshooting.md) | Draf |
-| [Catatan Rilis](changelog.md) | Draf |
+| [Segera Hadir](coming-soon.md) | ok |
+| [FAQ & Troubleshooting](faq-troubleshooting.md) | ok |
+| [Catatan Rilis](changelog.md) | ok |

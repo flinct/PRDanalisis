@@ -1,6 +1,6 @@
 # Channels Overview
 
-> Channels · dev · `channel-ringkasan`
+> Channels · ok · `channel-ringkasan`
 
 A Channel is a kind of message route; an Account Channel is a concrete account inside it. One organization can have several channels at once, and each account can sit in a different Team Inbox.
 

@@ -1,6 +1,6 @@
 # Open API & API Key
 
-> Developer · dev · `open-api`
+> Developer · ok · `open-api`
 
 Open API memungkinkan sistem luar mencari, membaca, dan memperbarui data Inbox tanpa membuka aplikasi. Semua akses memakai API key yang dibuat dari pengaturan organisasi.
 
@@ -56,6 +56,8 @@ Setiap permintaan Open API tercatat, sehingga masalah integrasi bisa ditelusuri 
 | Correlation ID | Penanda untuk mencocokkan dengan log di sisi Anda |
 
 Log punya masa simpan terbatas (TTL) — data lama dibersihkan otomatis, jadi unduh yang Anda butuhkan untuk audit jangka panjang.
+
+**Terverifikasi di kode backend:** koleksi log Open API memang memakai **TTL index** (`expireAfterSeconds`) sehingga baris lama dihapus otomatis oleh MongoDB. Header yang dibaca `x-api-key`, dan correlation ID diambil dari header `x-correlation-id`.
 
 ## Batasan laju dan kegagalan
 - Permintaan melewati batas ditolak dengan kode kesalahan, bukan diantrikan diam-diam.

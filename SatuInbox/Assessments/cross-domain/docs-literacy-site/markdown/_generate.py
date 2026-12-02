@@ -19,8 +19,18 @@ from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
-HTML = os.path.join(REPO, "prototypes", "new prototype satuinbox",
-                    "2026-11-17-docs-site-satuinbox.html")
+
+# The script may live either at <repo>/Assessments/... or under a nested
+# project folder such as <repo>/SatuInbox/Assessments/... . Probe both
+# layouts instead of assuming a fixed depth, so moving the folder does not
+# silently break regeneration.
+_CANDIDATES = [
+    os.path.join(REPO, "prototypes", "new prototype satuinbox",
+                 "2026-11-17-docs-site-satuinbox.html"),
+    os.path.abspath(os.path.join(REPO, "..", "prototypes", "new prototype satuinbox",
+                                 "2026-11-17-docs-site-satuinbox.html")),
+]
+HTML = next((c for c in _CANDIDATES if os.path.exists(c)), _CANDIDATES[0])
 OUT = HERE
 
 if not os.path.exists(HTML):

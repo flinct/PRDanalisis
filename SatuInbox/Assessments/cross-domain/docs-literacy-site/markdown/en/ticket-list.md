@@ -124,7 +124,7 @@ The queue is ordered with already-overdue tickets first, then the oldest. The KP
 `text
 
 `Ticket ID Title Client Channel SLA Status `
-**#0412**` — Needs response `  "Package not received" Budi S. WA **-12 min** In Progress
+**#0412**` — Needs response `  "Package not received" Budi S. WA ** In Progress
 **#0411** "Change delivery address" Siti R. IG 1 h 20 min Waiting
 **#0409** "Refund received" Toko Jaya Email — Resolved
 `

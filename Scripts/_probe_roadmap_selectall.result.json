@@ -1,0 +1,61 @@
+[
+  {
+    "ok": true,
+    "name": "login + app boot"
+  },
+  {
+    "ok": true,
+    "name": "tombol 'Pilih semua' ada di toolbar All View",
+    "detail": "count=1"
+  },
+  {
+    "ok": false,
+    "name": "row roadmap ter-render",
+    "detail": "rows=0 sections=[] checkbox=0"
+  },
+  {
+    "ok": false,
+    "name": "Pilih semua → SEMUA checkbox row tercentang (bukan hanya yang belum diestimasi)",
+    "detail": "checked=0/0"
+  },
+  {
+    "ok": true,
+    "name": "semua checkbox section ikut ON",
+    "detail": "sectOn=0/0 indeterminate=0"
+  },
+  {
+    "ok": false,
+    "name": "label toolbar menghitung selection",
+    "detail": "☐ Pilih semua"
+  },
+  {
+    "ok": false,
+    "name": "label Bulk Estimate jujur (N perlu · M sudah ada)",
+    "detail": null
+  },
+  {
+    "ok": false,
+    "name": "Bulk Kategori aktif untuk semua selected",
+    "detail": null
+  },
+  {
+    "ok": false,
+    "name": "parsing angka 'perlu' berhasil",
+    "detail": "perlu=null sudah=null parent=null"
+  },
+  {
+    "ok": true,
+    "name": "Month View: header kolom # punya checkbox select-all",
+    "detail": "title=\"Pilih semua 0 task di tampilan ini — 0 perlu\""
+  },
+  {
+    "ok": false,
+    "name": "Month View select-all mencentang semua row",
+    "detail": "checked=0/0 est=\"null\""
+  },
+  {
+    "ok": true,
+    "name": "tidak ada JS error di console",
+    "detail": "clean"
+  }
+]

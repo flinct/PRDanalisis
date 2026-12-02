@@ -17,12 +17,12 @@ Terverifikasi di dev-app: empat tab berikut, dengan tombol simpan berlabel **Sim
 | --- | --- |
 | Penampilan | Panel: Pesan Selamat Datang, Pesan Ucapan, Pesan Perkenalan, Pesan Away Mode, Tema & Merek Widget, Preferensi Lainnya, Transkrip Email — plus pratinjau widget di sisi kanan |
 | Form Widget | Form Default (Nama/Email/Telepon) dan Form Kustom, dengan tombol Tambah Field Baru bertipe Text atau Number |
-| Akun Widget | Daftar akun widget dengan topik dan sub topik |
+| Akun Widget | Tabel akun widget dengan kolom Nama tampilan, Topik, Sub topik, Status; ada tombol Akun baru dan aksi Edit per baris |
 | Instalasi | Potongan kode dan tombol salin |
 
 ## Mengaktifkan dan menampilkan widget
 1. Buka **Pengaturan → Widget**.
-1. Di tab **Penampilan**, aktifkan **Enable Widget Live Chat**. Selama nonaktif, widget tidak tampil di website dan pengunjung tidak bisa memulai chat.
+1. Di tab **Penampilan**, atur pesan dan tema widget. Setelah selesai, tekan **Simpan & Aktifkan** — tombol inilah yang mengaktifkan widget. Selama belum disimpan dan diaktifkan, widget tidak tampil di website.
 1. Isi **Greeting message** dan **Introduction message**. Pratinjau di sisi kanan berubah langsung saat Anda mengetik.
 1. Atur **Tema & Merek Widget**: bentuk launcher (Default atau With title), tipe launcher (Ikon atau Gambar), warna tema, dan logo tajuk.
 1. Aktifkan preferensi bila perlu: suara pesan masuk dan **Whitelabel widget** (menghilangkan merek Satuinbox).

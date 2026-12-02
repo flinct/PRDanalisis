@@ -1,6 +1,6 @@
 # FAQ & Troubleshooting
 
-> Lainnya · dev · `faq-troubleshooting`
+> Lainnya · ok · `faq-troubleshooting`
 
 Kumpulan masalah yang paling sering dilaporkan beserta penyebab dan jalan keluarnya, ditambah pertanyaan umum tentang cara kerja produk.
 
@@ -9,16 +9,16 @@ Audiens: Semua peran · Acuan: 3 berkas sumber · Belum diverifikasi dev-app · 
 
 | Gejala | Penyebab | Yang dilakukan |
 | --- | --- | --- |
-| Ikon merah dengan opsi coba lagi | Pengiriman gagal di sisi channel | Sistem mencoba ulang otomatis tiga kali; setelah itu coba manual. Periksa status channel |
+| Ikon merah dengan opsi coba lagi | Pengiriman gagal di sisi channel | Pesan ditandai gagal dan bisa dikirim ulang manual. Periksa status channel lebih dulu — mengirim ulang ke channel yang masih terputus hanya akan gagal lagi |
 | Muncul permintaan login ulang | Sesi WhatsApp Web terputus | Pindai QR lagi dari pengaturan channel |
-| Pesan gagal di luar jendela waktu | Balasan melewati 24 jam sejak pesan terakhir pelanggan (WhatsApp API / Messenger) | Gunakan template yang disetujui |
+| Pesan gagal di luar jendela waktu | Balasan melewati jendela layanan sejak pesan terakhir pelanggan | Gunakan template yang disetujui |
 | Kolom pesan nonaktif di grup | Grup khusus admin dan akun Anda bukan admin | Minta admin grup mengirim, atau ubah pengaturan grup |
 
 ## QR tidak bisa dipindai
 
 | Gejala | Penyebab | Yang dilakukan |
 | --- | --- | --- |
-| Kode kedaluwarsa | Kode diperbarui tiap 30 detik | Pindai kode yang sedang tampil; sistem membuat kode baru otomatis |
+| Kode kedaluwarsa | Setiap kode QR hanya berlaku sekitar satu menit, dan pembuatan kode diulang maksimal tiga kali | Pindai kode yang sedang tampil; kalau sudah lewat, mulai ulang proses penghubungan |
 | Tautan publik ditolak | Tautan sekali pakai dengan masa berlaku terbatas | Minta tautan baru |
 | Nomor sudah terdaftar | Nomor sama sudah ada di organisasi | Gunakan akun yang sudah ada, atau hapus yang lama lebih dulu |
 
@@ -30,6 +30,19 @@ Audiens: Semua peran · Acuan: 3 berkas sumber · Belum diverifikasi dev-app · 
 | Variabel tidak wajar di awal/akhir pesan | Letakkan variabel di tengah kalimat |
 | Nama template tidak sesuai aturan | Gunakan huruf kecil, angka, dan garis bawah; 3–60 karakter |
 | Variabel dipakai berulang | Satu nama variabel hanya sekali di seluruh template |
+
+## Jendela waktu menjawab pelanggan
+
+Terverifikasi di kode: jendela layanan Meta sebenarnya **24 jam**, tetapi SatuInbox memakai **23 jam 45 menit** sebagai batas — sengaja diberi kelonggaran 15 menit supaya pesan yang Anda kirim **tidak** tiba di Meta setelah jendela benar-benar habis.
+
+| Platform yang terpengaruh | Berlaku |
+| --- | --- |
+| WhatsApp API | Ya |
+| Facebook Messenger | Ya |
+| Instagram | Ya |
+| WhatsApp Web | Tidak — memakai protokol WhatsApp biasa, bukan jendela layanan Meta |
+
+> **Kenapa Anda melihat selisih** — Balasan yang ditolak aplikasi padahal menurut Anda masih di bawah 24 jam biasanya karena kelonggaran 15 menit itu sudah terpakai. Jangan menunggu sampai menit terakhir.
 
 ## SLA terlihat aneh
 

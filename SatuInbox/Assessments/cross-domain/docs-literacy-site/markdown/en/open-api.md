@@ -1,6 +1,6 @@
 # Open API & API Key
 
-> Developer · dev · `open-api`
+> Developer · ok · `open-api`
 
 The Open API lets outside systems search, read, and update Inbox data without opening the app. Every access uses an API key created from organization settings.
 
@@ -56,6 +56,8 @@ Every Open API request is recorded, so integration problems can be traced withou
 | Correlation ID | A marker to match against logs on your side |
 
 Logs have a limited retention period (TTL) — older data is cleaned up automatically, so download what you need for long-term audit.
+
+**Verified in the backend code:** the Open API log collection does use a **TTL index** (`expireAfterSeconds`), so old rows are deleted automatically by MongoDB. The header read is `x-api-key`, and the correlation ID comes from the `x-correlation-id` header.
 
 ## Rate limits and failures
 - Requests over the limit are rejected with an error code, not quietly queued.

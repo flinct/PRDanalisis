@@ -10,9 +10,9 @@ Generated from `prototypes/new prototype satuinbox/2026-11-17-docs-site-satuinbo
 
 | Page | Status |
 | --- | --- |
-| [Introduction](pengenalan.md) | Draft |
-| [Quick Start](quick-start.md) | Draft |
-| [Concepts & Terms](konsep-istilah.md) | Draft |
+| [Introduction](pengenalan.md) | ok |
+| [Quick Start](quick-start.md) | ok |
+| [Concepts & Terms](konsep-istilah.md) | ok |
 | [Roles & Access](peran-akses.md) | ok |
 
 ## Inbox & Conversations
@@ -30,11 +30,11 @@ Generated from `prototypes/new prototype satuinbox/2026-11-17-docs-site-satuinbo
 
 | Page | Status |
 | --- | --- |
-| [Channels Overview](channel-ringkasan.md) | Draft |
+| [Channels Overview](channel-ringkasan.md) | ok |
 | [WhatsApp Web (QR)](wa-web.md) | ok |
-| [WhatsApp API](wa-api.md) | Draft |
+| [WhatsApp API](wa-api.md) | ok |
 | [Livechat Widget](livechat-widget.md) | ok |
-| [Email, Instagram, Messenger](email-ig-messenger.md) | Draft |
+| [Email, Instagram, Messenger](email-ig-messenger.md) | ok |
 
 ## Tickets
 
@@ -86,15 +86,15 @@ Generated from `prototypes/new prototype satuinbox/2026-11-17-docs-site-satuinbo
 
 | Page | Status |
 | --- | --- |
-| [Developer Overview](overview.md) | Draft |
-| [Open API & API Key](open-api.md) | Draft |
+| [Developer Overview](overview.md) | ok |
+| [Open API & API Key](open-api.md) | ok |
 | [Webhook: Ticket Status](webhook-ticket.md) | ok |
-| [Webhook: Livechat Transcript](webhook-transkrip.md) | Draft |
+| [Webhook: Livechat Transcript](webhook-transkrip.md) | ok |
 
 ## More
 
 | Page | Status |
 | --- | --- |
-| [Coming Soon](coming-soon.md) | Draft |
-| [FAQ & Troubleshooting](faq-troubleshooting.md) | Draft |
-| [Changelog](changelog.md) | Draft |
+| [Coming Soon](coming-soon.md) | ok |
+| [FAQ & Troubleshooting](faq-troubleshooting.md) | ok |
+| [Changelog](changelog.md) | ok |

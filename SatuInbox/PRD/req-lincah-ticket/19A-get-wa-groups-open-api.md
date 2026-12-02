@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| **WP** | TBD |
+| **WP** | **5784** |
 | **Epic** | 4625 |
 | **Product Manager** | Dany Christian |
 | **Engineering Lead** | Naftal Yunior |
 | **Priority** | P0 (enabler 6A — blocking WA Group Broadcast) |
-| **Target** | prod-2.8.4 |
+| **Target** | prod-2.8.5 |
 | **Status** | **Draft — pending lock (OQ-19a, OQ-19b)** |
 | **Mode** | Standard PRD (additive read-only endpoint) |
 | **Iteration** | 1 (Core First Mile — prasyarat 6A) |

@@ -1,6 +1,6 @@
 # WhatsApp API
 
-> Channel · dev · `wa-api`
+> Channel · ok · `wa-api`
 
 WhatsApp API adalah jalur resmi Meta (WhatsApp Business Platform). Nomor terhubung lewat OAuth Meta, bukan pemindaian QR. Konsekuensinya berbeda sejak langkah pertama: status verifikasi bisnis menentukan berapa nomor yang boleh terhubung, dan setiap pesan keluar tunduk pada aturan template.
 
@@ -36,6 +36,10 @@ Karena jendela 24 jam berlaku, tim yang terbiasa membalas bebas di WhatsApp Web 
 > **Kalau OAuth dibatalkan** — Tidak ada baris yang dibuat dan tidak ada tagihan. Proses bisa diulang kapan saja tanpa efek samping.
 
 ## Melihat dan mengelola akun
+
+Terverifikasi di dev-app: halaman ini punya dua tab — **Akun** dan **Umum** — serta tombol **Akun baru**. Empat kartu angka di atas tabel: **Total akun**, **Akun terhubung**, **Akun terputus**, **Total outbound**.
+
+> **Bug label yang masih terbuka** — Saat saya periksa, judul tiga kolom tabel tampil sebagai kunci terjemahan mentah — `settings.whatsappApi.table.displayName`, `settings.whatsappApi.table.connectionStatus`, `settings.whatsappApi.table.phoneNumber` — bukan teks Indonesia. Datanya sendiri benar (nama, status, nomor). Kalau Anda melihat hal yang sama, itu bug terjemahan di aplikasi, bukan kesalahan setup Anda.
 
 | Kolom | Isi |
 | --- | --- |

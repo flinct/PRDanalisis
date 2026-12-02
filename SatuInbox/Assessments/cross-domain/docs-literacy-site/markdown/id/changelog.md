@@ -1,14 +1,25 @@
 # Catatan Rilis
 
-> Lainnya · dev · `changelog`
+> Lainnya · ok · `changelog`
 
 Ringkasan perubahan yang terasa langsung oleh pengguna, dari rilis terbaru ke terlama. Catatan ini hanya memuat fitur dan perbaikan, bukan detail teknis internal.
 
-Acuan: 1 berkas sumber · Versi terakhir didokumentasikan: v2.8.3 · Belum diverifikasi dev-app · Ditulis 25 Nov 2026
+Acuan: 7 berkas sumber · Versi terakhir didokumentasikan: v2.8.4 · Belum diverifikasi dev-app · Ditulis 25 Nov 2026
+## v2.8.4
+- **Alur baru Akun & Langganan** — pendaftaran pemilik akun berbasis email (verifikasi dulu, baru lengkapi profil), undang anggota tim, katalog paket Basic/Pro/Business plus Custom, pembayaran lewat widget, dan aturan masa aktif (saat habis hanya pemilik yang bisa login).
+- **Notifikasi lebih lengkap** — penerima dan channel notifikasi diperluas.
+- **Export: tombol Basic vs Advanced** — tombol export dipisah menjadi Basic (export lama) dan Advanced (pilih kolom & filter sendiri).
+- **Custom attribute jadi kolom sendiri di export** — tidak lagi digabung menjadi satu kolom.
+- **Statistik MUV mencakup grup WhatsApp** — pengirim dari grup ikut dihitung sebagai client unik.
+- **Status "nomor dikeluarkan dari grup"** — ditandai jelas, dan pengiriman ke grup tidak lagi gagal diam-diam.
+- **Group chat di aplikasi Mobile.**
+- **Halaman SuperAdmin untuk kelola company** — daftar, cari, dan persetujuan onboarding.
+- Perbaikan: navigasi setelah "reply privately", advance export broadcast untuk Supervisor tidak lagi kosong, daftar mention tidak lagi kosong, field Lengkapi Profil tidak hilang setelah verifikasi email.
+
 ## v2.8.3
 - **Export laporan offline tingkat lanjut** — tiga tab: Export (template standar), Advance Export (pilih kolom dan filter sendiri), dan SAP Report (preset premium).
 - **Export broadcast per penerima dan per kampanye** — dua tingkat rincian, lengkap dengan filter channel, status, dan pembuat.
-- **Pelanggan unik per channel (bulanan)** — menghitung jumlah pelanggan unik yang masuk tiap channel, per bulan.
+- **Jumlah client unik per channel (MUV)** — menghitung jumlah client unik yang masuk tiap channel, per bulan. Istilah di aplikasi: **MUV**, bukan "pelanggan unik".
 - **Cari chat di dalam percakapan** — mencari isi chat di dalam room berdasarkan kata kunci.
 - **Loncat ke pesan belum terbaca** — membuka chat langsung menuju pesan belum-terbaca pertama.
 - **Loncat ke pesan yang men-tag Anda** — navigasi langsung ke balon chat tempat mention berada.

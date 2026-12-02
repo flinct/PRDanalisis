@@ -1,6 +1,6 @@
 # Email, Instagram, Messenger
 
-> Channel · dev · `email-ig-messenger`
+> Channel · ok · `email-ig-messenger`
 
 Selain WhatsApp dan Livechat, SatuInbox menerima pesan dari Email (IMAP/SMTP), Instagram DM, dan Facebook Messenger. Semuanya masuk ke Inbox yang sama.
 
@@ -8,6 +8,21 @@ Audiens: Admin · Acuan: 4 berkas sumber · Belum diverifikasi dev-app · Dituli
 ## Apa itu Email, Instagram, dan Messenger
 
 Tiga channel non-WhatsApp yang masuk ke Inbox yang sama. Masing-masing punya cara menghubungkan dan batasan pengiriman sendiri, jadi dibahas terpisah di halaman ini.
+
+## Di mana channel ini diatur
+
+Terverifikasi di dev-app: WhatsApp API dan WhatsApp Web masing-masing punya halaman sendiri, tetapi **Email, Instagram, Messenger, dan Widget semuanya diatur dari satu halaman**: **Pengaturan → Saluran → Add-ons channel**. Membuka alamat terpisah seperti `/settings/channels/instagram` atau `/settings/channels/email` menghasilkan **404**.
+
+| Channel | Aksi yang terlihat |
+| --- | --- |
+| WhatsApp API | Tombol Hubungkan pada bagiannya |
+| WhatsApp Web | Tombol Hubungkan Akun |
+| Email | Hubungkan Akun; akun yang ada bisa Aktifkan Mailbox atau Putuskan |
+| Instagram | Tombol Hubungkan Akun |
+| Facebook Messenger | Tombol Hubungkan Akun |
+| Widget | Tombol Hubungkan Akun |
+
+> **Kalau sebuah channel menampilkan "Tidak Ada Data"** — Itu berarti belum ada akun terhubung untuk channel tersebut, bukan berarti channel-nya tidak tersedia. Tombol **Hubungkan Akun** tetap ada di bagian itu.
 
 ## Email (IMAP/SMTP)
 
@@ -63,6 +78,8 @@ Izin yang diminta mencakup akses pesan dan komentar pada akun tersebut; kalau iz
 ## TikTok
 
 > **Segera** — Integrasi TikTok masih dalam tahap riset dan belum menjadi channel yang bisa dihubungkan.
+
+**Terverifikasi:** kata "tiktok" tidak muncul sama sekali di kode antarmuka aplikasi, dan TikTok tidak terdaftar di halaman **Add-ons channel**. Jadi belum ada jejaknya, bukan sekadar disembunyikan.
 
 ## Pesan yang mungkin muncul
 

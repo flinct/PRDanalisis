@@ -1,6 +1,6 @@
 # Ringkasan Developer
 
-> Developer · dev · `overview`
+> Developer · ok · `overview`
 
 Bagian Developer menjelaskan dua cara menyambungkan sistem Anda sendiri ke SatuInbox: **Open API** untuk membaca dan mengubah data, dan **Webhook** untuk menerima kabar saat sesuatu terjadi.
 
@@ -39,18 +39,23 @@ Semua permintaan Open API memakai **API key** yang dibuat dari pengaturan organi
 
 Kunci dikirim di header permintaan. Jangan pernah menaruhnya di query string: URL ikut tercatat di log server, proxy, dan riwayat browser.
 
+**Terverifikasi di kode backend:** nama header yang dibaca adalah `x-api-key` (guard `api-key.guard.ts`). Kunci dicari di cache lebih dulu, lalu divalidasi ke layanan autentikasi — jadi permintaan dengan kunci tidak dikenal ditolak sebelum menyentuh logika bisnis.
+
+Untuk penelusuran antar sistem, backend membaca header `x-correlation-id` bila Anda mengirimkannya.
+
 ## Tiga hal yang perlu disiapkan sebelum produksi
 1. Buat API key dan simpan di secret manager, bukan di repositori.
 1. Siapkan endpoint penerima webhook yang membalas 2xx dengan cepat, lalu validasi tanda tangannya.
 1. Siapkan penanganan kegagalan: retry dari pihak SatuInbox berarti endpoint Anda harus tahan menerima event yang sama dua kali.
 
 ## Batas dan tanggung jawab
+ —
 
 | Aspek | Ketentuan |
 | --- | --- |
 | Autentikasi | API key; kunci berbeda untuk lingkungan berbeda |
 | Batasan laju | Diberlakukan per kunci; permintaan berlebih ditolak, bukan diantrikan |
-| Audit | Permintaan Open API tercatat: method, path, status, durasi, dan correlation ID |
+| Audit | Permintaan Open API tercatat: method, path, status, durasi, dan correlation ID — terverifikasi di open-api-log.interceptor.ts |
 | Data sensitif | Field yang ditandai sensitif dikembalikan dalam bentuk tersamar untuk kredensial berhak terbatas |
 | Penyimpanan log | Log punya masa simpan terbatas; unduh yang dibutuhkan untuk audit jangka panjang |
 

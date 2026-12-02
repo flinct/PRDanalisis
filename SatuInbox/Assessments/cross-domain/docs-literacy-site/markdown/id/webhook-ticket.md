@@ -69,7 +69,16 @@ Pengiriman ulang memakai `messageId` yang sama, jadi jadikan nilai itu sebagai k
 | Balasan non-2xx | Dicoba ulang — termasuk 4xx, karena bisa jadi gangguan sesaat |
 | Semua percobaan habis | Ditandai gagal dan dicatat di delivery log, tanpa memengaruhi percakapan |
 
-Jumlah percobaan bawaan lima kali. Kegagalan webhook **tidak** menghentikan pemrosesan pesan di SatuInbox — pesan tetap masuk Inbox normal.
+Kegagalan webhook **tidak** menghentikan pemrosesan pesan di SatuInbox — pesan tetap masuk Inbox normal.
+
+**Terverifikasi di kode backend:** jumlah percobaan berbeda menurut jenis webhook, karena keduanya memakai konfigurasi terpisah.
+
+| Jenis webhook | Percobaan | Timeout per percobaan | Jeda antar percobaan |
+| --- | --- | --- | --- |
+| Webhook pesan masuk | 5 kali | 10 detik | 1 detik → 5 detik → 30 detik → 2 menit |
+| Webhook transkrip livechat | 3 kali | 5 detik | 5 detik, berlipat naik tiap percobaan |
+
+> **Kalau Anda mengira semuanya lima kali** — Angka lima hanya berlaku untuk webhook pesan masuk. Webhook transkrip berhenti lebih cepat — tiga percobaan — sehingga endpoint transkrip perlu merespons lebih sigap.
 
 ## Mematikan webhook
 

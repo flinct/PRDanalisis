@@ -1,6 +1,6 @@
 # Webhook: Livechat Transcript
 
-> Developer · dev · `webhook-transkrip`
+> Developer · ok · `webhook-transkrip`
 
 When a Livechat conversation closes, SatuInbox can send its transcript as an email. There are two delivery options: through a webhook to your system, or directly by SatuInbox.
 
@@ -9,17 +9,22 @@ Audience: Developers · Admins · Based on: 3 source files · Not verified again
 
 A Livechat conversation transcript can be sent to your system as a webhook, or sent directly by SatuInbox as an email. This page explains the difference and when to use which.
 
-## Three delivery modes per organization
+## Two independent paths, not three modes
 
-| Mode | Behaviour |
-| --- | --- |
-| webhook | SatuInbox sends a payload to your URL; you send the email to the customer (default) |
-| email | SatuInbox sends the transcript email directly to the customer using the connected mailbox |
-| both | Both run, and each stands on its own — a failure on one path does not block the other |
+> **Correction after reading the code** — There is no `webhook` / `email` / `both` mode switch in the application. What exists is **two separate switches**, and both can be on at the same time.
+
+| Path | Where it is configured | How to turn it on | Default |
+| --- | --- | --- | --- |
+| Transcript webhook | Settings → Developer → Webhook, the Livechat Transcript Webhook card | Fill in the Endpoint URL, then flip the status switch | Off |
+| Transcript email | Settings → Widget → Appearance tab, the Email Transcript section | The emailTranscriptEnabled switch | Off |
+
+They do not lock each other: turning the webhook on does not turn email off, and vice versa. If one path fails, the other keeps running.
+
+> **What you actually need to decide** — If you want customers to receive the transcript by email, turn the email path on in Widget Settings — **filling in a webhook URL alone sends no email at all**. This is the most common source of confusion.
 
 ## When it is sent
 
-Triggered when a Livechat conversation closes. The transcript content is prepared first, then sent according to the active mode.
+Triggered when a Livechat conversation closes. The transcript content is prepared first, then delivered over whichever path is on — webhook, email, or both.
 
 ## Payload contents
 
@@ -32,15 +37,15 @@ Triggered when a Livechat conversation closes. The transcript content is prepare
 
 The payload is built to be used directly: your system does not need to reassemble the email, just forward it. A conversation marker is included so deliveries for the same conversation can be recognized.
 
-## Choosing the direct email mode
+## Turning on transcript email
 
-The **email** and **both** modes require an already-connected mailbox as the sender. If there is no active mailbox yet, choosing these modes is blocked with a prerequisite message — because a transcript must not be sent from a generic sender address.
+The email path requires an already-connected mailbox as the sender. If there is no active mailbox yet, connect one first in **Channel add-ons** — a transcript must not be sent from a generic sender address.
 
 The sender and reply-to addresses use your organization mailbox address, not a SatuInbox address.
 
 ## When the customer has no email
 
-In **email** mode, if the customer email is unavailable, the email is not sent and the incident is recorded as "skipped" in the audit — not treated as an error that needs retrying.
+If the customer email is unavailable, the email is not sent and the incident is recorded as "skipped" in the audit — not treated as an error that needs retrying.
 
 ## Failures and audit
 
@@ -48,7 +53,7 @@ In **email** mode, if the customer email is unavailable, the email is not sent a
 | --- | --- |
 | Email succeeded | Organization, mode, sender account, recipient, status |
 | Email failed | Same as above, plus the failure reason |
-| Both mode | The webhook result and the email result are recorded separately |
+| Both paths on | The webhook result and the email result are recorded separately |
 
 ## Public transcript
 

@@ -17,12 +17,12 @@ Verified against dev-app: the four tabs below, with the save button labelled **S
 | --- | --- |
 | Appearance | Panels: Welcome Message, Greeting Message, Introduction Message, Away Mode Message, Theme & Widget Branding, Other Preferences, Email Transcript — plus a live widget preview on the right |
 | Widget Form | A Default Form (Name/Email/Phone) and Custom Forms, with an Add New Field button of type Text or Number |
-| Widget Account | Widget account list with topics and sub-topics |
+| Widget Account | A widget account table with the columns Display name, Topic, Sub topic, Status; a New account button and an Edit action per row |
 | Installation | The code snippet and a copy button |
 
 ## Enabling and displaying the widget
 1. Open **Settings → Widget**.
-1. On the **Appearance** tab, enable **Enable Widget Live Chat**. While it is off, the widget does not show on the website and visitors cannot start a chat.
+1. On the **Appearance** tab, set the widget messages and theme. When you are done, press **Save & Activate** — that button is what activates the widget. Until it is saved and activated, the widget does not show on the website.
 1. Fill in the **Greeting message** and **Introduction message**. The preview on the right updates as you type.
 1. Configure **Widget Theme & Branding**: launcher shape (Default or With title), launcher type (Icon or Image), theme color, and header logo.
 1. Enable preferences if needed: incoming message sound and **Whitelabel widget** (removes the Satuinbox branding).
