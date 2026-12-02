@@ -442,6 +442,8 @@
     <script type="text/babel" src="./modules/ui-overview.js"></script>
     <script type="text/babel" src="./modules/ui-roadmap.js"></script>
     <script type="text/babel" src="./modules/ui-planner.js"></script>
+    <!-- status stage: satu sumber grouping status untuk Tracker + Presentation (plain JS, load before tracker) -->
+    <script src="./modules/tracker-status-stages.js"></script>
     <script src="./modules/ui-tracker-v2-presentation.js"></script>
     <script type="text/babel" src="./modules/ui-tracker-v2.js"></script>
     <script type="text/babel" src="./modules/ui-cost.js"></script>
@@ -7129,9 +7131,12 @@
             };
           }
           // Fase D+: main nav + sub page (mis. #/dashboard/roadmap, #/settings/users).
+          // parts[2..] = detail segmen. Roadmap memakainya untuk view bulan:
+          //   #/dashboard-v2/roadmap/Q4-2026/1   (qLabel / index bulan 0..2)
           return {
             mainNav: page || null,
             sub: parts[1] || null,
+            detail: parts.slice(2).filter((x) => x !== ""),
             ws: wsParam,
           };
         }
@@ -7149,7 +7154,13 @@
             }
             return h + wsQ;
           }
-          return "#/" + mn + (sub ? "/" + sub : "") + wsQ;
+          // Roadmap month view: segmen path dari state (RoadmapPage menulis window.__rmMonthPath).
+          // Contoh: #/dashboard-v2/roadmap/Q4-2026/1 — supaya reload/bookmark/share tetap di bulan itu.
+          let extra = "";
+          if (mn === "dashboard-v2" && sub === "roadmap" && window.__rmMonthPath) {
+            extra = "/" + String(window.__rmMonthPath).replace(/^\/+/, "");
+          }
+          return "#/" + mn + (sub ? "/" + sub : "") + extra + wsQ;
         }
         function readAppNavState() {
           try {
@@ -7866,19 +7877,37 @@
             );
         }, []);
 
-        // Live sidebar updates: server pings on any file/folder change → quiet tree refresh
+        // Live sidebar updates: server pings on any file/folder change → quiet tree refresh.
+        // PENTING: dependensi [user] — kalau koneksi dibuka sebelum login, server balas 401
+        // dan EventSource menyerah permanen (perilaku browser: error → retry, tapi 401 tidak
+        // pulih walau cookie kemudian ada). Tanpa dependensi ini sidebar tidak pernah live.
         useEffect(() => {
-          let es;
-          try {
-            es = new EventSource(wsP("/api/files/events"));
-            es.onmessage = () => refreshTree();
-          } catch {}
-          return () => {
+          if (!user) return;
+          let es = null;
+          let retryTimer = null;
+          let dead = false;
+          const connect = () => {
+            if (dead) return;
             try {
-              es && es.close();
+              es = new EventSource(wsP("/api/files/events"));
+              es.onmessage = () => refreshTree();
+              es.onerror = () => {
+                // readyState 2 = CLOSED: tidak akan retry sendiri (mis. 401 saat sesi habis).
+                // Jadwalkan koneksi baru, tapi hanya kalau komponen masih hidup.
+                if (es && es.readyState === 2 && !dead && !retryTimer) {
+                  try { es.close(); } catch {}
+                  retryTimer = setTimeout(() => { retryTimer = null; connect(); }, 3000);
+                }
+              };
             } catch {}
           };
-        }, []);
+          connect();
+          return () => {
+            dead = true;
+            if (retryTimer) clearTimeout(retryTimer);
+            try { es && es.close(); } catch {}
+          };
+        }, [user]);
 
         // Sync activeSection when selected changes
         useEffect(() => {

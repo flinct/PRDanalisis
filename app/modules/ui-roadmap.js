@@ -118,7 +118,10 @@ const EstimatePanel = ({ wp, ctx, effortFb, testingFb, estWFb }) => {
   const totalH = (effHours.dev != null || effHours.qa != null) ? ((effHours.dev || 0) + (effHours.qa || 0)) : null;
   const inp = { width: 54, background: "#0C1022", color: "#fff", border: "1px solid #2A3555", borderRadius: 4, padding: "2px 5px", fontSize: 11, outline: "none", fontFamily: "inherit" };
   return (
-    <div onClick={(e) => e.stopPropagation()} style={{display:"flex",flexDirection:"column",gap:6,padding:"8px 10px",background:"#f59e0b0a",borderRadius:6,border:"1px solid #f59e0b20",marginTop:6}}>
+    // minHeight: saat `est` dimuat async (~1.9s setelah panel dibuka) isi panel tumbuh
+    // 1 baris -> 5 baris = lompatan ~279px yang terlihat sebagai jitter. Tinggi dikunci
+    // sejak awal supaya layout stabil; isi yang lebih panjang tetap mengalir ke bawah.
+    <div onClick={(e) => e.stopPropagation()} style={{display:"flex",flexDirection:"column",gap:6,padding:"8px 10px",background:"#f59e0b0a",borderRadius:6,border:"1px solid #f59e0b20",marginTop:6,minHeight:118,boxSizing:"border-box"}}>
       <div style={{display:"flex",alignItems:"center",gap:6}}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
         <span style={{fontSize:12,fontWeight:700,color:"#e5e7eb"}}>Estimate {totalH != null ? `${totalH}j (${Math.ceil(totalH/8)}h)` : ""}</span>
@@ -136,7 +139,12 @@ const EstimatePanel = ({ wp, ctx, effortFb, testingFb, estWFb }) => {
             <input type="number" min="0" value={effHours.qa != null ? effHours.qa : ""} placeholder={est.qaHours != null ? String(est.qaHours) : "—"} onChange={(e) => setOverride("qaHours", e.target.value)} style={inp} /><span style={{color:"#64748b"}}>jam</span>
             {effHours.src === "manual" && <span title="di-override manual" style={{fontSize:9,color:"#f59e0b",fontWeight:700}}>✎ manual</span>}
           </div>
-          {est.reasoning && <div style={{fontSize:10,color:"#94a3b8",lineHeight:1.4}}>{est.reasoning}</div>}
+          {/* reasoning muncul async (~1.9s) dan bisa 280px+, membuat panel melompat.
+              Kotak dikunci 64px sejak frame pertama (placeholder saat belum ada) → tinggi
+              tidak berubah saat data masuk; isi panjang di-scroll di dalamnya. */}
+          <div style={{fontSize:10,color:"#94a3b8",lineHeight:1.4,height:64,overflowY:"auto"}}>
+            {est.reasoning || <span style={{color:"#475569"}}>—</span>}
+          </div>
           {!!(est.evidence && est.evidence.length) && (
             <details style={{fontSize:10}}>
               <summary style={{cursor:"pointer",color:"#3b82f6"}}>Evidence ({est.evidence.length} file)</summary>
@@ -833,7 +841,46 @@ function RoadmapPage() {
     if (bdTarget) { setBdRoles(BD_ROLES_INIT.map(r => ({ ...r, on: true, name: `${r.prefix}: ${bdTarget.task}` }))); setBdFeatures([{ title: '' }]); setBdState({ saving: false, error: '', done: 0 }); }
   }, [bdTarget]);
   const [qPopup, setQPopup] = React.useState(null); // { label, x, y, mi? } — mi set when opened from a month tab
-  const [monthView, setMonthView] = React.useState(null); // null | { qLabel, mi } (mi 0..2 within quarter)
+  // Month view punya path sendiri di URL: #/dashboard-v2/roadmap/<qLabel>/<mi>
+  // null = All View. Dibaca dari hash saat mount supaya reload/bookmark/share mendarat
+  // di bulan yang sama, bukan balik ke All View.
+  const readMonthFromHash = () => {
+    try {
+      const raw = String(window.location.hash || "").replace(/^#\/?/, "");
+      const pathPart = raw.split("?")[0];
+      const parts = pathPart.split("/").filter(Boolean);
+      // ["dashboard-v2","roadmap","<qLabel>","<mi>"]
+      if (parts[0] === "dashboard-v2" && parts[1] === "roadmap" && parts[2] != null) {
+        const mi = Number(parts[3]);
+        if (Number.isInteger(mi) && mi >= 0 && mi <= 2) {
+          // "Q1-2027" -> "Q1 2027"
+          const qLabel = decodeURIComponent(parts[2]).replace(/-/g, " ");
+          return { qLabel, mi };
+        }
+      }
+    } catch (_) {}
+    return null;
+  };
+  const [monthView, setMonthView] = React.useState(readMonthFromHash); // null | { qLabel, mi } (mi 0..2 within quarter)
+  // Sinkron monthView → URL (path khusus view bulan). replaceState, bukan pushState:
+  // klik antar-bulan tidak menumpuk riwayat Back.
+  React.useEffect(() => {
+    try {
+      const qs = window.location.hash.split("?")[1];
+      const suffix = qs ? "?" + qs : "";
+      if (monthView && monthView.qLabel != null && Number.isInteger(monthView.mi)) {
+        // "Q1 2027" -> "Q1-2027" (path enak dibaca & dibagikan). Spasi jadi "-".
+        const seg = String(monthView.qLabel).replace(/\s+/g, "-") + "/" + monthView.mi;
+        window.__rmMonthPath = seg; // dipakai navToHash saat hash ditulis ulang
+        const want = "#/dashboard-v2/roadmap/" + seg + suffix;
+        if (window.location.hash !== want) window.history.replaceState(null, "", want);
+      } else if (window.__rmMonthPath) {
+        window.__rmMonthPath = null;
+        const want = "#/dashboard-v2/roadmap" + suffix;
+        if (window.location.hash !== want) window.history.replaceState(null, "", want);
+      }
+    } catch (_) {}
+  }, [monthView && monthView.qLabel, monthView && monthView.mi]);
   const [addModal, setAddModal] = React.useState(null); // null | 'single' | 'multi' | 'import'
   const [groupMode, setGroupMode] = React.useState('status'); // Fase 3: 'status' (default) | 'category' — All View grouping
   const [catFilter, setCatFilter] = React.useState(''); // Fase 3: '' = semua, atau slug kategori
@@ -1825,6 +1872,37 @@ function RoadmapPage() {
   const estBulkStopRef = React.useRef(false);
   const estBulkAbortRef = React.useRef(null); // AbortController WP yang sedang jalan — Stop memanggil .abort()
   const toggleEstSelect = (wpId) => setEstSelect((prev) => { const n = new Set(prev); const k = String(wpId); n.has(k) ? n.delete(k) : n.add(k); return n; });
+  // ── Select-ALL (2026-12-01, opsi A) — selection & estimate = DUA konsep terpisah. ──
+  // Selection = apa yang DICENTANG (semua row, termasuk yang sudah diestimasi + parent/Epic), dipakai
+  // Bulk Kategori (ubah semua) dan sebagai scope Bulk Estimate. Estimate-kelayakan dihitung TERPISAH
+  // oleh estScopeInfo() supaya tombol bisa bilang "N perlu · M sudah ada · K parent" — tidak ada yang
+  // disembunyikan/diam-diam di-skip.
+  // satu setState batch untuk semua row (jangan loop setEstSelect per row → render storm 94K node).
+  const estSelectAll = (rows, on = true) => {
+    const ids = (rows || []).map((w) => String(w.id));
+    setEstSelect((prev) => { const n = new Set(prev); ids.forEach((k) => (on ? n.add(k) : n.delete(k))); return n; });
+  };
+  // baris yang masih bisa dicentang = semua kecuali bucket DONE (row done tak merender checkbox sama sekali).
+  const estSelectableRows = (rows) => (rows || []).filter((w) => opBucketOf(w) !== "done");
+  // statistik scope: berapa yang benar-benar akan dikirim ke AI vs yang di-skip. Murni baca IDB snapshot
+  // (estDoneIds) — tanpa async, supaya toolbar bisa render label jujur tanpa nunggu fetch.
+  const estScopeInfo = (scopeRows) => {
+    const all = scopeRows || [];
+    const selected = estSelect;
+    // bila ada yang dicentang → estimasi dibatasi ke yang dicentang; kalau kosong → seluruh scope tampil.
+    const base = selected.size ? all.filter((w) => selected.has(String(w.id))) : all;
+    const parent = base.filter((w) => rmIsParentWp(w)).length;
+    const done = base.filter((w) => !rmIsParentWp(w) && estDoneIds.has(String(w.id))).length;
+    const todo = base.filter((w) => !rmIsParentWp(w) && !estDoneIds.has(String(w.id))).length;
+    return { scope: all.length, base: base.length, selected: selected.size, todo, done, parent };
+  };
+  // label ringkas untuk tombol Bulk Estimate — "12 perlu · 3 sudah ada · 2 parent".
+  const estScopeLabel = (info) => {
+    const parts = [info.todo + " perlu"];
+    if (info.done) parts.push(info.done + " sudah ada");
+    if (info.parent) parts.push(info.parent + " parent");
+    return parts.join(" · ");
+  };
   // Bulk change kategori: tulis msDocs[wpId].category untuk semua WP terpilih (LOCAL, IDB roadmap_ms_docs_v1).
   // Satu setState batch (bukan loop per-WP) — hindari render-storm pohon besar.
   const bulkSetCategory = (slug) => {
@@ -1857,7 +1935,10 @@ function RoadmapPage() {
     window.addEventListener("rm-estimate-updated", onUpd);
     return () => window.removeEventListener("rm-estimate-updated", onUpd);
   }, []);
-  // toggle section 3-state: nonaktif → aktif (semua row BELUM-estimasi di section auto-checked) → nonaktif (hapus checkbox + uncheck row section).
+  // toggle section: nonaktif → aktif (SEMUA row section di-centang, termasuk yang sudah diestimasi + parent —
+  //                  filter estimasi terjadi nanti di estTargets, bukan di sini) → nonaktif (uncheck row section).
+  // 2026-12-01 (opsi A): dulu hanya row BELUM-estimasi yang auto-checked, jadi "select all" terasa tak memilih
+  // semua. Sekarang selection = apa yang dicentang; kelayakan estimasi dihitung estScopeInfo/estTargets.
   const toggleSectionSelect = async (bkey, rows) => {
     const active = estActiveSecs.has(bkey);
     if (active) {
@@ -1865,10 +1946,25 @@ function RoadmapPage() {
       setEstActiveSecs((prev) => { const n = new Set(prev); n.delete(bkey); return n; });
       setEstSelect((prev) => { const n = new Set(prev); rows.forEach((w) => n.delete(String(w.id))); return n; });
     } else {
-      const done = await refreshEstDoneIds();
+      await refreshEstDoneIds(); // jaga snapshot estDoneIds segar (dipakai label "sudah ada")
       setEstActiveSecs((prev) => { const n = new Set(prev); n.add(bkey); return n; });
-      // auto-check hanya row yang BELUM diestimasi
-      setEstSelect((prev) => { const n = new Set(prev); rows.forEach((w) => { if (!done.has(String(w.id))) n.add(String(w.id)); }); return n; });
+      // centang SEMUA row yang punya checkbox (done tak render checkbox)
+      setEstSelect((prev) => { const n = new Set(prev); estSelectableRows(rows).forEach((w) => n.add(String(w.id))); return n; });
+    }
+  };
+  // Select-all lintas section (header kolom # / tombol toolbar). `on=true` → centang semua, `false` → kosongkan.
+  const toggleAllSelect = (rows) => {
+    const selectable = estSelectableRows(rows);
+    const allOn = selectable.length > 0 && selectable.every((w) => estSelect.has(String(w.id)));
+    if (allOn) {
+      // matikan juga semua section aktif supaya checkbox section tidak "on" padahal row-nya kosong
+      setEstActiveSecs(new Set());
+      setEstSelect((prev) => { const n = new Set(prev); (rows || []).forEach((w) => n.delete(String(w.id))); return n; });
+    } else {
+      // semua section yang punya row selectable ikut aktif → checkbox row kelihatan permanen
+      const bkeys = new Set((rows || []).map((w) => opBucketOf(w)));
+      setEstActiveSecs((prev) => { const n = new Set(prev); bkeys.forEach((k) => k !== "done" && n.add(k)); return n; });
+      setEstSelect((prev) => { const n = new Set(prev); selectable.forEach((w) => n.add(String(w.id))); return n; });
     }
   };
   // progress + running dikirim ke BulkEstimateBar lewat event (NOL setState RoadmapPage → tak render 94K node).
@@ -1885,7 +1981,11 @@ function RoadmapPage() {
   const runBulkEstimate = async (scopeRows) => {
     if (estBulkRunningRef.current) return;
     const targets = await estTargets(scopeRows);
-    if (!targets.length) { estPush({ total: 0, done: 0, ok: 0, fail: 0, running: false, note: "Tidak ada WP yang perlu diestimasi di scope ini." }); return; }
+    const info = estScopeInfo(scopeRows);
+    const skipNote = [info.done ? `${info.done} sudah ada estimasi` : "", info.parent ? `${info.parent} parent/Epic dilewati` : ""].filter(Boolean).join(" · ");
+    if (!targets.length) {
+      estPush({ total: 0, done: 0, ok: 0, fail: 0, running: false, note: "Tidak ada WP yang perlu diestimasi di scope ini" + (skipNote ? ` (${skipNote}).` : ".") }); return;
+    }
     estBulkStopRef.current = false;
     estBulkRunningRef.current = true;
     let ok = 0, fail = 0, done = 0, consecFail = 0; const errors = [];
@@ -2486,10 +2586,13 @@ function RoadmapPage() {
   // (running / hasil / override) me-render ulang seluruh list → freeze/crash (bug 2026-10-21).
   // Di sini setState hanya re-render panel kecil ini. IDB key sama (roadmap_op_estimate_v1) supaya
   // ikut ke-persist ke seed; baca/tulis read-modify-write per wp.id, tak menyentuh state global.
-  // ── BulkEstimateBar — SELF-CONTAINED: tombol + Batal pilih + progress. Running dari event
+  // BulkEstimateBar — SELF-CONTAINED: tombol + Batal pilih + progress. Running dari event
   // "rm-bulk-estimate-progress" (state lokal). ZERO setState RoadmapPage saat bulk → tak render
   // 94K node → tak OOM/force-close (fix crash 2026-10-21). onRun/onClearSelect = callback dari parent.
-  const BulkEstimateBar = ({ onRun, onClearSelect, selectCount, onStop }) => {
+  // 2026-12-01 (opsi A): `info` = statistik scope dari estScopeInfo() supaya label tombol JUJUR —
+  // bila select-all mencentang 500 row tapi hanya 30 yang belum diestimasi, tombol bilang
+  // "(30 perlu · 470 sudah ada · 2 parent)", bukan "(500 dipilih)" yang menyesatkan.
+  const BulkEstimateBar = ({ onRun, onClearSelect, selectCount, onStop, info, labelOf }) => {
     const [p, setP] = React.useState(() => (typeof window !== "undefined" ? window.__rmBulkLast : null) || null);
     React.useEffect(() => {
       const onProg = (e) => setP(e.detail);
@@ -2504,13 +2607,18 @@ function RoadmapPage() {
     const closeProgress = () => { window.__rmBulkLast = null; window.dispatchEvent(new CustomEvent("rm-bulk-estimate-progress", { detail: null })); };
     // Tombol default hidden: hanya muncul saat >1 item dipilih ATAU ada proses/progress aktif (jaga panel progress tetap tampil).
     const showBtn = selectCount > 1 || running || !!p;
+    // label jujur: kalau info scope tersedia pakai rincian (perlu/sudah/parent); fallback ke jumlah dipilih.
+    const infoLabel = info && labelOf ? labelOf(info) : "";
+    const btnLabel = infoLabel ? `⚡ Bulk Estimate (${infoLabel})` : `⚡ Bulk Estimate${selectCount ? ` (${selectCount} dipilih)` : ""}`;
     return (
       <div style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: 4 }}>
         {showBtn && (
-        <button type="button" disabled={running} onClick={() => { if (!running) onRun(); }}
-          title={selectCount ? `Estimate ${selectCount} WP terpilih yang belum diestimasi` : "Estimate semua WP belum-diestimasi di tampilan ini"}
-          style={{ background: running ? "#1e293b" : "transparent", color: running ? "#64748b" : "#f59e0b", border: "1px solid #f59e0b", borderRadius: 6, padding: "5px 12px", fontSize: 11, fontWeight: 700, cursor: running ? "default" : "pointer", whiteSpace: "nowrap" }}>
-          {running ? "Estimasi jalan…" : `⚡ Bulk Estimate${selectCount ? ` (${selectCount} dipilih)` : ""}`}
+        <button type="button" disabled={running || (info && info.todo === 0 && !running)} onClick={() => { if (!running) onRun(); }}
+          title={info
+            ? `${info.todo} WP akan diestimasi · ${info.done} sudah ada estimasi (dilewati) · ${info.parent} Epic/parent (dilewati, durasi ikut child)\nSumber scope: ${info.selected ? `${info.selected} row dicentang` : `semua ${info.scope} row di tampilan ini`}`
+            : (selectCount ? `Estimate ${selectCount} WP terpilih yang belum diestimasi` : "Estimate semua WP belum-diestimasi di tampilan ini")}
+          style={{ background: running ? "#1e293b" : "transparent", color: running ? "#64748b" : (info && info.todo === 0 ? "#475569" : "#f59e0b"), border: "1px solid " + (info && info.todo === 0 && !running ? "#334155" : "#f59e0b"), borderRadius: 6, padding: "5px 12px", fontSize: 11, fontWeight: 700, cursor: (running || (info && info.todo === 0)) ? "default" : "pointer", whiteSpace: "nowrap" }}>
+          {running ? "Estimasi jalan…" : btnLabel}
         </button>
         )}
         {/* Batal pilih: hanya saat ada pilihan DAN belum ada proses/progress aktif. Begitu Estimate diklik
@@ -2888,7 +2996,7 @@ function RoadmapPage() {
             : (
               <div className={"rm-idcell" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-idcell-on" : "") + (estSelect.has(String(wp.id)) ? " rm-idcell-checked" : "")} style={txt(COLW.num, "#475569", 10, false)}>
                 <span className="rm-idtext">{oOpen ? "▾" : "▸"} {wp.id}</span>
-                <input type="checkbox" className="rm-estcb" checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
+                <input type="checkbox" className="rm-estcb" checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title={rmIsParentWp(wp) ? "Epic/parent — ikut ubah kategori, TIDAK diestimasi (durasi ikut child)" : (estDoneIds.has(String(wp.id)) ? "Sudah ada estimasi — dicentang hanya ikut ubah kategori" : "Centang untuk ikut bulk estimate / ubah kategori")} style={{ accentColor: "#f59e0b" }} />
               </div>
             )}
           <div style={{ width: COLW.task, flexShrink: 0, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "center" }}>
@@ -3218,7 +3326,8 @@ function RoadmapPage() {
                     ⬆ Push ke OP{nDirty > 0 ? ` (${nDirty})` : ""}
                   </button>
                   {/* Bulk estimate: komponen mandiri (ZERO setState RoadmapPage → tak crash tab). gap 4 dari Push. */}
-                  <BulkEstimateBar onRun={() => runBulkEstimate(monthOpRows)} onClearSelect={() => setEstSelect(new Set())} selectCount={estSelect.size}
+                  <BulkEstimateBar onRun={() => runBulkEstimate(monthOpRows)} onClearSelect={() => { setEstSelect(new Set()); setEstActiveSecs(new Set()); }} selectCount={estSelect.size}
+                    info={estScopeInfo(monthOpRows)} labelOf={estScopeLabel}
                     onStop={() => { estBulkStopRef.current = true; if (estBulkAbortRef.current) { try { estBulkAbortRef.current.abort(); } catch (_) {} } const l = window.__rmBulkLast || {}; estPush({ ...l, current: null, note: "Menghentikan…" }); }} />
                   <BulkCategoryBar selectCount={estSelect.size} vocab={msVocab} onPick={(slug) => bulkSetCategory(slug)} />
                 </div>
@@ -3228,7 +3337,22 @@ function RoadmapPage() {
           <div style={{ display: "flex", alignItems: "stretch", gap: 0, padding: 0, background: "#111827", borderRadius: 8 }}>
             {/* ── FROZEN META HEADER GROUP: sticky left, mirror row ── */}
             <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", position: "sticky", left: 24, zIndex: 5, background: "#111827", flexShrink: 0, borderRight: "1px solid #1e293b" }}>
-            <div style={txt(COLW.num, "#e5e7eb", 10, true)}>#</div>
+            {/* 2026-12-01: header kolom # = SELECT ALL (semua task di section yang tampil). */}
+            {(() => {
+              const hdrRows = mvGroups.flatMap(([, , , br]) => (groupMode === "status-category" ? br.flatMap((s) => s[3]) : br));
+              const selRows = estSelectableRows(hdrRows);
+              const nSel = selRows.filter((w) => estSelect.has(String(w.id))).length;
+              const allOn = selRows.length > 0 && nSel === selRows.length;
+              const hdrInfo = estScopeInfo(hdrRows);
+              return (
+                <div style={txt(COLW.num, "#e5e7eb", 10, true, { display: "flex", alignItems: "center", gap: 3 })} title={allOn ? `Kosongkan pilihan (${nSel} task dicentang)` : `Pilih semua ${selRows.length} task di tampilan ini — ${estScopeLabel(hdrInfo)}`}>
+                  <input type="checkbox" checked={allOn} ref={(el) => { if (el) el.indeterminate = nSel > 0 && !allOn; }}
+                    onChange={() => toggleAllSelect(hdrRows)}
+                    style={{ width: 12, height: 12, cursor: "pointer", accentColor: "#f59e0b", margin: 0, flexShrink: 0 }} />
+                  <span>#</span>
+                </div>
+              );
+            })()}
             <div style={txt(COLW.task, "#e5e7eb", 10, true, { width: COLW.task, flexShrink: 0 })}>Task</div>
             <div style={{width:COLW.dep,flexShrink:0,fontSize:10,fontWeight:700,color:"#e5e7eb",textAlign:'center'}} title="Dependency (relasi non-parent-child)">🔗</div>
             <div style={txt(COLW.area, "#e5e7eb", 10, true)}>Area</div>
@@ -3283,12 +3407,25 @@ function RoadmapPage() {
                 <div key={"bucket-" + bkey} style={{ display: "flex", flexDirection: "column", minWidth: "100%" }}>
                   {/* group section header (sticky): pinned under the toolbar block, pushed out by the next section */}
                   <div data-sec={bkey} className={"rm-sechdr" + (estActiveSecs.has(bkey) ? " rm-sechdr-on" : "")} style={{ position: "sticky", top: rmHdrH, left: 24, zIndex: 15, background: "#0B0F15", borderTop: "1px solid " + bcolor + "33", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 4px", width: rmPinW ? (rmPinW - 48) : undefined, boxSizing: "border-box" }}>
-                    {bkey !== "done" && (
-                      <input type="checkbox" className="rm-seccb" title={`${estActiveSecs.has(bkey) ? "Sembunyikan" : "Tampilkan"} checkbox per-task di ${blabel} untuk pilih yang mau diestimasi`}
-                        checked={estActiveSecs.has(bkey)}
-                        onChange={() => toggleSectionSelect(bkey, flatRows)}
-                        style={{ flexShrink: 0, width: 13, height: 13, cursor: "pointer", accentColor: bcolor }} />
-                    )}
+                    {bkey !== "done" && (() => {
+                      // 2026-12-01: checkbox section = SELECT ALL section ini (semua row dicentang, termasuk yang
+                      // sudah diestimasi + parent). Kelayakan estimasi dihitung terpisah di estScopeInfo.
+                      const selRows = estSelectableRows(flatRows);
+                      const nSel = selRows.filter((w) => estSelect.has(String(w.id))).length;
+                      const secInfo = estScopeInfo(flatRows);
+                      const allOn = selRows.length > 0 && nSel === selRows.length;
+                      const someOn = nSel > 0 && !allOn;
+                      return (
+                        <input type="checkbox" className="rm-seccb"
+                          title={allOn
+                            ? `Kosongkan pilihan di ${blabel} (${nSel} task dicentang)`
+                            : `Pilih SEMUA ${selRows.length} task di ${blabel} — ${secInfo.todo} perlu diestimasi, ${secInfo.done} sudah ada, ${secInfo.parent} parent`}
+                          checked={allOn}
+                          ref={(el) => { if (el) el.indeterminate = someOn; }}
+                          onChange={() => { if (allOn) toggleAllSelect(flatRows); else toggleSectionSelect(bkey, flatRows); }}
+                          style={{ flexShrink: 0, width: 13, height: 13, cursor: "pointer", accentColor: bcolor }} />
+                      );
+                    })()}
                     <div style={{ width: 4, height: 14, background: bcolor, borderRadius: 2 }} />
                     <span style={{ fontSize: 11, fontWeight: 700, color: bcolor, letterSpacing: 0.4 }}>{blabel}</span>
                     <span style={{ fontSize: 10, color: "#64748b" }}>{gTotal}</span>
@@ -3367,7 +3504,7 @@ function RoadmapPage() {
             : (
               <div className={"rm-idcell" + (estActiveSecs.has(opBucketOf(wp)) ? " rm-idcell-on" : "") + (estSelect.has(String(wp.id)) ? " rm-idcell-checked" : "")} style={txt(COLW.num, "#475569", 10, false)}>
                 <span className="rm-idtext">{oOpen ? "▾" : "▸"} {wp.id}</span>
-                <input type="checkbox" className="rm-estcb" checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title="Centang untuk ikut bulk estimate" style={{ accentColor: "#f59e0b" }} />
+                <input type="checkbox" className="rm-estcb" checked={estSelect.has(String(wp.id))} onClick={(e) => e.stopPropagation()} onChange={() => toggleEstSelect(wp.id)} title={rmIsParentWp(wp) ? "Epic/parent — ikut ubah kategori, TIDAK diestimasi (durasi ikut child)" : (estDoneIds.has(String(wp.id)) ? "Sudah ada estimasi — dicentang hanya ikut ubah kategori" : "Centang untuk ikut bulk estimate / ubah kategori")} style={{ accentColor: "#f59e0b" }} />
               </div>
             )}
           <div style={{ flex: 1, width: "auto", flexShrink: 1, minWidth: COLW.task, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "center" }}>
@@ -3422,6 +3559,25 @@ function RoadmapPage() {
           style={{ background: "transparent", color: "#94a3b8", border: "1px solid #1e293b", borderRadius: 6, padding: "4px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>⚙ Kategori</button>
         <input type="search" value={rmq} onChange={(e) => setRmq(e.target.value)} placeholder="Search WP…"
           style={{ marginLeft: "auto", width: 200, background: "#0f172a", border: "1px solid #1e293b", borderRadius: 6, padding: "5px 10px", fontSize: 11, color: "#e5e7eb", outline: "none", fontFamily: "inherit" }} />
+        {/* 2026-12-01 (opsi A): select-all + aksi bulk di toolbar All View. Selection = semua row yang tampil
+            (kecuali Done); kelayakan estimasi dihitung estScopeInfo → tombol bilang "N perlu · M sudah ada". */}
+        {(() => {
+          const toolbarRows = allGroups.flatMap(([, , , br]) => (groupMode === "status-category" ? br.flatMap((s) => s[3]) : br));
+          const allInfo = estScopeInfo(toolbarRows);
+          return (
+            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <button type="button" onClick={() => toggleAllSelect(toolbarRows)}
+                title={allInfo.selected ? `Kosongkan ${allInfo.selected} pilihan` : `Pilih semua ${allInfo.scope} task di tampilan ini (termasuk yang sudah diestimasi)`}
+                style={{ background: allInfo.selected ? "#f59e0b22" : "transparent", color: allInfo.selected ? "#f59e0b" : "#94a3b8", border: "1px solid " + (allInfo.selected ? "#f59e0b" : "#1e293b"), borderRadius: 6, padding: "4px 10px", fontSize: 10, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
+                {allInfo.selected ? `☑ ${allInfo.selected} dipilih · kosongkan` : "☐ Pilih semua"}
+              </button>
+              <BulkEstimateBar onRun={() => runBulkEstimate(allOpRows)} onClearSelect={() => { setEstSelect(new Set()); setEstActiveSecs(new Set()); }} selectCount={estSelect.size}
+                info={allInfo} labelOf={estScopeLabel}
+                onStop={() => { estBulkStopRef.current = true; if (estBulkAbortRef.current) { try { estBulkAbortRef.current.abort(); } catch (_) {} } const l = window.__rmBulkLast || {}; estPush({ ...l, current: null, note: "Menghentikan…" }); }} />
+              <BulkCategoryBar selectCount={estSelect.size} vocab={msVocab} onPick={(slug) => bulkSetCategory(slug)} />
+            </div>
+          );
+        })()}
         <button type="button" onClick={() => setAddModal('milestone')} style={{background:'#f59e0b',color:'#1c1917',border:'none',borderRadius:6,padding:'5px 14px',fontSize:11,fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}><span style={{fontSize:13}}>◆</span> Milestone</button>
       </div>
       {/* Fase 3: category filter chips (category or status-category modes) */}
@@ -3439,7 +3595,22 @@ function RoadmapPage() {
       <div style={{ minWidth: 640, display: "flex", flexDirection: "column", background: "#0B0F15" }}>
         {/* header + quarter timeline (OP dates) */}
         <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 12px", background: "#111827", borderRadius: 8 }}>
-          <div style={txt(COLW.num, "#475569", 10, true)}>#</div>
+          {/* 2026-12-01: header kolom # = SELECT ALL (semua task di section yang tampil). */}
+          {(() => {
+            const hdrRows = allGroups.flatMap(([, , , br]) => (groupMode === "status-category" ? br.flatMap((s) => s[3]) : br));
+            const selRows = estSelectableRows(hdrRows);
+            const nSel = selRows.filter((w) => estSelect.has(String(w.id))).length;
+            const allOn = selRows.length > 0 && nSel === selRows.length;
+            const hdrInfo = estScopeInfo(hdrRows);
+            return (
+              <div style={txt(COLW.num, nSel ? "#f59e0b" : "#475569", 10, true, { display: "flex", alignItems: "center", gap: 3 })} title={allOn ? `Kosongkan pilihan (${nSel} task dicentang)` : `Pilih semua ${selRows.length} task di tampilan ini — ${estScopeLabel(hdrInfo)}`}>
+                <input type="checkbox" checked={allOn} ref={(el) => { if (el) el.indeterminate = nSel > 0 && !allOn; }}
+                  onChange={() => toggleAllSelect(hdrRows)}
+                  style={{ width: 12, height: 12, cursor: "pointer", accentColor: "#f59e0b", margin: 0, flexShrink: 0 }} />
+                <span>#</span>
+              </div>
+            );
+          })()}
           <div style={txt(COLW.task, "#e5e7eb", 10, true, { flex: 1, width: "auto", minWidth: COLW.task })}>Task</div>
           <div style={{width:COLW.dep,flexShrink:0,fontSize:10,fontWeight:700,color:"#e5e7eb",textAlign:'center'}} title="Dependency (relasi non-parent-child)">🔗</div>
           <div style={txt(COLW.area, "#e5e7eb", 10, true)}>Type</div>
